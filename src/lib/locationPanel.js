@@ -242,79 +242,92 @@ export default class LocationPanel {
 
   openShop(node, itemIds) {
     this._shopPanel?.destroy()
-    const { scene } = this
-    const itemDefs  = scene.cache.json.get('items') ?? {}
-    const items     = itemIds.map(id => ({ id, ...(itemDefs[id] ?? { name: id, cost: 99 }) }))
+    const { scene }  = this
+    const itemDefs   = scene.cache.json.get('items') ?? {}
+    const shopItems  = itemIds.map(id => ({ id, ...(itemDefs[id] ?? { name: id, cost: 99 }) }))
 
+    // Check server for items left at this location (dropped/sold before)
+    inventoryActions.check(node.id)
+    const returned = GS.getLocationItems(node.id)
+      .map(e => ({ ...e, ...(itemDefs[e.id] ?? { name: e.id }), isReturn: true }))
+
+    const allRows  = [...shopItems, ...returned]
     const SW = 300
-    const SX = PX + PW + 8   // right of main panel
+    const SX = PX + PW + 8
     const SY = PY
-    const SH = 48 + items.length * 70
+    const SH = 48 + (returned.length ? 24 : 0) + allRows.length * 70
 
     this._shopPanel = scene.add.container(0, 0).setDepth(11)
     const objs = []
 
-    // Shop bg
-    const bg = scene.add.rectangle(SX + SW / 2, SY + SH / 2, SW, SH, 0x0f0820)
-      .setStrokeStyle(1, 0x2a1a4a)
-    const header = scene.add.text(SX + 14, SY + 14, 'Shop', {
-      fontFamily: 'monospace', fontSize: 14, color: '#ffc93b', fontStyle: 'bold'
-    })
-    // Close
+    objs.push(
+      scene.add.rectangle(SX + SW / 2, SY + SH / 2, SW, SH, 0x0f0820).setStrokeStyle(1, 0x2a1a4a),
+      scene.add.text(SX + 14, SY + 14, 'Shop', { fontFamily: 'monospace', fontSize: 14, color: '#ffc93b', fontStyle: 'bold' })
+    )
+
     const closeBtn = scene.add.text(SX + SW - 14, SY + 14, '✕', {
       fontFamily: 'monospace', fontSize: 13, color: '#5a4a7a'
     }).setOrigin(1, 0).setInteractive({ useHandCursor: true })
     closeBtn.on('pointerover', () => closeBtn.setColor('#ffc93b'))
     closeBtn.on('pointerout',  () => closeBtn.setColor('#5a4a7a'))
     closeBtn.on('pointerdown', () => { this._shopPanel?.destroy(); this._shopPanel = null })
-    objs.push(bg, header, closeBtn)
+    objs.push(closeBtn)
 
-    // Item rows
-    for (let i = 0; i < items.length; i++) {
-      const item  = items[i]
-      const rowY  = SY + 46 + i * 70
-      const gold  = GS.getGold()
-      const canBuy = gold >= (item.cost ?? 0)
+    let rowOffset = 46
 
-      const rowBg = scene.add.rectangle(SX + SW / 2, rowY + 32, SW - 16, 62, 0x150c28)
-        .setStrokeStyle(1, 0x1a1035)
+    if (returned.length) {
+      objs.push(scene.add.text(SX + 14, SY + rowOffset, 'found here:', {
+        fontFamily: 'monospace', fontSize: 10, color: '#5a4a7a', fontStyle: 'italic'
+      }))
+      rowOffset += 20
+    }
 
-      // Item icon — 40×40, left of row
+    for (const item of allRows) {
+      const rowY   = SY + rowOffset
+      const price  = item.isReturn
+        ? (item.sellPrices?.[node.id] ?? Math.floor((item.cost ?? 20) * 0.6))
+        : (item.cost ?? 0)
+      const canBuy = GS.getGold() >= price
+
       const iconKey = item.icon ?? ('icon_' + item.id)
-      const iconX   = SX + 18 + 20  // icon center
-      const textX   = SX + 18 + 48  // text starts after icon
+      const iconX   = SX + 18 + 20
+      const textX   = SX + 18 + 48
+
+      objs.push(
+        scene.add.rectangle(SX + SW / 2, rowY + 32, SW - 16, 62, 0x150c28)
+          .setStrokeStyle(1, item.isReturn ? 0x2a3a1a : 0x1a1035)
+      )
       if (scene.textures.exists(iconKey)) {
-        const icon = scene.add.image(iconX, rowY + 31, iconKey).setDisplaySize(40, 40)
-        objs.push(icon)
+        objs.push(scene.add.image(iconX, rowY + 31, iconKey).setDisplaySize(40, 40))
       }
-
-      const name = scene.add.text(textX, rowY + 8, item.name ?? item.id, {
-        fontFamily: 'monospace', fontSize: 12, color: '#ffc93b'
-      })
-      const desc = scene.add.text(textX, rowY + 26, item.description ?? '', {
-        fontFamily: 'monospace', fontSize: 10, color: '#5a4a7a',
-        wordWrap: { width: SW - 80 - 48 }
-      })
-      const costLbl = scene.add.text(SX + SW - 20, rowY + 8, `$${item.cost}`, {
-        fontFamily: 'monospace', fontSize: 11,
-        color: canBuy ? '#b6ff3b' : '#5a3a3a'
-      }).setOrigin(1, 0)
-
-      objs.push(rowBg, name, desc, costLbl)
+      objs.push(
+        scene.add.text(textX, rowY + 8, item.name ?? item.id, {
+          fontFamily: 'monospace', fontSize: 12, color: item.isReturn ? '#b6ff3b' : '#ffc93b'
+        }),
+        scene.add.text(textX, rowY + 26, item.description ?? '', {
+          fontFamily: 'monospace', fontSize: 10, color: '#5a4a7a', wordWrap: { width: SW - 80 - 48 }
+        }),
+        scene.add.text(SX + SW - 20, rowY + 8, `$${price}`, {
+          fontFamily: 'monospace', fontSize: 11, color: canBuy ? '#b6ff3b' : '#5a3a3a'
+        }).setOrigin(1, 0)
+      )
 
       if (canBuy) {
-        const buyBtn = scene.add.text(SX + SW - 20, rowY + 42, 'BUY', {
+        const lbl    = item.isReturn ? 'TAKE' : 'BUY'
+        const buyBtn = scene.add.text(SX + SW - 20, rowY + 42, lbl, {
           fontFamily: 'monospace', fontSize: 11, color: '#b6ff3b'
         }).setOrigin(1, 0).setInteractive({ useHandCursor: true })
         buyBtn.on('pointerover', () => buyBtn.setColor('#ffc93b'))
         buyBtn.on('pointerout',  () => buyBtn.setColor('#b6ff3b'))
         buyBtn.on('pointerdown', () => {
-          if (!GS.spendGold(item.cost)) return
-          GS.addItem(item.id)
-          this.openShop(node, itemIds)  // re-render with updated gold
+          if (item.isReturn) inventoryActions.buyback(item.id, price, node.id)
+          else               inventoryActions.buy(item.id, price, node.id)
+          this.openShop(node, itemIds)
         })
         objs.push(buyBtn)
       }
+
+      rowOffset += 70
     }
 
     this._shopPanel.add(objs)
