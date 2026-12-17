@@ -1,0 +1,140 @@
+[
+  {
+    "id": "kevin_adopts_cow",
+    "trigger": "onArrive",
+    "once": true,
+    "conditions": { "nodeId": "dairy", "locationState": "cleared", "schemeTag": "weird" },
+    "effects": [
+      { "type": "add_party_member", "memberId": "cow" },
+      { "type": "dialog", "speaker": "kevin", "text": "She followed me home. I named her Waitress." }
+    ]
+  },
+  {
+    "id": "dairy_complication_milk_bad",
+    "trigger": "onArrive",
+    "conditions": { "nodeId": "dairy", "complication": "milk_went_bad" },
+    "effects": [
+      { "type": "clear_complication", "installation": "dairy", "id": "milk_went_bad" },
+      { "type": "gold_loss", "amount": 150 },
+      { "type": "dialog", "speaker": "baron", "text": "The milk went bad. It was like that when I got here." }
+    ]
+  },
+  {
+    "id": "dairy_complication_kevin_lost",
+    "trigger": "onArrive",
+    "conditions": { "nodeId": "dairy", "complication": "kevin_lost_in_dairy" },
+    "effects": [
+      { "type": "clear_complication", "installation": "dairy", "id": "kevin_lost_in_dairy" },
+      { "type": "dialog", "speaker": "kevin", "text": "Oh good, you found me. The dairy is bigger than it looks." }
+    ]
+  },
+  {
+    "id": "franks_expansion",
+    "trigger": "onArrive",
+    "once": false,
+    "conditions": { "nodeId": "dairy", "locationState": "controlled", "schemeTag": "selfish" },
+    "effects": [
+      { "type": "installation_upgrade", "installation": "dairy" },
+      { "type": "gold_loss", "amount": 100 },
+      { "type": "dialog", "speaker": "baron", "text": "I'm expanding. Don't ask questions. This is mine." }
+    ]
+  },
+  {
+    "id": "dairy_collect_income",
+    "trigger": "onArrive",
+    "conditions": { "nodeId": "dairy", "hasInstallation": "frank_dairy" },
+    "effects": [
+      { "type": "collect_installation", "installation": "dairy" }
+    ]
+  },
+  {
+    "id": "paddys_collect_income",
+    "trigger": "onArrive",
+    "conditions": { "nodeId": "paddy", "hasInstallation": "paddys_bar_shift" },
+    "effects": [
+      { "type": "collect_installation", "installation": "paddy" }
+    ]
+  },
+  {
+    "id": "alley_sneaky",
+    "trigger": "onArrive",
+    "conditions": { "nodeId": "alley", "schemeTag": "sneaky" },
+    "effects": [
+      { "type": "encounter_skip", "count": 1 },
+      { "type": "dialog", "speaker": "deacon", "text": "The alley knows us now. We own this block." }
+    ]
+  },
+  {
+    "id": "alley_weird",
+    "trigger": "onArrive",
+    "conditions": { "nodeId": "alley", "schemeTag": "weird" },
+    "effects": [
+      { "type": "random_item" },
+      { "type": "dialog", "speaker": "deacon", "text": "Found something in the walls. Don't know what it is. Keeping it." }
+    ]
+  },
+  {
+    "id": "mall_sneaky",
+    "trigger": "onArrive",
+    "conditions": { "nodeId": "mall", "schemeTag": "sneaky" },
+    "effects": [
+      { "type": "random_shop_items", "count": 2 },
+      { "type": "dialog", "speaker": "bard", "text": "The best part about this plan is that I look incredible doing it." }
+    ]
+  },
+  {
+    "id": "mall_aggressive",
+    "trigger": "onArrive",
+    "conditions": { "nodeId": "mall", "schemeTag": "aggressive" },
+    "effects": [
+      { "type": "gold_gain", "amount": 80 },
+      { "type": "damage_party", "amount": 15 },
+      { "type": "dialog", "speaker": "cleric", "text": "We cleaned out the food court. Mac broke three chairs with his face. Worth it." }
+    ]
+  },
+  {
+    "id": "suburbs_defensive",
+    "trigger": "onArrive",
+    "conditions": { "nodeId": "suburbs", "schemeTag": "defensive" },
+    "effects": [
+      { "type": "heal_party", "amount": 999 },
+      { "type": "encounter_skip", "count": 1 },
+      { "type": "dialog", "speaker": "cleric", "text": "We got really into normal life for a minute. It was horrible. We're better now." }
+    ]
+  },
+  {
+    "id": "suburbs_selfish",
+    "trigger": "onArrive",
+    "conditions": { "nodeId": "suburbs", "schemeTag": "selfish" },
+    "effects": [
+      { "type": "stat_buff", "target": "bard", "stat": "attack", "amount": 25, "expires": "next_rest" },
+      { "type": "dialog", "speaker": "bard", "text": "This is my house. My REAL house. I am UNSTOPPABLE here." }
+    ]
+  },
+  {
+    "id": "wildwood_aggressive",
+    "trigger": "onArrive",
+    "conditions": { "nodeId": "wildwood", "schemeTag": "aggressive" },
+    "effects": [
+      { "type": "random_outcome", "outcomes": [
+        { "weight": 0.5, "effects": [
+          { "type": "item_grant", "itemId": "rum_ham" },
+          { "type": "dialog", "speaker": "baron", "text": "Found the rum ham. The ocean takes care of its own." }
+        ]},
+        { "weight": 0.5, "effects": [
+          { "type": "damage_member", "target": "baron", "amount": 40 },
+          { "type": "dialog", "speaker": "baron", "text": "He dunked me. I let him. I could have taken him." }
+        ]}
+      ]}
+    ]
+  },
+  {
+    "id": "wildwood_weird",
+    "trigger": "onArrive",
+    "conditions": { "nodeId": "wildwood", "schemeTag": "weird" },
+    "effects": [
+      { "type": "random_item" },
+      { "type": "dialog", "speaker": "deacon", "text": "It tasted like the ocean but wrong. I feel different. Good different? Hard to say." }
+    ]
+  }
+]

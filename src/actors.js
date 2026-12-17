@@ -1,0 +1,47 @@
+// Makes a character from sprites.json, or a labelled box if there's no art yet.
+export function makeActor(scene, id, x, y) {
+  const c = scene.cache.json.get('sprites')[id]
+  const scale = c.scale || 1
+  const staticKey = id + '_static'
+  const texH = scene.textures.exists(staticKey)
+    ? scene.textures.get(staticKey).source[0].height
+    : (c.frameHeight || 64)
+  const feetY = y + texH * scale * 0.5
+  const sw = (c.frameWidth || 64) * scale * 0.6
+  const shadow = scene.add.ellipse(x, feetY, sw, sw * 0.25, 0x000000, 0.3)
+  shadow._offsetY = feetY - y
+  let s
+  if (scene.textures.exists(id)) {
+    s = scene.add.sprite(x, feetY, id).setOrigin(0.5, 1).setScale(scale).setFlipX(!!c.flip)
+  } else {
+    const boss = id === 'milk', w = boss ? 300 : 90, h = boss ? 250 : 90, key = 'ph_' + id
+    if (!scene.textures.exists(key)) {
+      const g = scene.make.graphics({ add: false })
+      g.fillStyle(boss ? 0xd8cf8a : 0xff3fa4).fillRoundedRect(0, 0, w, h, 14).generateTexture(key, w, h)
+      g.destroy()
+    }
+    s = scene.add.sprite(x, feetY, key).setOrigin(0.5, 1)
+    s.label = scene.add.text(x, y, id, { fontFamily: 'monospace', fontSize: 16, color: '#000' }).setOrigin(.5).setDepth(5)
+  }
+  s.shadow = shadow
+  play(s, id, 'idle')
+  return s
+}
+export function play(s, id, anim) {
+  if (anim === 'idle') {
+    s.stop()
+    if (s.scene.textures.exists(id + '_static')) s.setTexture(id + '_static')
+    else if (s.scene.textures.exists(id)) { s.setTexture(id); s.setFrame(0) }
+    return
+  }
+  if (!s.scene.textures.exists(id)) return
+  if (s.texture.key !== id) s.setTexture(id)
+  const key = `${id}:${anim}`
+  if (!s.scene.anims.exists(key)) return
+  s.play(key)
+  if (anim !== 'defeated')
+    s.once('animationcomplete', () => play(s, id, 'idle'))
+}
+export function background(scene, id) {
+  if (scene.textures.exists(id)) scene.add.image(480, 270, id).setDisplaySize(960, 540)
+}

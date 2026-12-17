@@ -1,0 +1,27 @@
+[
+  {
+    "id": "frank_dairy",
+    "name": "Frank's Dairy",
+    "nodeId": "dairy",
+    "availableWhen": { "locationState": "cleared" },
+    "setupCost": { "gold": 0 },
+    "incomePerTick": 40,
+    "maxLevel": 2,
+    "complications": [
+      { "id": "milk_went_bad",       "chancePerTick": 0.15 },
+      { "id": "kevin_lost_in_dairy", "chancePerTick": 0.08 }
+    ]
+  },
+  {
+    "id": "paddys_bar_shift",
+    "name": "Paddy's Bar Shift",
+    "nodeId": "paddy",
+    "availableWhen": { "locationState": "controlled" },
+    "setupCost": { "gold": 0 },
+    "incomePerTick": 20,
+    "maxLevel": 1,
+    "complications": [
+      { "id": "charlie_started_fire", "chancePerTick": 0.10 }
+    ]
+  }
+]

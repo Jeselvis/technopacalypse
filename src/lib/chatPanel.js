@@ -1,0 +1,99 @@
+import { chat, presence } from './ably.js'
+
+const KEVIN_ID = 'kevin-bot'
+let _userId = null
+let panel   = null
+
+export function initChat(userId) {
+  if (panel) return  // already init'd
+  _userId = userId
+
+  // Toggle button (always visible)
+  const toggle = document.createElement('button')
+  toggle.id = 'chat-toggle'
+  toggle.textContent = 'chat'
+  document.body.appendChild(toggle)
+
+  // Panel
+  panel = document.createElement('div')
+  panel.id = 'chat-panel'
+  panel.innerHTML = `
+    <div id="chat-header">
+      <span>the gang</span>
+      <span id="chat-room-code" style="color:var(--green);letter-spacing:2px"></span>
+    </div>
+    <div id="chat-presence"></div>
+    <div id="chat-messages"></div>
+    <div id="chat-input-row">
+      <input id="chat-input" placeholder="say something..." maxlength="200" />
+      <button id="chat-send">↑</button>
+    </div>
+  `
+  document.body.appendChild(panel)
+
+  // Start open
+  panel.classList.add('open')
+  toggle.classList.add('open')
+
+  toggle.addEventListener('click', () => {
+    const open = panel.classList.toggle('open')
+    toggle.classList.toggle('open', open)
+    if (open) document.getElementById('chat-input')?.focus()
+  })
+
+  document.getElementById('chat-send').addEventListener('click', sendMessage)
+  document.getElementById('chat-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage() }
+  })
+
+  // Subscribe to incoming messages
+  chat.on(msg => appendMessage(msg))
+
+  // Subscribe to presence
+  presence.on(members => updatePresence(members))
+}
+
+export function setChatRoomCode(code) {
+  const el = document.getElementById('chat-room-code')
+  if (el) el.textContent = code
+}
+
+function sendMessage() {
+  const input = document.getElementById('chat-input')
+  const text  = input?.value.trim()
+  if (!text) return
+  chat.send(text)
+  input.value = ''
+}
+
+function appendMessage({ userId, username, text, ts }) {
+  const container = document.getElementById('chat-messages')
+  if (!container) return
+
+  const isKevin = userId === KEVIN_ID
+  const isSelf  = userId === _userId
+  const whoClass = isKevin ? 'kevin' : isSelf ? 'self' : 'other'
+  const name     = isKevin ? 'Kevin' : username
+
+  const div = document.createElement('div')
+  div.className = 'chat-msg'
+  div.innerHTML = `<div class="who ${whoClass}">${name}</div><div class="body">${escapeHtml(text)}</div>`
+  container.appendChild(div)
+  container.scrollTop = container.scrollHeight
+}
+
+function updatePresence(members) {
+  const container = document.getElementById('chat-presence')
+  if (!container) return
+  container.innerHTML = members.map(m => {
+    const isKevin = m.clientId === KEVIN_ID
+    const isSelf  = m.clientId === _userId
+    const name    = isKevin ? 'Kevin' : (m.data?.username ?? m.clientId)
+    const cls     = isKevin ? 'kevin' : isSelf ? 'self' : ''
+    return `<span class="presence-chip ${cls}">${name}</span>`
+  }).join('')
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+}

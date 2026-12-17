@@ -1,0 +1,56 @@
+const BASE = '/api/auth'
+
+function authHeader() {
+  return { 'Authorization': `Bearer ${localStorage.getItem('tp_token')}` }
+}
+
+export async function createRoom() {
+  const res  = await fetch('/api/rooms', { method: 'POST', headers: authHeader() })
+  const data = await res.json()
+  if (!res.ok) throw new Error(data.error)
+  return data.code   // 4-char code e.g. "W4RP"
+}
+
+export async function joinRoom(code) {
+  const res  = await fetch(`/api/rooms/${code.toUpperCase()}`, { headers: authHeader() })
+  const data = await res.json()
+  if (!res.ok) throw new Error(data.error)
+  return data        // { code }
+}
+
+async function post(path, body) {
+  const res = await fetch(BASE + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  })
+  const data = await res.json()
+  if (!res.ok) throw new Error(data.error ?? 'Request failed')
+  return data
+}
+
+export async function register(username, password) {
+  const data = await post('/register', { username, password })
+  localStorage.setItem('tp_token', data.token)
+  localStorage.setItem('tp_user', JSON.stringify({ id: data.id, username: data.username }))
+  return data
+}
+
+export async function login(username, password) {
+  const data = await post('/login', { username, password })
+  localStorage.setItem('tp_token', data.token)
+  localStorage.setItem('tp_user', JSON.stringify({ id: data.id, username: data.username }))
+  return data
+}
+
+export function logout() {
+  localStorage.removeItem('tp_token')
+  localStorage.removeItem('tp_user')
+}
+
+export function getSession() {
+  const token = localStorage.getItem('tp_token')
+  const user  = localStorage.getItem('tp_user')
+  if (!token || !user) return null
+  return { token, user: JSON.parse(user) }
+}

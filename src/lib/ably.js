@@ -1,0 +1,101 @@
+import { createClient } from '@ably/pubsub-device'
+
+// ── State ──────────────────────────────────────────────────────────────────
+let client  = null
+let channel = null
+let _roomCode  = null
+let _userId    = null
+let _username  = null
+
+// ── Init ───────────────────────────────────────────────────────────────────
+
+export async function connect(userId, username, roomCode) {
+  _roomCode  = roomCode
+  _userId    = userId
+  _username  = username
+
+  const tokenRes = await fetch(`/api/ably-token?room=${roomCode}`, {
+    headers: { Authorization: `Bearer ${localStorage.getItem('tp_token')}` }
+  })
+  if (!tokenRes.ok) {
+    const err = await tokenRes.json().catch(() => ({}))
+    throw new Error(err.error ?? `Ably token request failed (${tokenRes.status})`)
+  }
+  const tokenRequest = await tokenRes.json()
+
+  client = createClient({
+    authCallback: (_params, callback) => callback(null, tokenRequest),
+    clientId: userId
+  })
+  channel = client.channels.get(`room:${roomCode}`)
+
+  // Announce presence with username so others can display it
+  await channel.presence.enter({ username })
+}
+
+export function disconnect() {
+  client?.close()
+  client = channel = null
+}
+
+// ── Chat ───────────────────────────────────────────────────────────────────
+
+export const chat = {
+  send(text) {
+    channel.publish('chat:message', {
+      userId: _userId, username: _username,
+      text, ts: Date.now()
+    })
+  },
+  on(fn) {
+    channel.subscribe('chat:message', msg => fn(msg.data))
+    return () => channel.unsubscribe('chat:message', fn)
+  }
+}
+
+// ── Votes ──────────────────────────────────────────────────────────────────
+// Votes go through the Worker so consensus is checked server-side
+
+export const votes = {
+  async cast(nodeId) {
+    await fetch('/api/vote', {
+      method:  'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization:  `Bearer ${localStorage.getItem('tp_token')}`
+      },
+      body: JSON.stringify({ roomCode: _roomCode, nodeId })
+    })
+  },
+  on(fn) {
+    channel.subscribe('vote:update', msg => fn(msg.data))
+    return () => channel.unsubscribe('vote:update', fn)
+  },
+  onResolved(fn) {
+    channel.subscribe('vote:resolved', msg => fn(msg.data))
+    return () => channel.unsubscribe('vote:resolved', fn)
+  }
+}
+
+// ── Presence ───────────────────────────────────────────────────────────────
+
+export const presence = {
+  on(fn) {
+    // Fire immediately with current members, then on every change
+    channel.presence.get().then(members => fn(members))
+    channel.presence.subscribe(() => {
+      channel.presence.get().then(members => fn(members))
+    })
+  }
+}
+
+// ── Raw subscribe (for future game events) ─────────────────────────────────
+
+export function on(eventName, fn) {
+  channel.subscribe(eventName, msg => fn(msg.data))
+  return () => channel.unsubscribe(eventName, fn)
+}
+
+export function publish(eventName, data) {
+  channel.publish(eventName, data)
+}

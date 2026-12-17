@@ -1,0 +1,32 @@
+{
+  "_help": "Put a sheet in public/assets/, set file to its name, then paste frame sizes and anims from the slicer at /tools/sprites.html. file: null draws a placeholder box. For backgrounds just set file.",
+
+  "paladin": { "file": "paladin-attack.png", "staticFile": "paladin-static.png", "frameWidth": 64, "frameHeight": 80, "scale": 1.5, "anims": { "attack": [0, 7] } },
+  "deacon":  { "file": "deacon-attack.png",  "staticFile": "deacon-static.png",  "frameWidth": 80, "frameHeight": 96, "scale": 1.5, "anims": { "attack": [0, 7] } },
+  "godling": { "file": "godling-attack.png", "staticFile": "godling-static.png", "frameWidth": 48, "frameHeight": 80, "scale": 1.5, "flip": true, "anims": { "attack": [0, 7] } },
+  "bard":    { "file": "bard-attack.png",    "staticFile": "bard-static.png",    "frameWidth": 64, "frameHeight": 96, "scale": 1.5, "flip": true, "anims": { "attack": [0, 7] } },
+  "baron":   { "file": "baron-attack.png",   "staticFile": "baron-static.png",   "frameWidth": 80, "frameHeight": 96, "scale": 1.5, "anims": { "attack": [0, 7] } },
+  "cleric":  { "file": "cleric-attack.png",  "staticFile": "cleric-static.png",  "frameWidth": 48, "frameHeight": 80, "scale": 1.5, "anims": { "attack": [0, 7] } },
+  "furlord": { "file": "furlord-attack.png", "staticFile": "furlord-static.png", "frameWidth": 48, "frameHeight": 80, "scale": 1.5, "anims": { "attack": [0, 7] } },
+  "kevin":   { "file": "kevin-attack.png",   "staticFile": "kevin-static.png",   "frameWidth": 48, "frameHeight": 80, "scale": 1.5, "anims": { "attack": [0, 7] } },
+
+  "milk": { "file": "milk-attack.png", "staticFile": "milk-static.png", "frameWidth": 96, "frameHeight": 96, "scale": 4,
+            "anims": { "attack": [0, 7] } },
+
+  "bg_field":   { "file": "bg-field.png" },
+  "bg_milk":    { "file": "bg-milk.webp" },
+  "bg_map":     { "file": "bg-map.png" },
+
+  "bg_paddy":   { "file": "bg_paddy.png" },
+  "bg_alley":   { "file": "bg_alley.png" },
+  "bg_mall":    { "file": "bg_mall.png" },
+  "bg_suburbs": { "file": "bg_suburbs.png" },
+  "bg_wildwood":{ "file": "bg_wildwood.png" },
+  "bg_dairy":   { "file": "bg_dairy.png" },
+
+  "icon_rum_ham":   { "file": "icon_rum_ham.png" },
+  "icon_beer":      { "file": "icon_beer.png" },
+  "icon_trash_bag": { "file": "icon_trash_bag.png" },
+  "icon_spray_tan": { "file": "icon_spray_tan.png" },
+  "icon_blowout":   { "file": "icon_blowout.png" }
+}

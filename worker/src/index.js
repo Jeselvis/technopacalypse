@@ -1,0 +1,142 @@
+import { handleAuth, verifyJWT } from './auth.js'
+import { runKevinCron, ablyPublish } from './kevinCron.js'
+import { KEVIN_ID, KEVIN_NAME, kevinLine } from './kevin.js'
+
+const MAX_PLAYERS = 4
+
+export default {
+  // ── HTTP requests ──────────────────────────────────────────────────────────
+  async fetch(request, env) {
+    const url = new URL(request.url)
+
+    if (request.method === 'OPTIONS') return cors()
+
+    // Auth — no token needed
+    if (url.pathname.startsWith('/api/auth/')) return handleAuth(request, env)
+
+    // All other routes require a valid JWT
+    const token = request.headers.get('Authorization')?.replace('Bearer ', '')
+    const payload = token ? await verifyJWT(token, env.JWT_SECRET) : null
+    if (!payload) return json({ error: 'Unauthorized' }, 401)
+
+    // POST /api/rooms — create a room, return code
+    if (url.pathname === '/api/rooms' && request.method === 'POST') {
+      const code = randomCode()
+      await env.DB.prepare('INSERT INTO rooms (code, created_by) VALUES (?, ?)')
+        .bind(code, payload.sub).run()
+      return json({ code })
+    }
+
+    // GET /api/rooms/:code — check room exists
+    if (url.pathname.startsWith('/api/rooms/') && request.method === 'GET') {
+      const code = url.pathname.split('/').pop().toUpperCase()
+      const room = await env.DB.prepare('SELECT code FROM rooms WHERE code = ?').bind(code).first()
+      if (!room) return json({ error: 'Room not found' }, 404)
+      return json({ code })
+    }
+
+    // GET /api/ably-token — issue a signed Ably TokenRequest (no Ably REST call needed)
+    if (url.pathname === '/api/ably-token' && request.method === 'GET') {
+      const roomCode = url.searchParams.get('room')?.toUpperCase()
+      if (!roomCode) return json({ error: 'Missing room' }, 400)
+
+      const [keyName, keySecret] = env.ABLY_KEY.split(':')
+      const tokenRequest = await makeAblyTokenRequest(keyName, keySecret, payload.sub, roomCode)
+      return json(tokenRequest)
+    }
+
+    // POST /api/vote — record vote, check consensus, publish if resolved
+    if (url.pathname === '/api/vote' && request.method === 'POST') {
+      const { roomCode, nodeId } = await request.json()
+      if (!roomCode || !nodeId) return json({ error: 'Missing fields' }, 400)
+
+      // Upsert this player's vote
+      await env.DB.prepare(
+        'INSERT INTO votes (room_code, user_id, node_id) VALUES (?, ?, ?) ON CONFLICT(room_code, user_id) DO UPDATE SET node_id = excluded.node_id'
+      ).bind(roomCode, payload.sub, nodeId).run()
+
+      // Broadcast updated vote map to room
+      const allVotes = await env.DB.prepare('SELECT user_id, node_id FROM votes WHERE room_code = ?').bind(roomCode).all()
+      const voteMap  = Object.fromEntries(allVotes.results.map(r => [r.user_id, r.node_id]))
+      await ablyPublish(`room:${roomCode}`, 'vote:update', { votes: voteMap }, env.ABLY_KEY)
+
+      // Check consensus — query Ably presence for connected player count
+      const members     = await ablyPresence(`room:${roomCode}`, env.ABLY_KEY)
+      const humanCount  = members.filter(m => m.clientId !== KEVIN_ID).length
+      const humanVotes  = allVotes.results.filter(r => r.user_id !== KEVIN_ID)
+      const uniqueNodes = new Set(humanVotes.map(r => r.node_id))
+
+      if (humanVotes.length >= humanCount && uniqueNodes.size === 1) {
+        const resolved = [...uniqueNodes][0]
+        // Schedule Kevin's agreeing message then resolve
+        setTimeout(async () => {
+          await ablyPublish(`room:${roomCode}`, 'chat:message', {
+            userId: KEVIN_ID, username: KEVIN_NAME,
+            text: kevinLine('vote', { node: resolved }), ts: Date.now()
+          }, env.ABLY_KEY)
+          await ablyPublish(`room:${roomCode}`, 'vote:resolved', { nodeId: resolved }, env.ABLY_KEY)
+        }, 8_000 + Math.random() * 12_000)
+
+        // Clear votes
+        await env.DB.prepare('DELETE FROM votes WHERE room_code = ?').bind(roomCode).run()
+      }
+
+      return json({ ok: true })
+    }
+
+    return json({ error: 'Not found' }, 404)
+  },
+
+  // ── Cron trigger (Kevin's heartbeat) ──────────────────────────────────────
+  async scheduled(event, env) {
+    await runKevinCron(env)
+  }
+}
+
+async function ablyPresence(channel, key) {
+  const res = await fetch(
+    `https://rest.ably.io/channels/${encodeURIComponent(channel)}/presence`,
+    { headers: { Authorization: 'Basic ' + btoa(key) } }
+  )
+  if (!res.ok) return []
+  return res.json()
+}
+
+function randomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  return Array.from(crypto.getRandomValues(new Uint8Array(4)), b => chars[b % chars.length]).join('')
+}
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }
+  })
+}
+
+async function makeAblyTokenRequest(keyName, keySecret, clientId, roomCode) {
+  const ttl        = 3_600_000
+  const timestamp  = Date.now()
+  const nonce      = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')
+  const capability = JSON.stringify({ [`room:${roomCode}`]: ['subscribe', 'publish', 'presence'] })
+
+  // Ably signing string: fields joined by newlines, trailing newline required
+  const toSign = [keyName, ttl, capability, clientId, timestamp, nonce].join('\n') + '\n'
+  const key    = await crypto.subtle.importKey('raw', new TextEncoder().encode(keySecret),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const sig    = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(toSign))
+  const mac    = btoa(String.fromCharCode(...new Uint8Array(sig)))
+
+  return { keyName, ttl, capability, clientId, timestamp, nonce, mac }
+}
+
+function cors() {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      'Access-Control-Allow-Origin':  '*',
+      'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    }
+  })
+}

@@ -1,0 +1,26 @@
+{
+  "nodes": [
+    { "id": "paddy",    "name": "Paddy's Pub",    "x": 90,  "y": 460, "type": "town",
+      "shop": ["beer", "trash_bag"] },
+    { "id": "wildwood", "name": "Wildwood",        "x": 100, "y": 42,  "type": "town",
+      "flavor": "The gang went here once. Frank lost the rum ham in the ocean.",
+      "shop": ["rum_ham", "spray_tan", "blowout"] },
+    { "id": "alley",    "name": "The Alley",       "x": 115, "y": 325, "type": "field" },
+    { "id": "mall",     "name": "The Atrium Mall", "x": 350, "y": 240, "type": "field" },
+    { "id": "suburbs",  "name": "The Suburbs",     "x": 645, "y": 365, "type": "field" },
+    { "id": "dairy",    "name": "The Dairy",       "x": 848, "y": 100, "type": "boss", "bossId": "milk" }
+  ],
+  "edges": [
+    { "from": "paddy",    "to": "wildwood", "encounterRate": 0.15,
+      "waypoints": [[92,390],[95,250],[98,140]] },
+    { "from": "paddy",    "to": "alley",    "encounterRate": 0.25,
+      "waypoints": [[92,410],[105,370]] },
+    { "from": "alley",    "to": "mall",     "encounterRate": 0.3,
+      "waypoints": [[180,300],[265,270]] },
+    { "from": "mall",     "to": "suburbs",  "encounterRate": 0.3,
+      "waypoints": [[470,280],[555,320]] },
+    { "from": "suburbs",  "to": "dairy",    "encounterRate": 0.4,
+      "waypoints": [[700,290],[775,185]] }
+  ],
+  "start": "paddy"
+}

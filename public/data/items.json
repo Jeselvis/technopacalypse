@@ -1,0 +1,78 @@
+{
+  "rum_ham": {
+    "name": "Rum Ham",
+    "icon": "icon_rum_ham",
+    "cost": 80,
+    "description": "A whole ham soaked in rum. Heals the party. Smells incredible.",
+    "flavor": "Frank floated one of these out to sea. Best day of his life.",
+    "effect": { "type": "heal_party", "amount": 180 },
+    "consumable": true,
+    "returnChance": 0.35,
+    "sellPrices": {
+      "paddy":    35,
+      "wildwood": 65,
+      "alley":    20,
+      "mall":     30
+    }
+  },
+  "spray_tan": {
+    "name": "Spray Tan",
+    "icon": "icon_spray_tan",
+    "cost": 30,
+    "description": "Looks ridiculous. +15 attack for one battle. Confidence is a hell of a drug.",
+    "flavor": "GTL. You've done the G and the L. Now you're doing the T.",
+    "effect": { "type": "buff_attack", "amount": 15, "duration": "battle" },
+    "consumable": true,
+    "returnChance": 0.5,
+    "sellPrices": {
+      "wildwood": 20,
+      "mall":     18,
+      "suburbs":  12
+    }
+  },
+  "blowout": {
+    "name": "The Blowout",
+    "icon": "icon_blowout",
+    "cost": 25,
+    "description": "+20 speed for one battle. Hair is magnificent.",
+    "flavor": "Pauly D energy.",
+    "effect": { "type": "buff_speed", "amount": 20, "duration": "battle" },
+    "consumable": true,
+    "returnChance": 0.5,
+    "sellPrices": {
+      "wildwood": 18,
+      "mall":     15,
+      "suburbs":  10
+    }
+  },
+  "beer": {
+    "name": "Beer",
+    "icon": "icon_beer",
+    "cost": 10,
+    "description": "Heals one party member for 60 HP.",
+    "flavor": "It's not a good beer but it's cold.",
+    "effect": { "type": "heal_one", "amount": 60 },
+    "consumable": true,
+    "returnChance": 0.6,
+    "sellPrices": {
+      "paddy":   6,
+      "alley":   5,
+      "mall":    4,
+      "suburbs": 3
+    }
+  },
+  "trash_bag": {
+    "name": "Trash Bag",
+    "icon": "icon_trash_bag",
+    "cost": 15,
+    "description": "Charlie's thing. +20 HP, removes one status effect.",
+    "flavor": "Charlie keeps several on his person at all times.",
+    "effect": { "type": "heal_one", "amount": 20, "cleanse": true },
+    "consumable": true,
+    "returnChance": 0.7,
+    "sellPrices": {
+      "paddy": 5,
+      "alley": 8
+    }
+  }
+}

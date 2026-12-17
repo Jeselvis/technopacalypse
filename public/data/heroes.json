@@ -1,0 +1,33 @@
+[
+  { "id": "paladin", "name": "Sewer Paladin",    "hp": 510, "attack": 75,  "speed": 180,
+    "description": "Filthy little paladin. Army jacket under trash can lid armor. Spiked plank sword. Rat on shoulder. Proud idiot expression.",
+    "ability": { "name": "Wildcard", "damage": [0, 320] } },
+
+  { "id": "deacon",  "name": "Karate Deacon",    "hp": 390, "attack": 95,  "speed": 175,
+    "description": "Overconfident karate priest. Sleeveless gi with clerical collar. Black belt tied wrong. Giant wooden cross nunchucks.",
+    "ability": { "name": "Holy Roundhouse", "damage": [160, 210] } },
+
+  { "id": "godling", "name": "Golden Godling",   "hp": 340, "attack": 105, "speed": 185,
+    "description": "Vain warlock prince. Crooked gold crown. Silk shirt open to the navel. Hand mirror as magic focus. Dead predatory smile.",
+    "ability": { "name": "The Implication", "damage": [140, 240] } },
+
+  { "id": "bard",    "name": "Featherless Bard",  "hp": 360, "attack": 85,  "speed": 200,
+    "description": "Gangly bird-like bard. Patchy feathered cloak. Long neck. Microphone staff. Back brace over medieval dress. Desperate showbiz grin.",
+    "ability": { "name": "Open Mic", "damage": [90, 270] } },
+
+  { "id": "baron",   "name": "Gutter Baron",      "hp": 400, "attack": 80,  "speed": 165,
+    "description": "Short feral old aristocrat. Stained tuxedo. Wild side hair. Ham as a mace. Pockets full of eggs. Delighted expression.",
+    "ability": { "name": "Meat of Rum", "heal": 160 } },
+
+  { "id": "cleric",  "name": "Street Cleric",     "hp": 450, "attack": 70,  "speed": 185,
+    "description": "Ruined street priest. Torn cassock. Eyepatch. Neck brace. Bandaged hands. Half burned. Stray dog at his feet. Weak hopeful smile.",
+    "ability": { "name": "Deterioration", "damage": [230, 300], "selfDamage": 70 } },
+
+  { "id": "furlord", "name": "The Furlord",       "hp": 420, "attack": 90,  "speed": 160,
+    "description": "Short old goblin man. Enormous floor-length fur coat. Blue eyeshadow to the eyebrows. Smeared red lipstick. Bare ankles. Regal and unashamed.",
+    "ability": { "name": "The Flash", "damage": [200, 260] } },
+
+  { "id": "kevin",   "name": "Kevin",             "hp": 400, "attack": 55,  "speed": 170,
+    "description": "He took off work for this.",
+    "ability": { "name": "uhh", "damage": [1, 120] } }
+]

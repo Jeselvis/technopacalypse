@@ -1,0 +1,306 @@
+import Phaser from 'phaser'
+import { votes } from '../lib/ably.js'
+import { setChatRoomCode } from '../lib/chatPanel.js'
+import LocationPanel from '../lib/locationPanel.js'
+import InventoryPanel from '../lib/inventoryPanel.js'
+import { evaluate as evalEvents } from '../systems/EventSystem.js'
+import { tick as installTick } from '../systems/InstallationSystem.js'
+
+const NODE_R   = 10
+const COLORS   = { town: 0xffc93b, field: 0x7a6a9a, boss: 0xff4f6a }
+const STEP_MS  = 600   // ms per waypoint step during travel
+
+export default class Map extends Phaser.Scene {
+  constructor() { super('Map') }
+
+  create({ heroId } = {}) {
+    if (heroId) this.registry.set('heroId', heroId)
+
+    if (this.textures.exists('bg_map')) this.add.image(480, 270, 'bg_map').setDisplaySize(960, 540)
+    this.mapData     = this.cache.json.get('map')
+    this.currentNode = this.registry.get('currentNode') ?? this.mapData.start
+    this.traveling   = false
+    this.pendingVotes = {}   // userId → nodeId (local mirror of server votes)
+
+    const roomCode = this.registry.get('roomCode')
+    if (roomCode) setChatRoomCode(roomCode)
+
+    this.locationPanel  = new LocationPanel(this)
+    this.inventoryPanel = new InventoryPanel(this)
+    this.events.on('panel:closed', () => { this.panelOpen = false })
+    this.panelOpen = false
+
+    this.drawMap()
+    this.drawParty()
+    this.drawUI()
+    this.subscribeVotes()
+
+    // Open panel for starting location on first load
+    const startNode = this.mapData.nodes.find(n => n.id === this.currentNode)
+    if (startNode) this._openPanel(startNode)
+  }
+
+  // ── Map rendering ──────────────────────────────────────────────────────────
+
+  drawMap() {
+    const { nodes, edges } = this.mapData
+    const g = this.add.graphics()
+
+    // Paths
+    g.lineStyle(2, 0x3a2060, 1)
+    for (const edge of edges) {
+      const from = nodes.find(n => n.id === edge.from)
+      const pts  = [{ x: from.x, y: from.y }, ...edge.waypoints.map(([x,y]) => ({ x,y })),
+                    nodes.find(n => n.id === edge.to)]
+      for (let i = 0; i < pts.length - 1; i++) {
+        g.lineBetween(pts[i].x, pts[i].y, pts[i+1].x, pts[i+1].y)
+      }
+    }
+
+    // Nodes
+    this.nodeSprites = {}
+    for (const node of nodes) {
+      const color = COLORS[node.type] ?? 0x7a6a9a
+
+      g.fillStyle(0x0d0716)
+      g.fillCircle(node.x, node.y, NODE_R + 2)
+      g.fillStyle(color)
+      g.fillCircle(node.x, node.y, NODE_R)
+
+      // Label
+      this.add.text(node.x, node.y + NODE_R + 8, node.name, {
+        fontFamily: 'monospace', fontSize: 11, color: '#7a6a9a'
+      }).setOrigin(0.5, 0)
+
+      // Click zone
+      const zone = this.add.zone(node.x, node.y, 36, 36).setInteractive({ useHandCursor: true })
+      zone.on('pointerover', () => this.onNodeHover(node))
+      zone.on('pointerout',  () => this.onNodeOut())
+      zone.on('pointerdown', () => this.onNodeClick(node))
+
+      // Vote pip container
+      const voteContainer = this.add.container(node.x - 20, node.y - NODE_R - 20)
+      this.nodeSprites[node.id] = { zone, voteContainer }
+    }
+  }
+
+  drawParty() {
+    const node = this.mapData.nodes.find(n => n.id === this.currentNode)
+    this.partyDot = this.add.circle(node.x, node.y, 7, 0xb6ff3b)
+
+    // Pulsing ring
+    this.ring = this.add.circle(node.x, node.y, 7, 0xb6ff3b, 0)
+      .setStrokeStyle(1.5, 0xb6ff3b)
+    this.tweens.add({ targets: this.ring, scaleX: 2.5, scaleY: 2.5, alpha: 0, duration: 1200, repeat: -1 })
+  }
+
+  drawUI() {
+    // Current location label
+    this.locationText = this.add.text(16, 16, '', {
+      fontFamily: 'monospace', fontSize: 14, color: '#ffc93b'
+    })
+
+    // Vote hint
+    this.hintText = this.add.text(16, 500, '', {
+      fontFamily: 'monospace', fontSize: 12, color: '#3a2060'
+    })
+
+    // Persistent bag button — always visible
+    const bagBtn = this.add.text(16, 524, '[ BAG ]', {
+      fontFamily: 'monospace', fontSize: 12, color: '#5a4a7a'
+    }).setDepth(5).setInteractive({ useHandCursor: true })
+    bagBtn.on('pointerover', () => bagBtn.setColor('#b6ff3b'))
+    bagBtn.on('pointerout',  () => bagBtn.setColor('#5a4a7a'))
+    bagBtn.on('pointerdown', () => {
+      if (this.inventoryPanel.isOpen) this.inventoryPanel.close()
+      else this.inventoryPanel.open({ mode: 'map' })
+    })
+
+    this.updateLocationLabel()
+  }
+
+  updateLocationLabel() {
+    const node = this.mapData.nodes.find(n => n.id === this.currentNode)
+    this.locationText.setText(`📍 ${node.name}`)
+  }
+
+  // ── Hover / click ──────────────────────────────────────────────────────────
+
+  onNodeHover(node) {
+    if (this.traveling) return
+    if (node.id === this.currentNode) {
+      this.hintText.setText(`${node.name}  —  click to open`)
+      return
+    }
+    if (this.panelOpen) return
+    const type = { town: 'Town', field: 'Encounter area', boss: '⚠ Boss' }[node.type] ?? ''
+    this.hintText.setText(`${node.name}  —  ${type}  · click to vote`)
+  }
+
+  onNodeOut() { this.hintText.setText('') }
+
+  onNodeClick(node) {
+    if (this.traveling) return
+
+    // Click current node → open/reopen location panel
+    if (node.id === this.currentNode) {
+      this._openPanel(node)
+      return
+    }
+
+    // Only vote if panel is closed (player has committed to leaving)
+    if (this.panelOpen) return
+    votes.cast(node.id)
+    this.hintText.setText(`voted for ${node.name} — waiting for the gang...`)
+  }
+
+  _openPanel(node) {
+    this.panelOpen = true
+    this.locationPanel.open(node)
+    this.hintText.setText('')
+  }
+
+  // ── Vote subscription ──────────────────────────────────────────────────────
+
+  subscribeVotes() {
+    votes.on(({ votes: voteMap }) => {
+      this.pendingVotes = voteMap
+      this.renderVotePips()
+    })
+
+    votes.onResolved(({ nodeId }) => {
+      this.travelTo(nodeId)
+    })
+  }
+
+  renderVotePips() {
+    // Clear all pips
+    for (const { voteContainer } of Object.values(this.nodeSprites)) {
+      voteContainer.removeAll(true)
+    }
+    // Draw a pip per vote on each node
+    const tally = {}
+    for (const nodeId of Object.values(this.pendingVotes)) {
+      tally[nodeId] = (tally[nodeId] ?? 0) + 1
+    }
+    for (const [nodeId, count] of Object.entries(tally)) {
+      const sprite = this.nodeSprites[nodeId]
+      if (!sprite) continue
+      for (let i = 0; i < count; i++) {
+        const pip = this.add.circle(i * 10, 0, 3.5, 0xb6ff3b)
+        sprite.voteContainer.add(pip)
+      }
+    }
+  }
+
+  // ── Travel ─────────────────────────────────────────────────────────────────
+
+  travelTo(targetId) {
+    if (this.traveling) return
+    this.traveling = true
+    this.panelOpen = false
+    this.locationPanel._destroy()   // close panel, no 'panel:closed' event (travel owns the state now)
+    this.pendingVotes = {}
+    this.renderVotePips()
+    this.hintText.setText('the gang is on the move...')
+
+    const path = this.buildPath(this.currentNode, targetId)
+    if (!path) { this.traveling = false; return }
+
+    this.stepAlongPath(path, 0, targetId)
+  }
+
+  buildPath(fromId, toId) {
+    // For now: direct path only. Future: pathfinding across multiple edges.
+    const edge = this.mapData.edges.find(
+      e => (e.from === fromId && e.to === toId) || (e.to === fromId && e.from === toId)
+    )
+    if (!edge) return null
+    const reversed = edge.from !== fromId
+    const fromNode = this.mapData.nodes.find(n => n.id === fromId)
+    const toNode   = this.mapData.nodes.find(n => n.id === toId)
+    const wps      = reversed ? [...edge.waypoints].reverse() : edge.waypoints
+    return { waypoints: [fromNode, ...wps.map(([x,y]) => ({ x,y })), toNode], edge, reversed }
+  }
+
+  stepAlongPath(path, idx, targetId) {
+    if (idx >= path.waypoints.length) {
+      this.arriveAt(targetId)
+      return
+    }
+    const { x, y } = path.waypoints[idx]
+    this.tweens.add({
+      targets: [this.partyDot, this.ring],
+      x, y,
+      duration: STEP_MS,
+      ease: 'Linear',
+      onComplete: () => {
+        // Random encounter check mid-path (not on first or last waypoint)
+        if (idx > 0 && idx < path.waypoints.length - 1 && Math.random() < path.edge.encounterRate) {
+          this.triggerEncounter(path, idx, targetId)
+        } else {
+          this.stepAlongPath(path, idx + 1, targetId)
+        }
+      }
+    })
+  }
+
+  triggerEncounter(path, idx, targetId) {
+    const heroId = this.registry.get('heroId')
+    this.hintText.setText('random encounter!')
+    // Launch Field on top — Map sleeps, Field will wake us on completion
+    this.scene.launch('Field', { heroId, returnTo: 'Map', resumePath: { path, idx, targetId } })
+    this.scene.sleep('Map')
+  }
+
+  // Called by Field scene when combat ends
+  resumeTravel({ path, idx, targetId, survived }) {
+    if (!survived) {
+      this.traveling = false
+      this.hintText.setText('the gang regroups...')
+      return
+    }
+    this.stepAlongPath(path, idx + 1, targetId)
+  }
+
+  async arriveAt(nodeId) {
+    this.currentNode = nodeId
+    this.registry.set('currentNode', nodeId)
+    this.traveling   = false
+    this.updateLocationLabel()
+    this.hintText.setText('')
+
+    // Tick installations (income + complication rolls)
+    await installTick()
+
+    // Fire arrival events (scheme resolution, complication notices, etc.)
+    const sceneEvents = await evalEvents('onArrive', { nodeId, heroId: this.registry.get('heroId') })
+    this._handleSceneEvents(sceneEvents)
+
+    const node   = this.mapData.nodes.find(n => n.id === nodeId)
+    const heroId = this.registry.get('heroId')
+
+    if (node.type === 'boss') {
+      // Brief pause before launching battle
+      this.time.delayedCall(800, () => {
+        this.scene.start('Battle', { heroId, bossId: node.bossId })
+      })
+    } else {
+      this._openPanel(node)
+    }
+  }
+
+  _handleSceneEvents(events) {
+    // Display dialog / notify lines queued by EventSystem
+    const lines = events
+      .filter(e => e.type === 'dialog' || e.type === 'notify')
+      .map(e => e.type === 'dialog' ? `${e.speaker}: "${e.text}"` : e.text)
+    if (lines.length) {
+      this.hintText.setText(lines[0])
+      // Cycle through additional lines
+      for (let i = 1; i < lines.length; i++) {
+        this.time.delayedCall(i * 2800, () => this.hintText?.setText(lines[i]))
+      }
+    }
+  }
+}

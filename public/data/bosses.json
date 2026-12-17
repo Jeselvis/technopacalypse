@@ -1,0 +1,14 @@
+{
+  "milk": {
+    "name": "The Milk Brothers",
+    "hp": 3200,
+    "winText": "The Milk Brothers have fallen. They are still holding hands.\n\n[Kevin] did we win",
+    "loseText": "The party has been curdled.",
+    "goldReward": 400,
+    "moves": [
+      { "name": "Jug Swing", "anim": "attack", "damage": [110, 190], "line": "The Milk Brothers swing the jug at {target}." },
+      { "name": "Milk Jet", "anim": "attack", "damage": [80, 240], "line": "A jet of warm milk finds {target}." },
+      { "name": "Lactose Communion", "anim": "special", "damage": [0, 0], "line": "Lactose Communion. No damage. Everyone has to think about it." }
+    ]
+  }
+}

@@ -1,0 +1,504 @@
+# Technopacalypse
+
+Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's Always Sunny in Philadelphia** — absurd, self-serving characters, running gags, the gang's specific cadence. Kevin is the Waitress. Sprinkle Sunny references, sayings, and energy throughout UI copy, ability names, dialogue, Kevin lines, death screens, etc.
+
+---
+
+## Stack
+
+| Layer | Tech |
+|---|---|
+| Game engine | Phaser 3 (pixelArt mode, 960×540) |
+| Frontend build | Vite |
+| Backend | Cloudflare Workers + Durable Objects |
+| Database | Cloudflare D1 (SQLite) |
+| Real-time | Native WebSockets via Durable Objects (no Socket.io) |
+| Auth | PBKDF2 (Web Crypto) + HS256 JWT (hand-rolled, no deps) |
+| Deploy: frontend | Cloudflare Pages |
+| Deploy: backend | Cloudflare Workers (`wrangler deploy` from `worker/`) |
+
+---
+
+## Project structure
+
+```
+/
+├── src/
+│   ├── main.js              — Phaser bootstrap
+│   ├── actors.js            — makeActor, play, background helpers
+│   ├── scenes/
+│   │   ├── Boot.js          — preloads sprites.json, spritesheets, static images
+│   │   ├── Login.js         — register/login + create/join room (TODO)
+│   │   ├── Select.js        — hero picker
+│   │   ├── Field.js         — real-time trash mob phase
+│   │   └── Battle.js        — boss fight (turn-based)
+│   └── lib/
+│       ├── api.js           — fetch wrapper (auth, rooms)
+│       └── socket.js        — WebSocket wrapper (chat, votes, presence)
+├── worker/
+│   ├── wrangler.toml        — CF config (fill in D1 database_id after create)
+│   ├── schema.sql           — D1 schema + Kevin seed row
+│   └── src/
+│       ├── index.js         — Worker entry: auth routes, room routes, WS upgrade
+│       ├── gameRoom.js      — Durable Object: WebSockets, chat, votes, Kevin alarm
+│       ├── auth.js          — register/login handlers, PBKDF2, JWT sign/verify
+│       └── kevin.js         — Kevin bot lines, delay constants
+├── public/
+│   ├── assets/              — spritesheets + static images (clean named)
+│   └── data/
+│       ├── sprites.json     — sprite config (file, frameSize, anims, scale, flip)
+│       ├── heroes.json      — hero stats
+│       └── bosses.json      — boss stats + moves
+└── raw/                     — original source art (space-named, untouched)
+```
+
+---
+
+## Sprite system
+
+- `sprites.json` drives everything — Boot.js reads it dynamically
+- `file`: attack spritesheet → loaded as `id` texture
+- `staticFile`: standing image → loaded as `id_static` texture
+- Idle = static texture. Attack = switch to spritesheet → animate → switch back
+- All sheets are **4 columns × 2 rows = 8 frames**
+- Sprite origin is **(0.5, 1)** (bottom-center) — prevents vertical jump on texture swap
+- Shadow ellipse created before sprite (renders beneath), center at feet
+
+### Character → ID mapping
+| ID | Character | Flip |
+|---|---|---|
+| paladin | Trash Paladin | — |
+| deacon | Karate Deacon | — |
+| godling | Vain Warlock | true |
+| bard | Bird Bard | true |
+| baron | Feral Aristocrat (Meat Baron) | — |
+| cleric | Street Priest | — |
+| furlord | Furlord | — |
+| kevin | Kevin | — |
+| milk | Milk Brothers (boss) | — |
+
+---
+
+## Multiplayer architecture
+
+### Rooms
+- 4 real players max + Kevin per room
+- Room code = 4-char alphanum (e.g. `W4RP`)
+- One Durable Object instance per room, named by code
+- First player creates room, gets code, starts immediately
+- Others join mid-game via code and **drop in at the current map location**
+- DO sends `game:state` to new joiners on connect (currentNode, party)
+
+### WebSocket message types
+| Type | Direction | Payload |
+|---|---|---|
+| `chat:message` | server→all | `{ userId, username, text, ts }` |
+| `chat:send` | client→server | `{ text }` |
+| `vote:location` | client→server | `{ nodeId }` |
+| `vote:update` | server→all | `{ votes: {userId→nodeId} }` |
+| `vote:resolved` | server→all | `{ nodeId }` |
+| `presence` | server→all | `{ users: [{userId, username}] }` |
+| `game:state` | server→new joiner | `{ currentNode, party }` |
+| `party:update` | server→all | `{ party }` |
+
+### Auth flow
+1. POST `/api/auth/register` or `/api/auth/login` → JWT
+2. JWT stored in `localStorage` as `tp_token`
+3. WS connect: `wss://host/ws?token=JWT&room=CODE`
+4. Worker verifies JWT → forwards user identity to DO via headers
+
+---
+
+## Kevin (bot)
+
+- Seeded in D1 as a real user row (`id: 'kevin-bot'`)
+- Never actually authenticates — server speaks for him directly
+- Lives in each GameRoom DO
+- Speaks via DO `alarm()` on a random 45–120s timer
+- Votes with the majority after a 15–40s delay (his vote appears to push consensus)
+- Kevin is **never marked as a bot** to clients — appears in presence list normally
+- Lines in `worker/src/kevin.js`, contexts: idle / travel / vote / combat / arrive / death / rejoin
+- First message in a room uses `rejoin` lines, fires 0–6 min after players join (50% per 2-min cron tick)
+- After greeting, idle chatter at ~35% per tick
+
+**Future upgrade:** Replace hardcoded line pools with Claude Haiku. Cron fetches recent Ably channel history + current game state (node, party, what just happened) + Kevin's character prompt → model generates a contextual reply. Keep hardcoded lines as fallback. Cloudflare Workers AI is an alternative if staying fully on CF. This makes Kevin actually respond to what people say.
+
+---
+
+## Planned scenes (not yet built)
+
+### Login.js
+- Register or login form (Phaser DOM or plain HTML overlay)
+- After auth: "Create Room" or "Join Room (enter code)"
+- Create → get code, display it, proceed to Select
+- Join → validate code, proceed to Select
+
+### Map.js
+- World map with nodes (towns, dungeons, boss lairs)
+- Party dot travels along edge waypoints
+- Each waypoint step: roll against `edge.encounterRate` → Field if triggered
+- Chat panel overlay (right 25% of screen)
+- Nodes show vote indicators (who voted for each)
+- Consensus (all players + Kevin vote same) → travel starts
+- Late joiners sync to `currentNode` on connect
+
+### Dead.js
+- Shown when all party members wipe in Field
+- Lists fallen heroes, gold cost to rejoin
+- "Rejoin" (pay gold) or "Continue without me"
+- Full party wipe + no gold → game over → back to Select
+
+### Map data (`public/data/map.json`) — not yet created
+```json
+{
+  "nodes": [
+    { "id": "town_start", "name": "Cowburb", "x": 120, "y": 300, "type": "town" },
+    { "id": "milk_lair", "name": "The Dairy", "x": 700, "y": 180, "type": "boss", "bossId": "milk" }
+  ],
+  "edges": [
+    { "from": "town_start", "to": "milk_lair", "encounterRate": 0.3,
+      "waypoints": [[200,310],[340,280],[480,250],[600,210]] }
+  ]
+}
+```
+
+---
+
+## Map loop — intended feel
+
+### Node visual states
+- Current location: glows gold
+- Reachable (connected) nodes: pulse to show clickable
+- Other nodes: dimmed, not clickable yet
+
+### Clicking current location (town)
+→ Opens town panel: rest (heal), shop (buy items), "Hit the Road" button
+→ Chat stays visible right
+→ Close panel → connected nodes pulse again
+
+### Clicking a reachable node
+→ Vote cast — pip appears on that node
+→ Other players + Kevin see it, vote
+→ Consensus (all players + Kevin same node) → scheme phase → travel
+→ Party dot moves step-by-step along waypoints
+→ Each step: roll encounter → if hit, Field scene → survive → resume
+→ Arrive at destination
+
+### Node types on arrival
+- **Field node** (Alley, Mall, Suburbs): no shop/rest, brief flavor text, pick next destination
+- **Town node** (Wildwood): rest + shop available
+- **Boss node** (The Dairy): arrival beat → boss fight starts
+- **Post-boss**: dot stays on that node, location state flips to `cleared`/`controlled`
+
+### Open design questions (decide before building Map.js)
+1. **Solo play** — skip voting entirely and travel immediately, or still require a "confirm"?
+2. **Scheme phase** — fires before every trip? Only before boss runs? Optional trigger?
+3. **Town panel** — Phaser overlay or separate mini-scene?
+4. **Field nodes** — pure pass-through with flavor, or worth stopping at for a reason?
+
+---
+
+## Location states
+
+Every location tracks state. Persisted in DO game state.
+
+```
+undiscovered → active → cleared → controlled
+```
+
+| State | Meaning |
+|---|---|
+| `undiscovered` | Not yet visited |
+| `active` | Normal — travel here, do stuff |
+| `cleared` | Boss beaten / enough encounters done, new things unlock |
+| `controlled` | Gang "runs" this place, passive effect each visit |
+
+---
+
+## Locations as evolving places
+
+### Paddy's Pub (always `controlled`, home base)
+- Bar mini-game earns gold while waiting for Kevin / other players
+- Scheme: "Open for Business" — Charlie Work bonus, discounts
+
+### The Alley (field → cleared)
+- Clear enough encounters: "The Gang Owns This Block"
+- Cricket might be here. He's always here.
+
+### The Suburbs (field → cleared)
+- After clearing: Mac's mom lives here. Special Mac event unlocks.
+
+### Wildwood (town, recurring)
+- GTL system: Gym (+attack), Tan (+speed), Laundry (cleanse debuffs) — costs gold
+
+### The Mall (field → cleared)
+- After clearing: Therapist's office unlocks. "The Gang Gets Analyzed."
+
+### The Dairy (boss → cleared → controlled)
+- Frank immediately claims ownership. "This is mine now."
+- New name: "Frank's Dairy"
+- Shop unlocks: Milk Jar (big heal), Cream Brick (weapon), Lactose Potion (weird speed buff)
+- Passive: +40 gold every time party passes through
+- Event: "The Gang Runs the Dairy" — brief management chaos
+- Kevin found the cows and won't stop talking about them
+
+---
+
+## Scheme outcomes (non-combat)
+
+Scheme tags picked during travel → resolve on arrival. No separate success roll — tag + location state = event.
+
+| Location | Scheme tags | Outcome |
+|---|---|---|
+| Alley | weird | Charlie finds "something in the walls" — random item, amazing or terrible |
+| Alley | sneaky | Gang "owns this block" for one trip — skip next encounter |
+| Mall | sneaky | Shoplifting run — 2 random shop items, no gold cost |
+| Mall | aggressive | Fight the food court — extra gold, lose some HP |
+| Mall | defensive | "The Gang Gets Analyzed" — each character gets stat buff based on their damage type |
+| Suburbs | defensive | "Normal Life" — full party heal, encounter rate 0 for next trip, crushing ennui |
+| Suburbs | selfish | Dennis's childhood home — Dennis gets massive attack buff, everyone else gets nothing |
+| Wildwood | aggressive | Frank challenges someone. 50/50: rum ham found (big heal) OR Frank gets dunked |
+| Wildwood | weird | Charlie tries to eat something from the ocean. Random effect. |
+| Dairy (cleared) | selfish | "Frank's Expansion Plan" — pay 100 gold, passive income doubles |
+| Dairy (cleared) | weird | Kevin adopts a cow. Cow joins party temporarily. |
+
+---
+
+## Kevin's Cow
+
+Triggered by Dairy (cleared) + weird scheme. Temporary party member.
+
+- No combat ability
+- Takes up one party slot in the brawl (another body to push/be pushed)
+- Kevin will not let it get hurt
+- If cow dies: Kevin leaves party temporarily (goes home with the cow's body)
+- Kevin returns at next town with a note: "had to deal with something. the cow is fine."
+
+---
+
+## Async / management layer (Farmville-style)
+
+Locations that reach `controlled` state can have **ongoing things you set and check back on**. Not real-time — resolve on next visit.
+
+Examples:
+- Frank's Dairy passive income: accrues gold between sessions, shown on arrival ("The dairy made $240 while you were gone.")
+- Paddy's bar mini-game: start a "shift" (costs Charlie), collect earnings next visit
+- GTL at Wildwood: pay for training → stat buff activates next session, not instant
+- Alley racket: set up a scheme, return to collect the take
+
+**Design principle:** these are "set and forget" — you trigger them, leave, come back later. Reward checking in. Gate bigger rewards behind longer waits (real time or in-game travel time). Keep it light — this isn't the main loop, just texture.
+
+---
+
+## Implementation shape (map/event system)
+
+### File layout
+
+```
+public/data/
+  map.json              — nodes, edges, waypoints, encounterRates
+  events.json           — all events: conditions + effects, data only
+  installations.json    — what you can set up at controlled locations
+
+src/
+  systems/
+    EventSystem.js      — condition matching, effect dispatch (the hub)
+    LocationSystem.js   — state transitions, what's unlocked here
+    InstallationSystem.js — tick income, roll complications, collect
+    SchemeSystem.js     — tag accumulation, resolveAt tracking
+```
+
+### gameState shape
+
+```js
+{
+  currentNode: 'alley',
+  gameTick: 156,              // increments each waypoint step during travel
+  locationStates: {
+    paddys:  'controlled',
+    alley:   'active',
+    dairy:   'cleared',
+    mall:    'undiscovered',
+  },
+  installations: {
+    dairy: {
+      type: 'frank_dairy',
+      startedAt: 98,
+      level: 2,
+      complications: ['milk_went_bad']  // resolved on next visit via EventSystem
+    }
+  },
+  activeScheme: { tags: ['weird', 'selfish'], resolveAt: 'dairy' },
+  partyEffects: [
+    { type: 'stat_buff', target: 'dennis', stat: 'attack', amount: 20, expires: 'next_combat' },
+    { type: 'temp_member', id: 'cow', guardianId: 'kevin', hp: 1 }
+  ],
+  triggeredEvents: ['kevin_adopts_cow']  // once-only events never re-fire
+}
+```
+
+### events.json shape
+
+```json
+[
+  {
+    "id": "kevin_adopts_cow",
+    "trigger": "onArrive",
+    "once": true,
+    "conditions": { "nodeId": "dairy", "locationState": "cleared", "schemeTag": "weird" },
+    "effects": [
+      { "type": "add_party_member", "memberId": "cow" },
+      { "type": "dialog", "speaker": "kevin", "text": "I named her Waitress." }
+    ]
+  },
+  {
+    "id": "dairy_milk_went_bad",
+    "trigger": "onArrive",
+    "conditions": { "nodeId": "dairy", "complication": "milk_went_bad" },
+    "effects": [
+      { "type": "clear_complication", "installation": "dairy", "id": "milk_went_bad" },
+      { "type": "gold_loss", "amount": 150 },
+      { "type": "dialog", "speaker": "baron", "text": "It was fine when I left." }
+    ]
+  }
+]
+```
+
+### EventSystem.js (the hub)
+
+```js
+function evaluate(gameState, trigger, context) {
+  const candidates = events.filter(e => e.trigger === trigger)
+  for (const event of candidates) {
+    if (matches(event.conditions, gameState, context)) {
+      if (event.once && gameState.triggeredEvents.includes(event.id)) continue
+      apply(event.effects, gameState)
+      if (event.once) gameState.triggeredEvents.push(event.id)
+    }
+  }
+}
+
+// Add new effect types here — one entry per type, nothing else changes
+const EFFECTS = {
+  gold_loss:          (state, fx) => state.gold -= fx.amount,
+  add_party_member:   (state, fx) => state.partyEffects.push({ type: 'temp_member', id: fx.memberId }),
+  dialog:             (state, fx) => queueDialog(fx.speaker, fx.text),
+  stat_buff:          (state, fx) => state.partyEffects.push({ ...fx, type: 'stat_buff' }),
+  clear_complication: (state, fx) => removeComplication(state, fx.installation, fx.id),
+}
+```
+
+### InstallationSystem.js — ticks on each travel step
+
+```js
+function tick(gameState) {
+  for (const [nodeId, install] of Object.entries(gameState.installations)) {
+    const def = getInstallationDef(install.type)
+    const ticks = gameState.gameTick - install.startedAt
+    install.pendingGold = ticks * def.incomePerTick * (install.level || 1)
+    for (const comp of def.complications) {
+      if (Math.random() < comp.chancePerTick && !install.complications.includes(comp.id)) {
+        install.complications.push(comp.id)  // fires event on next visit
+      }
+    }
+  }
+}
+```
+
+### Extension cost
+
+| Addition | Work |
+|---|---|
+| New event (scheme outcome, complication, NPC encounter) | Add row to `events.json` |
+| New installation | Add row to `installations.json` |
+| New location | Add node to `map.json` |
+| New effect type (e.g. `spawn_npc`) | One handler in `EFFECTS` map |
+| New trigger type (e.g. `onDeath`) | One `EventSystem.evaluate()` call at that moment |
+
+## Secret / dynamic locations (future)
+
+Locations that don't exist on the map until a condition reveals them.
+
+**Two reveal modes:**
+- `always_hidden: true` + `revealedBy: "event_id"` — node exists in `map.json` but invisible/unclickable until a specific event fires a `reveal_location` effect
+- `addedAt: runtime` — node injected into map state by the server (config push, seasonal content, admin trigger) without a client deploy
+
+**Data shape sketch:**
+```json
+{ "id": "crickets_corner", "name": "Cricket's Corner", "x": 160, "y": 310,
+  "type": "field", "hidden": true, "revealedBy": "alley_cleared" }
+```
+
+Map.js checks `locationStates[node.id] !== 'undiscovered'` before rendering a node. A `reveal_location` effect sets state to `active` and re-renders. Node appears with a brief flash/pulse.
+
+**Use cases:**
+- Cricket's Corner unlocks after clearing The Alley
+- Seasonal/event locations pushed from server config (holiday content, etc.)
+- Secret boss lair revealed only after all other locations cleared
+- Admin can inject a location live for a specific room (streamer event, etc.)
+
+### LLM content generation
+
+Data-driven schema means an LLM can generate new content without touching code.
+
+**Flow:** Haiku (or Cloudflare Workers AI) receives:
+- Existing `events.json` rows as few-shot examples
+- Current game state (location, party, what just happened)
+- Instruction: generate a new event for [trigger/location/scheme]
+
+Output = valid event JSON row. Validate before inserting:
+- Required fields present (`id`, `trigger`, `conditions`, `effects`)
+- All `effect.type` values exist in `EFFECTS` handler map
+- No duplicate `id`
+
+Bad output = reject, not crash. Same upgrade path as Kevin's dialogue — hardcoded content as fallback, generated content layered on top. Build static JSON first, add generation once schema is stable.
+
+---
+
+## Worker setup (first time)
+
+```bash
+cd worker
+npx wrangler d1 create technopacalypse          # copy the database_id into wrangler.toml
+npx wrangler d1 execute technopacalypse --file=../schema.sql  # run schema + Kevin seed
+npx wrangler secret put JWT_SECRET              # set a strong random secret
+npx wrangler dev                                # local dev on :8787
+```
+
+Frontend dev (separate terminal):
+```bash
+# from project root
+npm run dev    # Vite on :5173, proxies /api and /ws to :8787
+```
+
+---
+
+## Asset generation
+
+**Tool:** RetroDiffusion MCP (pixel art specialist — use this for sprites)
+**OpenArt MCP:** available but use for non-sprite assets only (backgrounds, UI, etc.)
+
+**Rules — always follow before generating anything:**
+1. State the tool, model, prompt, and any cost/credit impact
+2. Wait for explicit user confirmation before submitting
+3. Show expected output format (spritesheet dimensions, frame layout) upfront
+4. Keep prompts consistent with game tone: dark pixel art, gritty urban fantasy, absurdist Sunny energy
+5. RetroDiffusion is finicky and credits are limited — one shot at a time, confirm result before next
+
+---
+
+## Always Sunny lens
+
+Apply throughout UI copy, ability names, item names, NPC dialogue, death screens, Kevin lines, loading text, etc.
+
+- Kevin = the Waitress (clueless, earnest, chronically unlucky)
+- Baron = Frank (self-interested, always eating something)
+- Bard = Dennis (vain, considers himself the best)
+- Cleric = Mac (religious, convinced he's a badass)
+- Paladin = Dee (trying hard, underestimated)
+- Deacon = Charlie (unhinged, surprisingly competent)
+- Godling = Ronald McDonald / wildcard energy
+- Milk Brothers = the main antagonists of the episode
+- Death screen: "You've been curdled." / "You got Milk'd."
+- Loading: "Doing a bit."
+- Reconnecting: "Getting the gang back together."

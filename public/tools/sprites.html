@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8"><title>Sprite slicer</title>
+<style>
+body{font:14px monospace;background:#0d0716;color:#f6ecff;padding:16px}
+label{display:inline-block;margin:6px 14px 6px 0}input,select,button{font:inherit}input[type=number]{width:64px}
+canvas{image-rendering:pixelated;background:#2a1b3d;display:block;margin:10px 0;max-width:100%}
+pre{background:#1d1030;padding:12px;white-space:pre-wrap}
+</style>
+<h2>Sprite slicer</h2>
+<p>1. Open a sheet. 2. Adjust columns/rows until the grid fits. 3. Set each animation's first and last frame (numbers are drawn on the sheet). 4. Copy the line into public/data/sprites.json.</p>
+<input type="file" id="f" accept="image/*"><br>
+<label>id <input id="id" value="paladin"></label>
+<label>columns <input type="number" id="cols" value="4" min="1"></label>
+<label>rows <input type="number" id="rows" value="2" min="1"></label>
+<label>game scale <input type="number" id="scale" value="2" step=".25"></label>
+<div id="size"></div>
+<canvas id="sheet"></canvas>
+<div id="anims"></div>
+<button id="add">+ animation</button>
+<h3>Preview <select id="which"></select></h3>
+<canvas id="prev"></canvas>
+<pre id="out"></pre><button id="copy">Copy</button>
+<script>
+const $=i=>document.getElementById(i);let img=null,name='',list=[['idle',0,3],['attack',4,7]],t=0
+function rows(){$('anims').innerHTML='';list.forEach((a,i)=>{const d=document.createElement('div');
+ ['text','number','number'].forEach((ty,j)=>{const e=document.createElement('input');e.type=ty;e.value=a[j];e.style.margin='3px';e.oninput=()=>{a[j]=j?+e.value:e.value;draw(j==0)};d.append(e)})
+ const x=document.createElement('button');x.textContent='remove';x.onclick=()=>{list.splice(i,1);rows()};d.append(x);$('anims').append(d)});draw(true)}
+function dims(){const c=+$('cols').value||1,r=+$('rows').value||1;return[c,r,Math.floor(img.width/c),Math.floor(img.height/r)]}
+function draw(sel){
+ if(sel){const w=$('which'),v=w.value;w.innerHTML='';list.forEach((a,i)=>w.add(new Option(a[0],i)));if(v<list.length)w.value=v||0}
+ if(!img)return;const[c,r,w,h]=dims(),s=$('sheet'),g=s.getContext('2d');s.width=img.width;s.height=img.height;
+ g.drawImage(img,0,0);g.strokeStyle='#b6ff3b';g.fillStyle='#ff3fa4';g.font=Math.max(10,w/6|0)+'px monospace';
+ for(let i=0;i<c*r;i++){const x=i%c*w,y=(i/c|0)*h;g.strokeRect(x+.5,y+.5,w,h);g.fillText(i,x+3,y+Math.max(11,w/6))}
+ $('size').textContent=`image ${img.width}x${img.height}, frame ${w}x${h}`+(img.width%c||img.height%r?'  <-- does not divide evenly, check columns/rows':'');
+ $('out').textContent=`"${$('id').value}": `+JSON.stringify({file:name,frameWidth:w,frameHeight:h,scale:+$('scale').value,anims:Object.fromEntries(list.map(a=>[a[0],[a[1],a[2]]]))})+','}
+$('f').onchange=e=>{const file=e.target.files[0];if(!file)return;name=file.name;const i=new Image();i.onload=()=>{img=i;draw(true)};i.src=URL.createObjectURL(file)}
+;['id','cols','rows','scale'].forEach(k=>$(k).oninput=()=>draw())
+$('add').onclick=()=>{list.push(['new',0,0]);rows()}
+$('copy').onclick=()=>navigator.clipboard.writeText($('out').textContent)
+setInterval(()=>{const a=list[$('which').value];if(!img||!a)return;const[c,,w,h]=dims(),p=$('prev'),g=p.getContext('2d');
+ p.width=w*2;p.height=h*2;g.imageSmoothingEnabled=false;const n=Math.max(1,a[2]-a[1]+1),f=a[1]+t++%n;
+ g.drawImage(img,f%c*w,(f/c|0)*h,w,h,0,0,w*2,h*2)},166)
+rows()
+</script>

@@ -1,0 +1,16 @@
+name = "technopacalypse"
+main = "src/index.js"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat"]
+
+[triggers]
+crons = ["*/2 * * * *"]   # Kevin's heartbeat — fires every 2 minutes
+
+[[d1_databases]]
+binding = "DB"
+database_name = "technopacalypse"
+database_id = "e75054b5-4d4e-42cf-9a72-7b43e1a9cd0f"
+
+# Secrets — set via `wrangler secret put <NAME>`
+# JWT_SECRET   — strong random string
+# ABLY_KEY     — full API key from ably.com dashboard (format: appId.keyId:keySecret)

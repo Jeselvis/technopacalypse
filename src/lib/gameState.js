@@ -1,0 +1,221 @@
+// Single source of truth for all persistent game data.
+// Stored in Phaser's registry so every scene can read it.
+// Call init() once when hero is selected. All other calls read/mutate from anywhere.
+
+import { inventoryActions } from './socket.js'
+
+const KEY = 'gs'
+
+let _reg = null
+
+export function init(registry, heroId, heroesData) {
+  _reg = registry
+  if (_reg.get(KEY)) return  // already exists — resuming mid-game
+
+  const party = heroesData.map(h => ({
+    id: h.id, name: h.name,
+    hp: h.hp, maxHp: h.hp,
+    alive: true,
+    inParty: h.id === heroId || h.id === 'kevin'
+  }))
+
+  _reg.set(KEY, {
+    gold: 100,
+    inventory: [],   // [{ id, qty }]
+    party,
+    currentNode: 'paddy',
+    gameTick: 0,
+    locationStates: {
+      paddy:    'controlled',
+      wildwood: 'active',
+      alley:    'active',
+      mall:     'active',
+      suburbs:  'active',
+      dairy:    'active',
+    },
+    installations: {},       // nodeId → { type, startedAt, level, pendingGold, complications[] }
+    activeScheme: null,      // { tags: string[], resolveAt: nodeId }
+    partyEffects: [],        // [{ type, ...params }]
+    triggeredEvents: [],     // ids of once-only events already fired
+    itemLog: [],             // silent audit trail [{ action, itemId, actor, tick, ts }]
+  })
+}
+
+export function get() {
+  return _reg?.get(KEY) ?? null
+}
+
+function set(patch) {
+  _reg?.set(KEY, { ..._reg.get(KEY), ...patch })
+}
+
+// ── Gold ──────────────────────────────────────────────────────────────────
+
+export function getGold()         { return get()?.gold ?? 0 }
+export function addGold(n)        { set({ gold: Math.max(0, getGold() + n) }) }
+export function spendGold(n)      { if (getGold() < n) return false; addGold(-n); return true }
+
+// ── Inventory ─────────────────────────────────────────────────────────────
+
+export function getInventory()    { return get()?.inventory ?? [] }
+
+export function addItem(id, qty = 1) {
+  const inv = getInventory().map(i => ({ ...i }))
+  const slot = inv.find(i => i.id === id)
+  if (slot) slot.qty += qty
+  else inv.push({ id, qty })
+  set({ inventory: inv })
+  logItem('add', id, 'player')
+}
+
+export function useItem(id) {
+  const inv  = getInventory().map(i => ({ ...i }))
+  const slot = inv.find(i => i.id === id)
+  if (!slot || slot.qty <= 0) return false
+  slot.qty--
+  set({ inventory: inv.filter(i => i.qty > 0) })
+  logItem('use', id, 'player')
+  return true
+}
+
+// ── Server inventory sync ──────────────────────────────────────────────────
+// Server is authoritative. applyInventorySync overwrites local state.
+
+export function applyInventorySync({ inventory, gold, locationItems }) {
+  const gs = get()
+  if (!gs) return
+  const patch = {}
+  if (inventory    !== undefined) patch.inventory     = inventory
+  if (gold         !== undefined) patch.gold          = gold
+  if (locationItems !== undefined) patch.locationItems = locationItems
+  set(patch)
+}
+
+export function getLocationItems(nodeId) {
+  return (get()?.locationItems ?? {})[nodeId] ?? []
+}
+
+// Kevin stole: local mirror only — server already removed it via inventory:sync
+export function kevinStole(id) {
+  logItem('stolen', id, 'kevin')
+}
+
+export function hasItem(id) { return getInventory().some(i => i.id === id && i.qty > 0) }
+
+// ── Item log (hidden audit trail — never shown to players) ────────────────
+
+export function logItem(action, itemId, actor = 'player') {
+  const entry = { action, itemId, actor, tick: getGameTick(), ts: Date.now() }
+  set({ itemLog: [...(get()?.itemLog ?? []).slice(-99), entry] })  // keep last 100
+}
+
+// ── Party ─────────────────────────────────────────────────────────────────
+
+export function getParty()        { return get()?.party ?? [] }
+export function getActiveParty()  { return getParty().filter(p => p.inParty && p.alive) }
+
+export function updateMember(id, patch) {
+  set({ party: getParty().map(p => p.id === id ? { ...p, ...patch } : p) })
+}
+
+export function damageMember(id, amount) {
+  const p = getParty().find(m => m.id === id)
+  if (!p) return
+  const hp = Math.max(0, p.hp - amount)
+  updateMember(id, { hp, alive: hp > 0 })
+}
+
+export function healMember(id, amount) {
+  const p = getParty().find(m => m.id === id)
+  if (!p || !p.alive) return
+  updateMember(id, { hp: Math.min(p.maxHp, p.hp + amount) })
+}
+
+export function healParty(amount) {
+  const party = getParty().map(p => ({
+    ...p, hp: p.alive ? Math.min(p.maxHp, p.hp + amount) : p.hp
+  }))
+  set({ party })
+}
+
+export function wipeCheck() {
+  return getActiveParty().length === 0
+}
+
+// ── Location ──────────────────────────────────────────────────────────────
+
+export function getCurrentNode()  { return get()?.currentNode ?? 'paddy' }
+export function setCurrentNode(id){ set({ currentNode: id }) }
+
+// ── Game tick ─────────────────────────────────────────────────────────────
+
+export function getGameTick()     { return get()?.gameTick ?? 0 }
+export function incrementTick()   { const t = getGameTick() + 1; set({ gameTick: t }); return t }
+
+// ── Location states ───────────────────────────────────────────────────────
+
+export function getLocationState(nodeId) {
+  return get()?.locationStates?.[nodeId] ?? 'active'
+}
+
+export function setLocationState(nodeId, state) {
+  const locationStates = { ...(get()?.locationStates ?? {}), [nodeId]: state }
+  set({ locationStates })
+}
+
+// ── Installations ─────────────────────────────────────────────────────────
+
+export function getInstallations()          { return get()?.installations ?? {} }
+
+export function setInstallation(nodeId, data) {
+  const installations = { ...getInstallations(), [nodeId]: data }
+  set({ installations })
+}
+
+export function clearComplication(nodeId, compId) {
+  const installs = getInstallations()
+  const install  = installs[nodeId]
+  if (!install) return
+  setInstallation(nodeId, {
+    ...install,
+    complications: install.complications.filter(c => c !== compId)
+  })
+}
+
+export function upgradeInstallation(nodeId) {
+  const installs = getInstallations()
+  const install  = installs[nodeId]
+  if (!install) return
+  setInstallation(nodeId, { ...install, level: (install.level ?? 1) + 1 })
+}
+
+// ── Schemes ───────────────────────────────────────────────────────────────
+
+export function getActiveScheme()           { return get()?.activeScheme ?? null }
+export function setActiveScheme(scheme)     { set({ activeScheme: scheme }) }
+
+// ── Party effects ─────────────────────────────────────────────────────────
+
+export function getPartyEffects()           { return get()?.partyEffects ?? [] }
+
+export function addPartyEffect(fx) {
+  set({ partyEffects: [...getPartyEffects(), fx] })
+}
+
+export function removePartyEffect(predicate) {
+  set({ partyEffects: getPartyEffects().filter(fx => !predicate(fx)) })
+}
+
+export function consumePartyEffect(type) {
+  const effects = getPartyEffects()
+  const idx = effects.findIndex(fx => fx.type === type)
+  if (idx === -1) return null
+  const fx = effects[idx]
+  set({ partyEffects: effects.filter((_, i) => i !== idx) })
+  return fx
+}
+
+// ── Triggered events ──────────────────────────────────────────────────────
+
+export function hasTriggeredEvent(id)   { return (get()?.triggeredEvents ?? []).includes(id) }
+export function markEventTriggered(id)  { set({ triggeredEvents: [...(get()?.triggeredEvents ?? []), id] }) }
