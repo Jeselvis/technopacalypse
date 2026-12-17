@@ -6,6 +6,7 @@ import Select from './scenes/Select.js'
 import Map    from './scenes/Map.js'
 import Field  from './scenes/Field.js'
 import Battle from './scenes/Battle.js'
+import Dead   from './scenes/Dead.js'
 import { inventoryActions } from './lib/socket.js'
 import { applyInventorySync, kevinStole } from './lib/gameState.js'
 
@@ -25,5 +26,5 @@ window.game = new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade' },
   dom: { createContainer: true },
-  scene: [Boot, Login, Lobby, Select, Map, Field, Battle]
+  scene: [Boot, Login, Lobby, Select, Map, Field, Battle, Dead]
 })

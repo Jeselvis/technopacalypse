@@ -3,6 +3,7 @@ import { votes } from '../lib/ably.js'
 import { setChatRoomCode } from '../lib/chatPanel.js'
 import LocationPanel from '../lib/locationPanel.js'
 import InventoryPanel from '../lib/inventoryPanel.js'
+import SchemePanel from '../lib/schemePanel.js'
 import { evaluate as evalEvents } from '../systems/EventSystem.js'
 import { tick as installTick } from '../systems/InstallationSystem.js'
 
@@ -27,7 +28,8 @@ export default class Map extends Phaser.Scene {
 
     this.locationPanel  = new LocationPanel(this)
     this.inventoryPanel = new InventoryPanel(this)
-    this.events.on('panel:closed', () => { this.panelOpen = false })
+    this.schemePanel    = new SchemePanel(this)
+    this.events.on('panel:closed', () => { this.panelOpen = false; this.updateNodeStates() })
     this.panelOpen = false
 
     this.drawMap()
@@ -38,6 +40,7 @@ export default class Map extends Phaser.Scene {
     // Open panel for starting location on first load
     const startNode = this.mapData.nodes.find(n => n.id === this.currentNode)
     if (startNode) this._openPanel(startNode)
+    this.updateNodeStates()
   }
 
   // ── Map rendering ──────────────────────────────────────────────────────────
@@ -67,10 +70,18 @@ export default class Map extends Phaser.Scene {
       g.fillStyle(color)
       g.fillCircle(node.x, node.y, NODE_R)
 
-      // Label
-      this.add.text(node.x, node.y + NODE_R + 8, node.name, {
-        fontFamily: 'monospace', fontSize: 11, color: '#7a6a9a'
+      // Label — dim until reachable
+      const label = this.add.text(node.x, node.y + NODE_R + 8, node.name, {
+        fontFamily: 'monospace', fontSize: 11, color: '#3a2a5a'
       }).setOrigin(0.5, 0)
+
+      // Pulse ring for reachable nodes (hidden until updateNodeStates)
+      const pulseRing = this.add.circle(node.x, node.y, NODE_R + 4, color, 0)
+        .setStrokeStyle(1.5, color).setAlpha(0)
+
+      // Glow circle for current node (hidden until updateNodeStates)
+      const glowCircle = this.add.circle(node.x, node.y, NODE_R + 6, color, 0)
+        .setStrokeStyle(2, 0xffc93b).setAlpha(0)
 
       // Click zone
       const zone = this.add.zone(node.x, node.y, 36, 36).setInteractive({ useHandCursor: true })
@@ -80,7 +91,46 @@ export default class Map extends Phaser.Scene {
 
       // Vote pip container
       const voteContainer = this.add.container(node.x - 20, node.y - NODE_R - 20)
-      this.nodeSprites[node.id] = { zone, voteContainer }
+      this.nodeSprites[node.id] = { zone, voteContainer, label, pulseRing, glowCircle }
+    }
+  }
+
+  // Call after currentNode changes or panel state changes
+  async updateNodeStates() {
+    const { nodes } = this.mapData
+    const reachable  = new Set(await (await import('../systems/LocationSystem.js')).getReachable(this.currentNode))
+
+    for (const node of nodes) {
+      const sprites   = this.nodeSprites[node.id]
+      if (!sprites) continue
+      const isCurrent   = node.id === this.currentNode
+      const isReachable = reachable.has(node.id)
+
+      // Label brightness
+      sprites.label.setColor(isCurrent ? '#ffc93b' : isReachable ? '#7a6a9a' : '#2a1a3a')
+
+      // Current node — gold glow, no pulse
+      sprites.glowCircle.setAlpha(isCurrent ? 1 : 0)
+      if (isCurrent) {
+        this.tweens.killTweensOf(sprites.glowCircle)
+        this.tweens.add({
+          targets: sprites.glowCircle, alpha: { from: 0.4, to: 1 },
+          duration: 900, yoyo: true, repeat: -1
+        })
+      }
+
+      // Reachable nodes — pulse ring, only when panel closed
+      const showPulse = isReachable && !isCurrent && !this.panelOpen && !this.traveling
+      sprites.pulseRing.setAlpha(showPulse ? 1 : 0)
+      this.tweens.killTweensOf(sprites.pulseRing)
+      if (showPulse) {
+        this.tweens.add({
+          targets: sprites.pulseRing,
+          scaleX: 1.6, scaleY: 1.6, alpha: 0,
+          duration: 1100, repeat: -1,
+          onRepeat: () => { sprites.pulseRing.setScale(1).setAlpha(1) }
+        })
+      }
     }
   }
 
@@ -158,6 +208,7 @@ export default class Map extends Phaser.Scene {
     this.panelOpen = true
     this.locationPanel.open(node)
     this.hintText.setText('')
+    this.updateNodeStates()
   }
 
   // ── Vote subscription ──────────────────────────────────────────────────────
@@ -169,7 +220,8 @@ export default class Map extends Phaser.Scene {
     })
 
     votes.onResolved(({ nodeId }) => {
-      this.travelTo(nodeId)
+      // Show scheme panel before travel — 15s optional, then travel regardless
+      this.schemePanel.open(nodeId, () => this.travelTo(nodeId))
     })
   }
 
@@ -269,6 +321,7 @@ export default class Map extends Phaser.Scene {
     this.traveling   = false
     this.updateLocationLabel()
     this.hintText.setText('')
+    this.updateNodeStates()
 
     // Tick installations (income + complication rolls)
     await installTick()

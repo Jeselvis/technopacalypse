@@ -2,6 +2,7 @@
 import Phaser from 'phaser'
 import { makeActor, play, background } from '../actors.js'
 import { addGold, updateMember, getParty } from '../lib/gameState.js'
+import { checkTransition } from '../systems/LocationSystem.js'
 import InventoryPanel from '../lib/inventoryPanel.js'
 const R = Phaser.Math.Between
 const pick = a => a[R(0, a.length - 1)]
@@ -78,6 +79,7 @@ export default class Battle extends Phaser.Scene {
     if (this.boss.hp <= 0) {
       play(this.boss.s, this.bossId, 'defeated')
       addGold(this.boss.goldReward ?? 0)
+      checkTransition(this.bossId, 'boss_cleared')
       return this.finish(this.boss.winText ?? `${this.boss.name} defeated.`, true)
     }
     const alive = this.party.filter(h => h.hp > 0)
@@ -130,7 +132,7 @@ export default class Battle extends Phaser.Scene {
     this.log.setText(msg + '\n\n(tap to continue)')
     this.time.delayedCall(1200, () => this.input.once('pointerdown', () => {
       if (won) this.scene.start('Map')
-      else     this.scene.start('Map')   // TODO: Dead scene when hp=0
+      else     this.scene.start('Dead', { party: this.party, bossId: this.bossId })
     }))
   }
 }

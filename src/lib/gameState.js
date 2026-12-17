@@ -20,8 +20,8 @@ export function init(registry, heroId, heroesData) {
   }))
 
   _reg.set(KEY, {
-    gold: 100,
-    inventory: [],   // [{ id, qty }]
+    gold: _serverSynced ? (get()?.gold ?? 100) : 100,
+    inventory: _serverSynced ? (get()?.inventory ?? []) : [],
     party,
     currentNode: 'paddy',
     gameTick: 0,
@@ -85,11 +85,15 @@ export function applyInventorySync({ inventory, gold, locationItems }) {
   const gs = get()
   if (!gs) return
   const patch = {}
-  if (inventory    !== undefined) patch.inventory     = inventory
-  if (gold         !== undefined) patch.gold          = gold
+  if (inventory     !== undefined) patch.inventory     = inventory
+  if (gold          !== undefined) patch.gold          = gold
   if (locationItems !== undefined) patch.locationItems = locationItems
   set(patch)
+  // Mark that server has synced — init() won't overwrite these fields again
+  _serverSynced = true
 }
+
+let _serverSynced = false
 
 export function getLocationItems(nodeId) {
   return (get()?.locationItems ?? {})[nodeId] ?? []
