@@ -240,6 +240,7 @@ input:focus { border-color: var(--green); }
 }
 .presence-chip.kevin { border-color: var(--gold); color: var(--gold); }
 .presence-chip.self  { border-color: var(--green); color: var(--green); }
+.presence-loc { font-size: 10px; opacity: 0.5; font-style: italic; }
 
 #chat-messages {
   flex: 1;

@@ -54,7 +54,7 @@ export default class SchemePanel {
     this._container = scene.add.container(0, 0).setDepth(15)
     const objs = []
 
-    const PW = 420, PH = 230, cx = 480, cy = 270
+    const PW = 420, PH = 260, cx = 480, cy = 270
 
     // Dim
     const dim = scene.add.rectangle(0, 0, 960, 540, 0x000000, 0.5).setOrigin(0, 0)
@@ -78,7 +78,7 @@ export default class SchemePanel {
     objs.push(this._timerTxt)
 
     // Tag buttons — 2 rows of 3 (5 tags + skip)
-    const btnW = 120, btnH = 32, gap = 8
+    const btnW = 120, btnH = 44, gap = 8
     const row1 = TAGS.slice(0, 3)
     const row2 = TAGS.slice(3)
     const rowY1 = cy - 28
@@ -95,8 +95,9 @@ export default class SchemePanel {
     }
 
     // Skip button
-    const skipBtn = scene.add.text(cx, cy + PH / 2 - 18, 'skip — no scheme', {
-      fontFamily: 'monospace', fontSize: 11, color: '#3a2a5a'
+    const skipBtn = scene.add.text(cx, cy + PH / 2 - 8, 'skip — no scheme', {
+      fontFamily: 'monospace', fontSize: 12, color: '#3a2a5a',
+      padding: { x: 20, y: 12 }
     }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true })
     skipBtn.on('pointerover', () => skipBtn.setColor('#7a6a9a'))
     skipBtn.on('pointerout',  () => skipBtn.setColor('#3a2a5a'))

@@ -59,6 +59,43 @@ export async function setup(nodeId, type) {
   return true
 }
 
+// Collect earnings. Returns { amount, items, event }
+// items = string[] of item ids granted. event = { title, text } | null
+export async function collect(nodeId) {
+  const defs    = await loadDefs()
+  const install = GS.getInstallations()[nodeId]
+  if (!install || !install.pendingGold) return { amount: 0, items: [], event: null }
+
+  const def        = defs.find(d => d.id === install.type)
+  const base       = Math.floor(install.pendingGold)
+  let   multiplier = 1.0
+  let   event      = null
+  let   items      = []
+
+  if (def?.returnEvents?.length) {
+    const rolled = _rollReturnEvent(def.returnEvents)
+    multiplier   = rolled.multiplier
+    event        = { title: rolled.title, text: rolled.text }
+    items        = rolled.itemGrants ?? []
+  }
+
+  const amount = Math.floor(base * multiplier)
+  GS.addGold(amount)
+  items.forEach(id => GS.addItem(id))
+  GS.setInstallation(nodeId, { ...install, pendingGold: 0, startedAt: GS.getGameTick() })
+  return { amount, items, event }
+}
+
+function _rollReturnEvent(events) {
+  const total = events.reduce((s, e) => s + e.weight, 0)
+  let   roll  = Math.random() * total
+  for (const e of events) {
+    roll -= e.weight
+    if (roll <= 0) return e
+  }
+  return events[events.length - 1]
+}
+
 // Returns installation defs available to set up at a node right now.
 export async function getAvailable(nodeId) {
   const defs          = await loadDefs()

@@ -127,26 +127,25 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 
 ## Planned scenes (not yet built)
 
-### Login.js
-- Register or login form (Phaser DOM or plain HTML overlay)
-- After auth: "Create Room" or "Join Room (enter code)"
-- Create → get code, display it, proceed to Select
-- Join → validate code, proceed to Select
+### Scenes — current status
+All core scenes exist. Key ones:
+- `Login.js` / `Lobby.js` / `Select.js` — auth + hero pick flow
+- `Map.js` — world map, travel, encounters, vote system, node visual states (glow/pulse/dim), scheme panel
+- `Field.js` — real-time trash mob phase
+- `Battle.js` — turn-based boss fight, item:used event from HUD
+- `Dead.js` — party wipe: rejoin ($50) or bail to Select
+- `HUD.js` — persistent top overlay, dumpster bag button, never pauses
 
-### Map.js
-- World map with nodes (towns, dungeons, boss lairs)
-- Party dot travels along edge waypoints
-- Each waypoint step: roll against `edge.encounterRate` → Field if triggered
-- Chat panel overlay (right 25% of screen)
-- Nodes show vote indicators (who voted for each)
-- Consensus (all players + Kevin vote same) → travel starts
-- Late joiners sync to `currentNode` on connect
+### LocationMap (src/lib/locationMap.js)
+Spatial hotspot UI triggered when clicking current node. Shows top-down location background image with pulsing dots at positions defined in `map.json` (`hx`/`hy` normalized). Click dot → confirm modal. Each location's hotspots are fully data-driven.
 
-### Dead.js
-- Shown when all party members wipe in Field
-- Lists fallen heroes, gold cost to rejoin
-- "Rejoin" (pay gold) or "Continue without me"
-- Full party wipe + no gold → game over → back to Select
+### Hotspot actions
+`install` → setup installation (confirm required)
+`collect` → collect earnings + roll return event (no confirm, fires modal with result)
+`shop` → opens shop sub-panel
+`rest` → heals party for gold (confirm required)
+
+Conditions: `hasInstallation` (shows collect instead of install), `locationCleared` (unlocks post-boss actions).
 
 ### Map data (`public/data/map.json`) — not yet created
 ```json
@@ -491,14 +490,15 @@ npm run dev    # Vite on :5173, proxies /api and /ws to :8787
 
 Apply throughout UI copy, ability names, item names, NPC dialogue, death screens, Kevin lines, loading text, etc.
 
-- Kevin = the Waitress (clueless, earnest, chronically unlucky)
-- Baron = Frank (self-interested, always eating something)
-- Bard = Dennis (vain, considers himself the best)
-- Cleric = Mac (religious, convinced he's a badass)
-- Paladin = Dee (trying hard, underestimated)
-- Deacon = Charlie (unhinged, surprisingly competent)
-- Godling = Ronald McDonald / wildcard energy
-- Milk Brothers = the main antagonists of the episode
+- Kevin (`kevin`) = the Waitress (clueless, earnest, chronically unlucky)
+- Paladin (`paladin`) = Charlie (Trash Paladin — unhinged, surprisingly competent, does Charlie Work)
+- Deacon (`deacon`) = Mac (Karate Deacon — religious, convinced he's a badass)
+- Bard (`bard`) = Dee (Bird Bard — trying hard, underestimated, considers herself talented)
+- Godling (`godling`) = Dennis (the Golden God — vain, self-obsessed, the best at everything)
+- Baron (`baron`) = Frank (Feral Aristocrat — self-interested, always eating something)
+- Furlord (`furlord`) = Frank-adjacent / wildcard (Frank energy, different form)
+- Cleric (`cleric`) = Cricket (Street Priest — derelict, haunted, religious-adjacent)
+- Milk Brothers (`milk`) = the main antagonists of the episode
 - Death screen: "You've been curdled." / "You got Milk'd."
 - Loading: "Doing a bit."
 - Reconnecting: "Getting the gang back together."

@@ -1,0 +1,396 @@
+import * as GS from './gameState.js'
+import { collect as collectInstallation, setup as setupInstallation } from '../systems/InstallationSystem.js'
+import { inventoryActions } from './socket.js'
+
+// Image display area — left side, full height
+const IMG_X = 0
+const IMG_Y = 0
+const IMG_W = 460
+const IMG_H = 540
+
+export default class LocationMap {
+  constructor(scene) {
+    this.scene      = scene
+    this._container = null
+    this._shopPanel = null
+    this._confirmModal = null
+    this.isOpen     = false
+  }
+
+  open(node) {
+    this._destroy()
+    this._node  = node
+    this.isOpen = true
+    this._render(node)
+  }
+
+  close() {
+    this._destroy()
+    this.scene.events.emit('panel:closed')
+  }
+
+  refresh() {
+    if (this._node) this.open(this._node)
+  }
+
+  // ── Render ──────────────────────────────────────────────────────────────────
+
+  _render(node) {
+    const { scene } = this
+    this._container = scene.add.container(0, 0).setDepth(10)
+    const objs = []
+
+    // Backdrop — click outside image area to close
+    const backdrop = scene.add.rectangle(480, 270, 960, 540, 0x000000, 0.55)
+      .setInteractive()
+    backdrop.on('pointerdown', () => this.close())
+    objs.push(backdrop)
+
+    // Background image or dark fill
+    const bgKey = 'bg_' + node.id
+    if (scene.textures.exists(bgKey)) {
+      const img = scene.add.image(IMG_W / 2, IMG_H / 2, bgKey)
+        .setDisplaySize(IMG_W, IMG_H)
+      objs.push(img)
+    } else {
+      objs.push(scene.add.rectangle(IMG_W / 2, IMG_H / 2, IMG_W, IMG_H, 0x0d0716))
+    }
+
+    // Location name
+    objs.push(scene.add.text(16, 14, node.name, {
+      fontFamily: 'monospace', fontSize: 16, color: '#ffc93b', fontStyle: 'bold'
+    }).setShadow(1, 1, '#000', 3))
+
+    // State badge
+    const state = GS.getLocationState(node.id)
+    const { text: badgeTxt, color: badgeColor } = _stateBadge(node, state)
+    objs.push(scene.add.text(16, 36, badgeTxt, {
+      fontFamily: 'monospace', fontSize: 10, color: badgeColor
+    }).setShadow(1, 1, '#000', 2))
+
+    // Hotspots
+    const hotspots = this._visibleHotspots(node)
+    for (const hs of hotspots) {
+      objs.push(...this._buildHotspot(hs, node))
+    }
+
+    // Hit the Road — always at bottom
+    const leaveBtn = scene.add.text(IMG_W / 2, IMG_H - 20, 'Hit the Road', {
+      fontFamily: 'monospace', fontSize: 13, color: '#5a4a7a'
+    }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true })
+      .setShadow(1, 1, '#000', 2)
+    leaveBtn.on('pointerover', () => leaveBtn.setColor('#ffc93b'))
+    leaveBtn.on('pointerout',  () => leaveBtn.setColor('#5a4a7a'))
+    leaveBtn.on('pointerdown', (p) => { p.event.stopPropagation(); this.close() })
+    objs.push(leaveBtn)
+
+    this._container.add(objs)
+    this._container.setAlpha(0)
+    scene.tweens.add({ targets: this._container, alpha: 1, duration: 180 })
+  }
+
+  // ── Hotspot filtering ────────────────────────────────────────────────────────
+
+  _visibleHotspots(node) {
+    const hotspots    = node.hotspots ?? []
+    const state       = GS.getLocationState(node.id)
+    const install     = GS.getInstallations()[node.id]
+    const isCleared   = state === 'cleared' || state === 'controlled'
+    const hasInstall  = !!install
+
+    return hotspots.filter(hs => {
+      if (hs.condition === 'hasInstallation'  && !hasInstall)  return false
+      if (hs.condition === 'locationCleared'  && !isCleared)   return false
+      // hide install hotspot if installation already running
+      if (hs.action === 'install' && hasInstall) return false
+      return true
+    })
+  }
+
+  // ── Hotspot rendering ────────────────────────────────────────────────────────
+
+  _buildHotspot(hs, node) {
+    const { scene } = this
+    const objs = []
+    const hx = IMG_X + hs.hx * IMG_W
+    const hy = IMG_Y + hs.hy * IMG_H
+
+    // Pulsing dot (visual only)
+    const dot = scene.add.circle(hx, hy, 7, 0xffc93b).setStrokeStyle(2, 0xffffff)
+    const ring = scene.add.circle(hx, hy, 7, 0xffc93b, 0).setStrokeStyle(1.5, 0xffc93b)
+    scene.tweens.add({
+      targets: ring, scaleX: 2.2, scaleY: 2.2, alpha: 0,
+      duration: 1000, repeat: -1,
+      onRepeat: () => ring.setScale(1).setAlpha(1)
+    })
+
+    // Label — above dot
+    const lbl = scene.add.text(hx, hy - 14, hs.label, {
+      fontFamily: 'monospace', fontSize: 10, color: '#ffc93b'
+    }).setOrigin(0.5, 1).setShadow(1, 1, '#000', 3)
+
+    // Large invisible hit zone — 48×48 for comfortable touch
+    const hitZone = scene.add.zone(hx, hy, 48, 48).setInteractive({ useHandCursor: true })
+    hitZone.on('pointerover', () => { dot.setFillStyle(0xffffff); lbl.setColor('#ffffff') })
+    hitZone.on('pointerout',  () => { dot.setFillStyle(0xffc93b); lbl.setColor('#ffc93b') })
+    hitZone.on('pointerdown', (p) => { p.event.stopPropagation(); this._onHotspotClick(hs, node) })
+
+    objs.push(ring, dot, lbl, hitZone)
+    return objs
+  }
+
+  // ── Hotspot click ────────────────────────────────────────────────────────────
+
+  _onHotspotClick(hs, node) {
+    // Actions without confirm: shop, collect
+    if (hs.action === 'shop')    { this._openShop(node); return }
+    if (hs.action === 'collect') { this._doCollect(node); return }
+
+    // Everything else gets a confirm modal
+    this._showConfirm(hs, node)
+  }
+
+  // ── Confirm modal ────────────────────────────────────────────────────────────
+
+  _showConfirm(hs, node) {
+    this._confirmModal?.destroy()
+    const { scene } = this
+    const modal     = scene.add.container(0, 0).setDepth(12)
+    const cx = 480, cy = 270, mw = 400, mh = 180
+
+    const dim = scene.add.rectangle(480, 270, 960, 540, 0x000000, 0.5).setInteractive()
+    const bg  = scene.add.rectangle(cx, cy, mw, mh, 0x150c28).setStrokeStyle(1, 0xffc93b)
+
+    const title = scene.add.text(cx, cy - mh / 2 + 18, hs.confirm?.title ?? hs.label, {
+      fontFamily: 'monospace', fontSize: 14, color: '#ffc93b', fontStyle: 'bold'
+    }).setOrigin(0.5, 0)
+
+    const body = scene.add.text(cx, cy - mh / 2 + 42, hs.confirm?.body ?? '', {
+      fontFamily: 'monospace', fontSize: 11, color: '#7a6a9a',
+      wordWrap: { width: 360 }, align: 'center'
+    }).setOrigin(0.5, 0)
+
+    // Confirm button
+    const confirmBtn = scene.add.text(cx - 60, cy + mh / 2 - 10, 'Do it.', {
+      fontFamily: 'monospace', fontSize: 14, color: '#b6ff3b',
+      padding: { x: 16, y: 12 }
+    }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true })
+    confirmBtn.on('pointerover', () => confirmBtn.setColor('#ffc93b'))
+    confirmBtn.on('pointerout',  () => confirmBtn.setColor('#b6ff3b'))
+    confirmBtn.on('pointerdown', (p) => {
+      p.event.stopPropagation()
+      modal.destroy()
+      this._confirmModal = null
+      this._executeAction(hs, node)
+    })
+
+    // Cancel button
+    const cancelBtn = scene.add.text(cx + 60, cy + mh / 2 - 10, 'Never mind.', {
+      fontFamily: 'monospace', fontSize: 14, color: '#5a4a7a',
+      padding: { x: 16, y: 12 }
+    }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true })
+    cancelBtn.on('pointerover', () => cancelBtn.setColor('#ffc93b'))
+    cancelBtn.on('pointerout',  () => cancelBtn.setColor('#5a4a7a'))
+    cancelBtn.on('pointerdown', (p) => { p.event.stopPropagation(); modal.destroy(); this._confirmModal = null })
+    dim.on('pointerdown', () => { modal.destroy(); this._confirmModal = null })
+
+    modal.add([dim, bg, title, body, confirmBtn, cancelBtn])
+    modal.setAlpha(0)
+    scene.tweens.add({ targets: modal, alpha: 1, duration: 150 })
+    this._confirmModal = modal
+  }
+
+  // ── Action execution ──────────────────────────────────────────────────────────
+
+  async _executeAction(hs, node) {
+    switch (hs.action) {
+      case 'rest': {
+        const cost = hs.cost ?? 20
+        if (!GS.spendGold(cost)) { this.refresh(); return }
+        GS.healParty(60)
+        this.refresh()
+        break
+      }
+      case 'install': {
+        await setupInstallation(node.id, hs.installType)
+        this.refresh()
+        break
+      }
+    }
+  }
+
+  async _doCollect(node) {
+    const { amount, items, event } = await collectInstallation(node.id)
+    if (event) this._showReturnEvent(event, amount, items)
+    else this.refresh()
+  }
+
+  // ── Return event modal ────────────────────────────────────────────────────────
+
+  _showReturnEvent({ title, text }, amount, items = []) {
+    const { scene }  = this
+    const itemDefs   = scene.cache.json.get('items') ?? {}
+    const itemNames  = items.map(id => itemDefs[id]?.name ?? id)
+    const hasItems   = itemNames.length > 0
+    const mh         = 190 + (hasItems ? 24 : 0)
+    const modal      = scene.add.container(0, 0).setDepth(12)
+    const cx = 480, cy = 270
+
+    const dim = scene.add.rectangle(480, 270, 960, 540, 0x000000, 0.65).setInteractive()
+    const bg  = scene.add.rectangle(cx, cy, 420, mh, 0x150c28).setStrokeStyle(1, 0xffc93b)
+    const top = cy - mh / 2
+
+    const objs = [dim, bg,
+      scene.add.text(cx, top + 18, title, {
+        fontFamily: 'monospace', fontSize: 14, color: '#ffc93b', fontStyle: 'bold'
+      }).setOrigin(0.5, 0),
+      scene.add.text(cx, top + 44, text, {
+        fontFamily: 'monospace', fontSize: 11, color: '#7a6a9a',
+        wordWrap: { width: 380 }, align: 'center'
+      }).setOrigin(0.5, 0),
+      scene.add.text(cx, top + mh - 54,
+        amount > 0 ? `+$${amount}` : 'no earnings',
+        { fontFamily: 'monospace', fontSize: 13, color: amount > 0 ? '#b6ff3b' : '#ff4f6a' }
+      ).setOrigin(0.5),
+    ]
+
+    if (hasItems) {
+      objs.push(scene.add.text(cx, top + mh - 34,
+        `found: ${itemNames.join(', ')}`,
+        { fontFamily: 'monospace', fontSize: 11, color: '#b6ff3b' }
+      ).setOrigin(0.5))
+    }
+
+    const okBtn = scene.add.text(cx, top + mh - 14, '[ ok ]', {
+      fontFamily: 'monospace', fontSize: 13, color: '#5a4a7a'
+    }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true })
+    okBtn.on('pointerover', () => okBtn.setColor('#ffc93b'))
+    okBtn.on('pointerout',  () => okBtn.setColor('#5a4a7a'))
+    okBtn.on('pointerdown', () => { modal.destroy(); this.refresh() })
+    dim.on('pointerdown',   () => { modal.destroy(); this.refresh() })
+    objs.push(okBtn)
+
+    modal.add(objs)
+    modal.setAlpha(0)
+    scene.tweens.add({ targets: modal, alpha: 1, duration: 150 })
+  }
+
+  // ── Shop ──────────────────────────────────────────────────────────────────────
+
+  _openShop(node) {
+    this._shopPanel?.destroy()
+    const { scene }   = this
+    const state       = GS.getLocationState(node.id)
+    const itemDefs    = scene.cache.json.get('items') ?? {}
+    const shopIds     = _getShopIds(node, state)
+    const returned    = GS.getLocationItems(node.id)
+      .map(e => ({ ...e, ...(itemDefs[e.id] ?? { name: e.id }), isReturn: true }))
+    const allRows     = [...shopIds.map(id => ({ id, ...(itemDefs[id] ?? { name: id, cost: 99 }) })), ...returned]
+
+    const SW = 300, SX = IMG_W + 8, SY = 56
+    const SH = 48 + (returned.length ? 24 : 0) + allRows.length * 70
+
+    this._shopPanel = scene.add.container(0, 0).setDepth(11)
+    const objs = []
+
+    objs.push(
+      scene.add.rectangle(SX + SW / 2, SY + SH / 2, SW, SH, 0x0f0820).setStrokeStyle(1, 0x2a1a4a),
+      scene.add.text(SX + 14, SY + 14, 'Shop', { fontFamily: 'monospace', fontSize: 14, color: '#ffc93b', fontStyle: 'bold' })
+    )
+    const closeBtn = scene.add.text(SX + SW - 8, SY + 8, '✕', {
+      fontFamily: 'monospace', fontSize: 18, color: '#5a4a7a',
+      padding: { x: 10, y: 8 }
+    }).setOrigin(1, 0).setInteractive({ useHandCursor: true })
+    closeBtn.on('pointerover', () => closeBtn.setColor('#ffc93b'))
+    closeBtn.on('pointerout',  () => closeBtn.setColor('#5a4a7a'))
+    closeBtn.on('pointerdown', () => { this._shopPanel?.destroy(); this._shopPanel = null })
+    objs.push(closeBtn)
+
+    let rowOffset = 46
+    if (returned.length) {
+      objs.push(scene.add.text(SX + 14, SY + rowOffset, 'found here:', {
+        fontFamily: 'monospace', fontSize: 10, color: '#5a4a7a', fontStyle: 'italic'
+      }))
+      rowOffset += 20
+    }
+
+    for (const item of allRows) {
+      const rowY   = SY + rowOffset
+      const price  = item.isReturn
+        ? (item.sellPrices?.[node.id] ?? Math.floor((item.cost ?? 20) * 0.6))
+        : (item.cost ?? 0)
+      const canBuy = GS.getGold() >= price
+      const iconKey = item.icon ?? ('icon_' + item.id)
+      const iconX  = SX + 18 + 20
+      const textX  = SX + 18 + 48
+
+      objs.push(scene.add.rectangle(SX + SW / 2, rowY + 32, SW - 16, 62, 0x150c28)
+        .setStrokeStyle(1, item.isReturn ? 0x2a3a1a : 0x1a1035))
+      if (scene.textures.exists(iconKey)) {
+        objs.push(scene.add.image(iconX, rowY + 31, iconKey).setDisplaySize(40, 40))
+      }
+      objs.push(
+        scene.add.text(textX, rowY + 8, item.name ?? item.id, {
+          fontFamily: 'monospace', fontSize: 12, color: item.isReturn ? '#b6ff3b' : '#ffc93b'
+        }),
+        scene.add.text(textX, rowY + 26, item.description ?? '', {
+          fontFamily: 'monospace', fontSize: 10, color: '#5a4a7a', wordWrap: { width: SW - 80 - 48 }
+        }),
+        scene.add.text(SX + SW - 20, rowY + 8, `$${price}`, {
+          fontFamily: 'monospace', fontSize: 11, color: canBuy ? '#b6ff3b' : '#5a3a3a'
+        }).setOrigin(1, 0)
+      )
+      if (canBuy) {
+        const lbl = item.isReturn ? 'TAKE' : 'BUY'
+        const btn = scene.add.text(SX + SW - 12, rowY + 34, lbl, {
+          fontFamily: 'monospace', fontSize: 12, color: '#b6ff3b',
+          padding: { x: 10, y: 8 }
+        }).setOrigin(1, 1).setInteractive({ useHandCursor: true })
+        btn.on('pointerover', () => btn.setColor('#ffc93b'))
+        btn.on('pointerout',  () => btn.setColor('#b6ff3b'))
+        btn.on('pointerdown', () => {
+          if (item.isReturn) inventoryActions.buyback(item.id, price, node.id)
+          else               inventoryActions.buy(item.id, price, node.id)
+          this._openShop(node)
+        })
+        objs.push(btn)
+      }
+      rowOffset += 70
+    }
+
+    this._shopPanel.add(objs)
+  }
+
+  // ── Cleanup ───────────────────────────────────────────────────────────────────
+
+  _destroy() {
+    this._container?.destroy()
+    this._shopPanel?.destroy()
+    this._confirmModal?.destroy()
+    this._container    = null
+    this._shopPanel    = null
+    this._confirmModal = null
+    this.isOpen        = false
+    this._node         = null
+  }
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function _stateBadge(node, state) {
+  if (state === 'controlled') return { text: '★  Controlled', color: '#ffc93b' }
+  if (state === 'cleared')    return { text: '✓  Cleared',    color: '#b6ff3b' }
+  if (node.type === 'boss')   return { text: '⚠  Boss Lair',  color: '#ff4f6a' }
+  if (node.type === 'town')   return { text: 'Town',          color: '#7a6a9a' }
+  return { text: 'Field', color: '#7a6a9a' }
+}
+
+function _getShopIds(node, state) {
+  const ids = [...(node.shop ?? [])]
+  if (node.id === 'dairy' && (state === 'cleared' || state === 'controlled')) {
+    for (const id of ['milk_jar', 'cream_brick', 'lactose_potion']) {
+      if (!ids.includes(id)) ids.push(id)
+    }
+  }
+  return ids
+}

@@ -1,14 +1,51 @@
 {
   "nodes": [
-    { "id": "paddy",    "name": "Paddy's Pub",    "x": 90,  "y": 460, "type": "town",
-      "shop": ["beer", "trash_bag"] },
-    { "id": "wildwood", "name": "Wildwood",        "x": 100, "y": 42,  "type": "town",
+    { "id": "paddy", "name": "Paddy's Pub", "x": 90, "y": 460, "type": "town",
+      "shop": ["beer", "trash_bag"],
+      "hotspots": [
+        { "id": "bar_shift", "hx": 0.62, "hy": 0.85, "label": "Open the Bar",
+          "action": "install", "installType": "paddys_bar_shift",
+          "confirm": { "title": "Open the Bar", "body": "Charlie will flip the sign and unlock the door.\n(Did he remember to lock it last night?)" } },
+        { "id": "collect",   "hx": 0.62, "hy": 0.85, "label": "Collect Earnings",
+          "action": "collect", "condition": "hasInstallation" },
+        { "id": "shop",      "hx": 0.80, "hy": 0.52, "label": "Shop",
+          "action": "shop" },
+        { "id": "rest",      "hx": 0.18, "hy": 0.68, "label": "Rest ($20)",
+          "action": "rest", "cost": 20,
+          "confirm": { "title": "Rest up", "body": "Start ferociously gulping cat food, washed down with beer in between huffs of glue. Good night!\n\n(all heal 60 HP, costs $20)" } }
+      ]
+    },
+    { "id": "wildwood", "name": "Wildwood", "x": 100, "y": 42, "type": "town",
       "flavor": "The gang went here once. Frank lost the rum ham in the ocean.",
-      "shop": ["rum_ham", "spray_tan", "blowout"] },
-    { "id": "alley",    "name": "The Alley",       "x": 115, "y": 325, "type": "field" },
-    { "id": "mall",     "name": "The Atrium Mall", "x": 350, "y": 240, "type": "field" },
-    { "id": "suburbs",  "name": "The Suburbs",     "x": 645, "y": 365, "type": "field" },
-    { "id": "dairy",    "name": "The Dairy",       "x": 848, "y": 100, "type": "boss", "bossId": "milk" }
+      "shop": ["rum_ham", "spray_tan", "blowout"],
+      "hotspots": [
+        { "id": "shop",  "hx": 0.55, "hy": 0.45, "label": "Boardwalk Shops", "action": "shop" },
+        { "id": "rest",  "hx": 0.3,  "hy": 0.3,  "label": "Rest ($20)",
+          "action": "rest", "cost": 20,
+          "confirm": { "title": "Rest up", "body": "Heals the whole gang for 60 HP.\nCosts $20." } }
+      ]
+    },
+    { "id": "alley", "name": "The Alley", "x": 115, "y": 325, "type": "field",
+      "hotspots": []
+    },
+    { "id": "mall", "name": "The Atrium Mall", "x": 350, "y": 240, "type": "field",
+      "hotspots": []
+    },
+    { "id": "suburbs", "name": "The Suburbs", "x": 645, "y": 365, "type": "field",
+      "hotspots": []
+    },
+    { "id": "dairy", "name": "The Dairy", "x": 848, "y": 100, "type": "boss", "bossId": "milk",
+      "hotspots": [
+        { "id": "frank_dairy", "hx": 0.4, "hy": 0.55, "label": "Frank's Dairy",
+          "action": "install", "installType": "frank_dairy",
+          "condition": "locationCleared",
+          "confirm": { "title": "Frank's Dairy", "body": "Frank claims the dairy. It earns $40 per step.\nFrank insists this was always his plan." } },
+        { "id": "collect_dairy", "hx": 0.4, "hy": 0.55, "label": "Collect Earnings",
+          "action": "collect", "condition": "hasInstallation" },
+        { "id": "shop", "hx": 0.65, "hy": 0.35, "label": "Dairy Shop",
+          "action": "shop", "condition": "locationCleared" }
+      ]
+    }
   ],
   "edges": [
     { "from": "paddy",    "to": "wildwood", "encounterRate": 0.15,

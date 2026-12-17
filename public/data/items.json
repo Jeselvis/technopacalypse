@@ -61,6 +61,93 @@
       "suburbs": 3
     }
   },
+  "wolf_cola": {
+    "name": "Wolf Cola",
+    "icon": "icon_wolf_cola",
+    "cost": 0,
+    "description": "Frank's cola. Gives +10 attack and a stomachache. Probably fine.",
+    "flavor": "Wolf Cola. The official cola of the Wolfpack. Frank drinks several a day.",
+    "effect": { "type": "buff_attack", "amount": 10, "duration": "battle" },
+    "consumable": true,
+    "returnChance": 0.55,
+    "sellPrices": {
+      "paddy": 8,
+      "alley": 6,
+      "mall":  10
+    }
+  },
+  "green_man_suit": {
+    "name": "Green Man Suit",
+    "icon": "icon_green_man",
+    "cost": 0,
+    "description": "+20 speed for one battle. Nobody sees you coming. You are the Green Man.",
+    "flavor": "Charlie wears this to Eagles games. He also wears it other places.",
+    "effect": { "type": "buff_speed", "amount": 20, "duration": "battle" },
+    "consumable": false,
+    "returnChance": 0.4,
+    "sellPrices": {
+      "paddy": 10,
+      "alley": 15
+    }
+  },
+  "kitten_mittens": {
+    "name": "Kitten Mittens",
+    "icon": "icon_kitten_mittens",
+    "cost": 0,
+    "description": "Mittens. For cats. Skip one enemy attack this battle. That's the whole product.",
+    "flavor": "No more mittens on kittens. No more problems.",
+    "effect": { "type": "dodge_once" },
+    "consumable": true,
+    "returnChance": 0.5,
+    "sellPrices": {
+      "mall": 12,
+      "suburbs": 8
+    }
+  },
+  "mcpoyle_milk": {
+    "name": "McPoyle Milk",
+    "icon": "icon_mcpoyle_milk",
+    "cost": 0,
+    "description": "Warm. Very warm. Heals 90 HP but everyone feels watched.",
+    "flavor": "The McPoyles only drink milk. Warm milk. They are always watching.",
+    "effect": { "type": "heal_party", "amount": 90 },
+    "consumable": true,
+    "returnChance": 0.35,
+    "sellPrices": {
+      "dairy": 20,
+      "paddy": 10
+    }
+  },
+  "fight_milk": {
+    "name": "Fight Milk",
+    "icon": "icon_fight_milk",
+    "cost": 0,
+    "description": "By crows, for crows. +25 attack AND heals 40 HP. Tastes like a fist.",
+    "flavor": "Charlie and Mac made this. That's all we know.",
+    "effect": { "type": "fight_milk" },
+    "consumable": true,
+    "returnChance": 0.5,
+    "sellPrices": {
+      "paddy": 15,
+      "alley": 20,
+      "mall":  12
+    }
+  },
+  "fight_milk_case": {
+    "name": "Case of Fight Milk",
+    "icon": "icon_fight_milk",
+    "cost": 0,
+    "description": "A whole case. Sells well. Frank will want a cut.",
+    "flavor": "There are twelve bottles. Charlie drank two of them already.",
+    "effect": { "type": "gold_gain", "amount": 80 },
+    "consumable": true,
+    "returnChance": 0.3,
+    "sellPrices": {
+      "paddy": 80,
+      "alley": 60,
+      "mall":  70
+    }
+  },
   "trash_bag": {
     "name": "Trash Bag",
     "icon": "icon_trash_bag",

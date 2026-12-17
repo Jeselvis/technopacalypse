@@ -3,7 +3,6 @@ import Phaser from 'phaser'
 import { makeActor, play, background } from '../actors.js'
 import { addGold, updateMember, getParty } from '../lib/gameState.js'
 import { checkTransition } from '../systems/LocationSystem.js'
-import InventoryPanel from '../lib/inventoryPanel.js'
 const R = Phaser.Math.Between
 const pick = a => a[R(0, a.length - 1)]
 const KEVIN = ['why is it looking at me', 'guys should we stick together', 'brb dog ate a sock', 'haha nice one', 'i took off work for this']
@@ -25,26 +24,14 @@ export default class Battle extends Phaser.Scene {
     this.bossText = this.add.text(940, 12, '', { ...st, fontSize: 20, color: '#ffc93b' }).setOrigin(1, 0)
     this.log = this.add.text(545, 412, 'What do you do?', { ...st, fontSize: 13, color: '#b6ff3b', wordWrap: { width: 395 } })
     this.busy = false
-    this.inventoryPanel = new InventoryPanel(this)
     ;['Attack', 'Ability', 'Guard', 'Be a Dick'].forEach((a, i) => {
-      this.add.text(28, 414 + i * 30, '> ' + a, { ...st, fontSize: 19 })
-        .setInteractive({ useHandCursor: true }).on('pointerdown', () => this.turn(a))
+      this.add.text(28, 412 + i * 32, '> ' + a, {
+        ...st, fontSize: 19, padding: { x: 8, y: 6 }
+      }).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.turn(a))
     })
 
-    // Bag button — bottom-right of battle panel
-    const bagBtn = this.add.text(932, 524, '[ BAG ]', {
-      fontFamily: 'monospace', fontSize: 12, color: '#5a4a7a'
-    }).setOrigin(1, 1).setDepth(5).setInteractive({ useHandCursor: true })
-    bagBtn.on('pointerover', () => bagBtn.setColor('#b6ff3b'))
-    bagBtn.on('pointerout',  () => bagBtn.setColor('#5a4a7a'))
-    bagBtn.on('pointerdown', () => {
-      if (this.busy) return
-      if (this.inventoryPanel.isOpen) { this.inventoryPanel.close(); return }
-      this.inventoryPanel.open({
-        mode: 'battle',
-        onUse: (itemId, itemDef) => this._applyItem(itemDef),
-      })
-    })
+    // HUD routes item use here via event — no pause, no busy check
+    this.events.on('item:used', (_itemId, itemDef) => this._applyItem(itemDef))
 
     this.refresh()
   }

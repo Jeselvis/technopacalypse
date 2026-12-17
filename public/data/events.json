@@ -89,7 +89,7 @@
     "effects": [
       { "type": "gold_gain", "amount": 80 },
       { "type": "damage_party", "amount": 15 },
-      { "type": "dialog", "speaker": "cleric", "text": "We cleaned out the food court. Mac broke three chairs with his face. Worth it." }
+      { "type": "dialog", "speaker": "deacon", "text": "We cleaned out the food court. Mac broke three chairs with his face. Worth it." }
     ]
   },
   {
@@ -99,7 +99,7 @@
     "effects": [
       { "type": "heal_party", "amount": 999 },
       { "type": "encounter_skip", "count": 1 },
-      { "type": "dialog", "speaker": "cleric", "text": "We got really into normal life for a minute. It was horrible. We're better now." }
+      { "type": "dialog", "speaker": "deacon", "text": "We got really into normal life for a minute. It was horrible. We're better now." }
     ]
   },
   {
@@ -107,8 +107,8 @@
     "trigger": "onArrive",
     "conditions": { "nodeId": "suburbs", "schemeTag": "selfish" },
     "effects": [
-      { "type": "stat_buff", "target": "bard", "stat": "attack", "amount": 25, "expires": "next_rest" },
-      { "type": "dialog", "speaker": "bard", "text": "This is my house. My REAL house. I am UNSTOPPABLE here." }
+      { "type": "stat_buff", "target": "godling", "stat": "attack", "amount": 25, "expires": "next_rest" },
+      { "type": "dialog", "speaker": "godling", "text": "This is my house. My REAL house. I am UNSTOPPABLE here." }
     ]
   },
   {

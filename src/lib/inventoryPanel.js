@@ -65,8 +65,9 @@ export default class InventoryPanel {
     const goldTxt = scene.add.text(cx + PW / 2 - 48, cy - panelH / 2 + 14,
       `$${GS.getGold()}`, { fontFamily: 'monospace', fontSize: 13, color: '#b6ff3b' }
     ).setOrigin(1, 0)
-    const closeBtn = scene.add.text(cx + PW / 2 - 14, cy - panelH / 2 + 14, '✕', {
-      fontFamily: 'monospace', fontSize: 13, color: '#5a4a7a'
+    const closeBtn = scene.add.text(cx + PW / 2 - 8, cy - panelH / 2 + 8, '✕', {
+      fontFamily: 'monospace', fontSize: 18, color: '#5a4a7a',
+      padding: { x: 10, y: 8 }
     }).setOrigin(1, 0).setInteractive({ useHandCursor: true })
     closeBtn.on('pointerover', () => closeBtn.setColor('#ffc93b'))
     closeBtn.on('pointerout',  () => closeBtn.setColor('#5a4a7a'))
@@ -130,9 +131,10 @@ export default class InventoryPanel {
     if (item.consumable) {
       const lbl   = mode === 'battle' ? 'USE' : 'USE'
       const color = '#b6ff3b'
-      const btn   = scene.add.text(btnX - offset, ry + 12, lbl, {
-        fontFamily: 'monospace', fontSize: 11, color
-      }).setOrigin(1, 0).setInteractive({ useHandCursor: true })
+      const btn   = scene.add.text(btnX - offset, ry + PH_ROW / 2, lbl, {
+        fontFamily: 'monospace', fontSize: 12, color,
+        padding: { x: 10, y: 10 }
+      }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true })
       btn.on('pointerover', () => btn.setColor('#ffc93b'))
       btn.on('pointerout',  () => btn.setColor(color))
       btn.on('pointerdown', (p) => {
@@ -152,9 +154,10 @@ export default class InventoryPanel {
 
     // SELL button — only if item has a sell price at this location
     if (sellPrice !== undefined && sellPrice > 0) {
-      const btn = scene.add.text(btnX - offset, ry + 12, `SELL $${sellPrice}`, {
-        fontFamily: 'monospace', fontSize: 11, color: '#7a6a9a'
-      }).setOrigin(1, 0).setInteractive({ useHandCursor: true })
+      const btn = scene.add.text(btnX - offset, ry + PH_ROW / 2, `SELL $${sellPrice}`, {
+        fontFamily: 'monospace', fontSize: 12, color: '#7a6a9a',
+        padding: { x: 10, y: 10 }
+      }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true })
       btn.on('pointerover', () => btn.setColor('#ffc93b'))
       btn.on('pointerout',  () => btn.setColor('#7a6a9a'))
       btn.on('pointerdown', (p) => {
@@ -167,9 +170,10 @@ export default class InventoryPanel {
     }
 
     // DROP button — always available, requires confirm
-    const dropBtn = scene.add.text(btnX - offset, ry + 12, 'DROP', {
-      fontFamily: 'monospace', fontSize: 11, color: '#3a2a5a'
-    }).setOrigin(1, 0).setInteractive({ useHandCursor: true })
+    const dropBtn = scene.add.text(btnX - offset, ry + PH_ROW / 2, 'DROP', {
+      fontFamily: 'monospace', fontSize: 12, color: '#3a2a5a',
+      padding: { x: 10, y: 10 }
+    }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true })
     dropBtn.on('pointerover', () => dropBtn.setColor('#ff4f6a'))
     dropBtn.on('pointerout',  () => dropBtn.setColor('#3a2a5a'))
     dropBtn.on('pointerdown', (p) => {
@@ -191,9 +195,10 @@ export default class InventoryPanel {
       fontFamily: 'monospace', fontSize: 11, color: '#ff4f6a'
     }).setOrigin(0, 0)
 
-    const yes = scene.add.text(cx + PW / 2 - 60, ry + 12, 'YES', {
-      fontFamily: 'monospace', fontSize: 11, color: '#ff4f6a'
-    }).setOrigin(1, 0).setInteractive({ useHandCursor: true })
+    const yes = scene.add.text(cx + PW / 2 - 60, ry + PH_ROW / 2, 'YES', {
+      fontFamily: 'monospace', fontSize: 12, color: '#ff4f6a',
+      padding: { x: 12, y: 10 }
+    }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true })
     yes.on('pointerdown', (p) => {
       p.event.stopPropagation()
       inventoryActions.drop(item.id, nodeId, item.returnChance ?? 0.5)
@@ -201,9 +206,10 @@ export default class InventoryPanel {
       this.close()
     })
 
-    const no = scene.add.text(cx + PW / 2 - 14, ry + 12, 'NO', {
-      fontFamily: 'monospace', fontSize: 11, color: '#7a6a9a'
-    }).setOrigin(1, 0).setInteractive({ useHandCursor: true })
+    const no = scene.add.text(cx + PW / 2 - 14, ry + PH_ROW / 2, 'NO', {
+      fontFamily: 'monospace', fontSize: 12, color: '#7a6a9a',
+      padding: { x: 12, y: 10 }
+    }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true })
     no.on('pointerdown', (p) => {
       p.event.stopPropagation()
       this._confirmId = null

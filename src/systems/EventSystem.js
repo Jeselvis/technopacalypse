@@ -1,4 +1,5 @@
 import * as GS from '../lib/gameState.js'
+import { collect as collectInstallation } from './InstallationSystem.js'
 
 let _cache = null
 
@@ -126,8 +127,12 @@ const EFFECTS = {
   },
 
   random_item: () => {
-    // Pick from items with no shop requirement (all items for now)
-    const pool = ['beer', 'trash_bag', 'spray_tan', 'blowout', 'rum_ham']
+    const pool = [
+      'beer', 'beer', 'trash_bag',          // common
+      'spray_tan', 'blowout', 'wolf_cola',   // uncommon
+      'fight_milk', 'kitten_mittens',        // rare
+      'green_man_suit', 'rum_ham',           // very rare
+    ]
     const id = pool[Math.floor(Math.random() * pool.length)]
     GS.addItem(id)
     return { type: 'notify', text: `Found: ${id}` }
@@ -155,14 +160,13 @@ const EFFECTS = {
     return null
   },
 
-  collect_installation: (fx) => {
-    const install = GS.getInstallations()[fx.installation]
-    if (!install?.pendingGold) return null
-    const amount = Math.floor(install.pendingGold)
-    if (amount <= 0) return null
-    GS.addGold(amount)
-    GS.setInstallation(fx.installation, { ...install, pendingGold: 0, startedAt: GS.getGameTick() })
-    return { type: 'notify', text: `Collected $${amount} from ${fx.installation}` }
+  collect_installation: async (fx) => {
+    const { amount, items, event } = await collectInstallation(fx.installation)
+    if (amount <= 0 && !event && !items?.length) return null
+    const results = []
+    if (event) results.push({ type: 'return_event', title: event.title, text: event.text, amount, items })
+    else if (amount > 0) results.push({ type: 'notify', text: `+$${amount}` })
+    return results
   },
 
   random_outcome: (fx) => {

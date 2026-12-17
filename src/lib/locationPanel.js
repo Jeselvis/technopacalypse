@@ -1,5 +1,6 @@
 import * as GS from './gameState.js'
 import * as InstallationSystem from '../systems/InstallationSystem.js'
+import { collect as collectInstallation } from '../systems/InstallationSystem.js'
 import { inventoryActions } from './socket.js'
 
 // Panel sits on the left ~330px, leaving map + chat on the right.
@@ -60,15 +61,14 @@ function buildActions(node, panel) {
   // Installation: collect if running and has earnings
   if (install && install.pendingGold >= 1) {
     const amount = Math.floor(install.pendingGold)
-    const hasComps = install.complications?.length > 0
     actions.push({
       id: 'collect',
-      label: hasComps ? '⚠  Collect Earnings' : 'Collect Earnings',
-      sublabel: `+$${amount}`,
-      execute: () => {
-        GS.addGold(amount)
-        GS.setInstallation(node.id, { ...install, pendingGold: 0, startedAt: GS.getGameTick() })
-        panel.refresh()
+      label: 'Collect Earnings',
+      sublabel: `~$${amount}`,
+      execute: async (_, panel) => {
+        const { amount, items, event } = await collectInstallation(node.id)
+        if (event) panel._showReturnEvent(event, amount, items)
+        else panel.refresh()
       }
     })
   }
@@ -148,6 +148,11 @@ export default class LocationPanel {
 
     this._container = scene.add.container(0, 0).setDepth(10)
 
+    // Full-screen backdrop — click anywhere outside panel to close
+    const backdrop = scene.add.rectangle(480, 270, 960, 540, 0x000000, 0)
+      .setInteractive()
+    backdrop.on('pointerdown', () => this.close())
+
     // Left-side strip — location background image if available, else dark fill
     const stripW = PX + PW + 20
     let strip
@@ -175,7 +180,7 @@ export default class LocationPanel {
     })
 
     // Complication warning
-    const objs = [strip, bg, title, badgeTxt]
+    const objs = [backdrop, strip, bg, title, badgeTxt]
     let warningH = 0
     if (install?.complications?.length) {
       const compTxt = scene.add.text(PX + 14, PY + 54, `⚠  ${install.complications[0].replace(/_/g, ' ')}`, {
@@ -331,6 +336,57 @@ export default class LocationPanel {
     }
 
     this._shopPanel.add(objs)
+  }
+
+  // ── Return event modal ────────────────────────────────────────────────────
+
+  _showReturnEvent({ title, text }, amount, items = []) {
+    const { scene }   = this
+    const itemDefs    = scene.cache.json.get('items') ?? {}
+    const itemNames   = items.map(id => itemDefs[id]?.name ?? id)
+    const hasItems    = itemNames.length > 0
+    const modalH      = 200 + (hasItems ? 28 : 0)
+    const modal       = scene.add.container(0, 0).setDepth(12)
+
+    const dim = scene.add.rectangle(480, 270, 960, 540, 0x000000, 0.65).setInteractive()
+    const bg  = scene.add.rectangle(480, 270, 420, modalH, 0x150c28).setStrokeStyle(1, 0xffc93b)
+    const top = 270 - modalH / 2
+
+    const titleTxt = scene.add.text(480, top + 18, title, {
+      fontFamily: 'monospace', fontSize: 14, color: '#ffc93b', fontStyle: 'bold'
+    }).setOrigin(0.5, 0)
+
+    const bodyTxt = scene.add.text(480, top + 44, text, {
+      fontFamily: 'monospace', fontSize: 11, color: '#7a6a9a',
+      wordWrap: { width: 380 }, align: 'center'
+    }).setOrigin(0.5, 0)
+
+    const goldTxt = scene.add.text(480, top + modalH - 58,
+      amount > 0 ? `+$${amount}` : 'no earnings',
+      { fontFamily: 'monospace', fontSize: 13, color: amount > 0 ? '#b6ff3b' : '#ff4f6a' }
+    ).setOrigin(0.5)
+
+    const objs = [dim, bg, titleTxt, bodyTxt, goldTxt]
+
+    if (hasItems) {
+      objs.push(scene.add.text(480, top + modalH - 38,
+        `found: ${itemNames.join(', ')}`,
+        { fontFamily: 'monospace', fontSize: 11, color: '#b6ff3b' }
+      ).setOrigin(0.5))
+    }
+
+    const okBtn = scene.add.text(480, top + modalH - 16, '[ ok ]', {
+      fontFamily: 'monospace', fontSize: 13, color: '#5a4a7a'
+    }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true })
+    okBtn.on('pointerover', () => okBtn.setColor('#ffc93b'))
+    okBtn.on('pointerout',  () => okBtn.setColor('#5a4a7a'))
+    okBtn.on('pointerdown', () => { modal.destroy(); this.refresh() })
+    dim.on('pointerdown',   () => { modal.destroy(); this.refresh() })
+    objs.push(okBtn)
+
+    modal.add(objs)
+    modal.setAlpha(0)
+    scene.tweens.add({ targets: modal, alpha: 1, duration: 150 })
   }
 
   // ── Cleanup ────────────────────────────────────────────────────────────────

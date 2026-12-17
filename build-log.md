@@ -4,6 +4,75 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-17 — Mobile touch, docs, commit
+
+### Mobile touch targets
+All interactive elements audited and fixed:
+- **Hotspot dots** — 14px visual circle replaced with 48×48 invisible Zone on top. Dot stays visual-only. Touch lands reliably anywhere near the dot or label.
+- **Confirm modal buttons** ("Do it." / "Never mind.") — font 14, padding {x:16, y:12} → ~48px tall target
+- **Shop BUY/TAKE** — padding {x:10, y:8}, vertically centered in row
+- **Scheme panel tag buttons** — height 32→44px, panel height adjusted
+- **Scheme skip button** — padding {x:20, y:12}
+- **Battle action menu** — padding {x:8, y:6} on each action text
+- **Inventory USE/SELL/DROP** — font 12, padding {x:10, y:10}, vertically centered in row
+- **Drop confirm YES/NO** — same padding, vertically centered
+- **Close ✕ buttons** — font 18, padding {x:10, y:8} (previous session)
+- **Dumpster BAG button** — 54×54 image with 62×62 backing (previous session)
+
+Rule going forward: minimum 44px touch target on any interactive element. Phaser text with `padding: {x:10, y:10}` on font 12-14 hits this reliably.
+
+---
+
+## 2026-12-17 — Location map, HUD, farming, items, loading screen, polish
+
+### LocationMap (src/lib/locationMap.js)
+Replaced the button-list LocationPanel with a spatial hotspot system. Clicking a node opens the location background image (top-down pixel art) with pulsing dots at defined positions. Each dot click shows a confirm modal ("Do it." / "Never mind.") before executing. Shop opens as a sub-panel. Hit the Road at the bottom.
+
+**Why:** "Locations as evolving places" needs spatial UI, not a menu. Hotspot positions in `map.json` (`hx`/`hy` normalized 0–1) so they're tunable without code changes. Sets up the mini-game slot pattern — any new activity at a location = new hotspot entry in map.json.
+
+### HUD scene (src/scenes/HUD.js)
+Persistent top-level Phaser scene. Launches from Map.create() once, never stops. Renders over Field, Battle, and Map. Dumpster icon button (bottom-left, 54px, purple backing) opens the inventory panel without pausing anything underneath. Battle routes item use back through `item:used` event — fight keeps running.
+
+**Why:** The user wanted a bag that's always accessible, doesn't pause trash mob fights. HUD scene stacked on top of all other scenes is the clean Phaser answer. No per-scene bag buttons, no pause logic needed.
+
+### Installation farming — return events with item grants
+`returnEvents` array on each installation def. On collect, roll one event by weight. Multiplier (0–2.2×) on base income. `itemGrants: [ids]` on events that yield items. Modal shows what happened before refreshing the panel. Hardcoded content is fully configurable via `installations.json` — no code change to add new outcomes.
+
+**Paddy's bar shift events:** bar ran fine (Wolf Cola), great night (beer ×2), fire (trash bag), monkey (kitten mittens), health inspection, Frank's friend tab, Cricket in back (beer), Dennis showed up (spray tan).
+
+**Frank's Dairy events:** normal ops (Wolf Cola), bulk order, milk went bad, Kevin's cow incident (Fight Milk), health dept, McPoyle tourism (McPoyle Milk ×2), Fight Milk production (×2), Fight Milk sold well (case), cows with opinions, Frank tried to expand.
+
+### New Sunny items
+Wolf Cola, Green Man Suit, Kitten Mittens, McPoyle Milk, Fight Milk, Fight Milk Case — all with icons generated via OpenArt, sell prices per location, return chances, and return chance formula: `base × (1 - sellPrice/100)` so high-value items get stolen more.
+
+### Character mapping correction
+Previous mapping was wrong. Correct: Charlie=`paladin`, Mac=`deacon`, Dee=`bard`, Dennis=`godling`, Frank=`baron`/`furlord`, Cricket=`cleric`. Fixed in CLAUDE.md, CONTENT_GUIDE.md, events.json (suburbs_selfish → targets godling), installations.json (bar shift requiresCharacter: paladin).
+
+### Map node visual states
+Current node: gold glow pulsing. Reachable: expanding pulse ring (stops while panel open). Others: dimmed. `updateNodeStates()` called on arrive, panel open/close, create. Dynamic import of LocationSystem.getReachable() per update.
+
+### Map pin on current node
+Removed top location label. Gold triangle+circle pin drawn above current node circle, redraws on arriveAt(). Clean, spatial.
+
+### Location presence in chat
+Players show `"(in Paddy's Pub)"` in presence chips while at a location. Clears while traveling. `presence.updateLocation(name)` calls Ably `channel.presence.update()`. CSS `.presence-loc` italic dimmed style.
+
+### Scheme panel (src/lib/schemePanel.js)
+15s optional window fires after vote resolves, before travel. Five tag buttons + skip. Countdown timer. Auto-skips on timeout. Locks scheme to destination on pick. Travel starts either way.
+
+### Dead.js
+Party wipe scene. Random Sunny death line. Lists fallen heroes. Rejoin costs $50 (heals party). Bail goes back to Select. Kevin's last words.
+
+### Bug fixes
+- Boss win → `checkTransition(bossId, 'boss_cleared')` in Battle.js finish()
+- Gold sync: `_serverSynced` flag prevents init() overwriting server inventory state
+- Close button touch targets: font 18 + padding {x:10,y:8} across all panels
+
+### Loading screen (Boot.js)
+Dark background, TECHNOPACALYPSE title in gold, "Doing a bit." subtitle, thin gold progress bar, character messages cycling every 1.5s (12 Sunny-flavored lines), Kevin's "ok im here. what did i miss" fades in on complete.
+
+---
+
 ## 2026-12-17 — Inventory, location panels, event system, assets
 
 ### Server-side inventory (gameRoom.js, socket.js, gameState.js)

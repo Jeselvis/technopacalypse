@@ -24,6 +24,12 @@
   "bg_wildwood":{ "file": "bg_wildwood.png" },
   "bg_dairy":   { "file": "bg_dairy.png" },
 
+  "icon_bag":            { "file": "icon_bag.png" },
+  "icon_fight_milk":     { "file": "icon_fight_milk.png" },
+  "icon_wolf_cola":      { "file": "icon_wolf_cola.png" },
+  "icon_green_man":      { "file": "icon_green_man.png" },
+  "icon_kitten_mittens": { "file": "icon_kitten_mittens.png" },
+  "icon_mcpoyle_milk":   { "file": "icon_mcpoyle_milk.png" },
   "icon_rum_ham":   { "file": "icon_rum_ham.png" },
   "icon_beer":      { "file": "icon_beer.png" },
   "icon_trash_bag": { "file": "icon_trash_bag.png" },

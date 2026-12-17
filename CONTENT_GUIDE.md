@@ -12,11 +12,12 @@ Use this doc to generate new events, installations, and schemes that import dire
 | ID | Character | Voice |
 |---|---|---|
 | `kevin` | The Waitress (bot) | Sincere, clueless, chronically unlucky. Apologizes a lot. Things happen to him. |
+| `paladin` | Charlie | Unhinged, surprisingly competent. Does Charlie Work. No concept of normal. |
+| `deacon` | Mac | Religious, convinced he's a physical badass. Does karate. Not always wrong. |
+| `bard` | Dee | Trying hard, underestimated. Convinced she's talented. |
+| `godling` | Dennis | The Golden God. Vain, self-obsessed, convinced he is the best at everything. |
 | `baron` | Frank | Greedy, blunt, always eating something. Considers himself a genius. |
-| `bard` | Dennis | Vain, self-obsessed, convinced he is the best at everything. |
-| `cleric` | Mac | Religious, convinced he's a physical badass. Not always wrong. |
-| `paladin` | Dee | Trying hard, underestimated, occasionally correct. |
-| `deacon` | Charlie | Unhinged, surprisingly competent at weird things. No concept of normal. |
+| `cleric` | Cricket | Derelict Street Priest. Haunted. Things keep going wrong for him. |
 
 ---
 
@@ -78,13 +79,19 @@ Use this doc to generate new events, installations, and schemes that import dire
 
 ### Items
 
-| id | name | effect |
-|---|---|---|
-| `rum_ham` | Rum Ham | Heals party 180 HP |
-| `beer` | Beer | Heals one member 60 HP |
-| `trash_bag` | Trash Bag | Heals one member 20 HP, cleanses status |
-| `spray_tan` | Spray Tan | +15 attack for one battle |
-| `blowout` | The Blowout | +20 speed for one battle |
+| id | name | effect | primary source |
+|---|---|---|---|
+| `rum_ham` | Rum Ham | Heals party 180 HP | Wildwood shop |
+| `beer` | Beer | Heals one member 60 HP | Paddy's shop, bar events |
+| `trash_bag` | Trash Bag | Heals one member 20 HP, cleanses | Paddy's shop, fire event |
+| `spray_tan` | Spray Tan | +15 attack, one battle | Wildwood shop, Dennis event |
+| `blowout` | The Blowout | +20 speed, one battle | Wildwood shop, random |
+| `wolf_cola` | Wolf Cola | +10 attack, one battle | Farming (bar/dairy) |
+| `green_man_suit` | Green Man Suit | +20 speed, one battle (reusable) | Random finds |
+| `kitten_mittens` | Kitten Mittens | Dodge one enemy attack | Monkey event, random |
+| `mcpoyle_milk` | McPoyle Milk | Heals party 90 HP | Dairy farming (McPoyle event) |
+| `fight_milk` | Fight Milk | +25 attack AND heals 40 HP | Dairy farming |
+| `fight_milk_case` | Case of Fight Milk | Converts to $80 gold on use | Dairy farming (Fight Milk sold well) |
 
 ### Existing events (do not duplicate these ids)
 
@@ -169,6 +176,14 @@ frank_dairy, paddys_bar_shift
 ```
 
 ### Example
+
+**`returnEvents`** — optional array on installations. Rolled on collect. Each entry:
+```json
+{ "weight": 0.20, "multiplier": 1.0, "title": "...", "text": "...", "itemGrants": ["item_id"] }
+```
+- `weight`: relative probability (doesn't need to sum to 1, but should)
+- `multiplier`: 0.0 (disaster) → 2.2 (windfall), applied to base income
+- `itemGrants`: optional array of item ids to add to party inventory on collect
 
 ```json
 {

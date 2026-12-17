@@ -1,0 +1,52 @@
+import Phaser from 'phaser'
+import InventoryPanel from '../lib/inventoryPanel.js'
+import * as GS from '../lib/gameState.js'
+
+// Always-on-top scene. Never paused. Never stopped.
+// Renders over Field, Map, Battle — anything.
+// BAG button opens inventory without pausing anything underneath.
+
+export default class HUD extends Phaser.Scene {
+  constructor() { super({ key: 'HUD' }) }
+
+  create() {
+    this.inventoryPanel = new InventoryPanel(this)
+
+    // Dumpster icon — bottom-left, 54px, well clear of chat panel
+    const SIZE = 54
+    const PAD  = 12
+    const cx   = PAD + SIZE / 2
+    const cy   = 540 - PAD - SIZE / 2
+
+    // Visible backing so icon reads against any background
+    const backing = this.add.rectangle(cx, cy, SIZE + 8, SIZE + 8, 0x2a1a4a)
+      .setStrokeStyle(2, 0x5a4a7a).setDepth(99).setAlpha(0.9)
+
+    const bagBtn = this.textures.exists('icon_bag')
+      ? this.add.image(cx, cy, 'icon_bag')
+          .setDisplaySize(SIZE, SIZE).setDepth(100).setInteractive({ useHandCursor: true })
+          .setAlpha(0.9)
+      : this.add.text(PAD, 540 - PAD - 20, '[ BAG ]', {
+          fontFamily: 'monospace', fontSize: 13, color: '#7a6a9a',
+          backgroundColor: '#2a1a4a', padding: { x: 6, y: 4 }
+        }).setOrigin(0, 1).setDepth(100).setInteractive({ useHandCursor: true })
+
+    bagBtn.on('pointerover', () => { bagBtn.setAlpha(1); backing.setStrokeStyle(2, 0xffc93b) })
+    bagBtn.on('pointerout',  () => { bagBtn.setAlpha(0.9); backing.setStrokeStyle(2, 0x5a4a7a) })
+    bagBtn.on('pointerdown', () => {
+      if (this.inventoryPanel.isOpen) { this.inventoryPanel.close(); return }
+
+      const inBattle = this.scene.isActive('Battle')
+      this.inventoryPanel.open({
+        mode:   inBattle ? 'battle' : 'map',
+        nodeId: GS.getCurrentNode(),
+        onUse:  (itemId, itemDef) => {
+          if (inBattle) {
+            // Route to Battle scene — it applies the effect without pausing
+            this.scene.get('Battle')?.events.emit('item:used', itemId, itemDef)
+          }
+        }
+      })
+    })
+  }
+}

@@ -86,11 +86,15 @@ function updatePresence(members) {
   const container = document.getElementById('chat-presence')
   if (!container) return
   container.innerHTML = members.map(m => {
-    const isKevin = m.clientId === KEVIN_ID
-    const isSelf  = m.clientId === _userId
-    const name    = isKevin ? 'Kevin' : (m.data?.username ?? m.clientId)
-    const cls     = isKevin ? 'kevin' : isSelf ? 'self' : ''
-    return `<span class="presence-chip ${cls}">${name}</span>`
+    const isKevin  = m.clientId === KEVIN_ID
+    const isSelf   = m.clientId === _userId
+    const name     = isKevin ? 'Kevin' : (m.data?.username ?? m.clientId)
+    const location = m.data?.location
+    const cls      = isKevin ? 'kevin' : isSelf ? 'self' : ''
+    const locHtml  = location
+      ? ` <span class="presence-loc">(in ${escapeHtml(location)})</span>`
+      : ''
+    return `<span class="presence-chip ${cls}">${name}${locHtml}</span>`
   }).join('')
 }
 

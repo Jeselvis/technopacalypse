@@ -86,6 +86,9 @@ export const presence = {
     channel.presence.subscribe(() => {
       channel.presence.get().then(members => fn(members))
     })
+  },
+  updateLocation(locationName) {
+    channel?.presence.update({ username: _username, location: locationName })
   }
 }
 

@@ -1,7 +1,7 @@
 import Phaser from 'phaser'
-import { votes } from '../lib/ably.js'
+import { votes, presence } from '../lib/ably.js'
 import { setChatRoomCode } from '../lib/chatPanel.js'
-import LocationPanel from '../lib/locationPanel.js'
+import LocationMap from '../lib/locationMap.js'
 import InventoryPanel from '../lib/inventoryPanel.js'
 import SchemePanel from '../lib/schemePanel.js'
 import { evaluate as evalEvents } from '../systems/EventSystem.js'
@@ -26,7 +26,7 @@ export default class Map extends Phaser.Scene {
     const roomCode = this.registry.get('roomCode')
     if (roomCode) setChatRoomCode(roomCode)
 
-    this.locationPanel  = new LocationPanel(this)
+    this.locationPanel  = new LocationMap(this)
     this.inventoryPanel = new InventoryPanel(this)
     this.schemePanel    = new SchemePanel(this)
     this.events.on('panel:closed', () => { this.panelOpen = false; this.updateNodeStates() })
@@ -36,11 +36,10 @@ export default class Map extends Phaser.Scene {
     this.drawParty()
     this.drawUI()
     this.subscribeVotes()
-
-    // Open panel for starting location on first load
-    const startNode = this.mapData.nodes.find(n => n.id === this.currentNode)
-    if (startNode) this._openPanel(startNode)
     this.updateNodeStates()
+
+    // HUD runs on top permanently — launch once, never stop
+    if (!this.scene.isActive('HUD')) this.scene.launch('HUD')
   }
 
   // ── Map rendering ──────────────────────────────────────────────────────────
@@ -145,33 +144,33 @@ export default class Map extends Phaser.Scene {
   }
 
   drawUI() {
-    // Current location label
-    this.locationText = this.add.text(16, 16, '', {
-      fontFamily: 'monospace', fontSize: 14, color: '#ffc93b'
-    })
-
-    // Vote hint
+    // Vote / travel hint
     this.hintText = this.add.text(16, 500, '', {
       fontFamily: 'monospace', fontSize: 12, color: '#3a2060'
     })
 
-    // Persistent bag button — always visible
-    const bagBtn = this.add.text(16, 524, '[ BAG ]', {
-      fontFamily: 'monospace', fontSize: 12, color: '#5a4a7a'
-    }).setDepth(5).setInteractive({ useHandCursor: true })
-    bagBtn.on('pointerover', () => bagBtn.setColor('#b6ff3b'))
-    bagBtn.on('pointerout',  () => bagBtn.setColor('#5a4a7a'))
-    bagBtn.on('pointerdown', () => {
-      if (this.inventoryPanel.isOpen) this.inventoryPanel.close()
-      else this.inventoryPanel.open({ mode: 'map' })
-    })
-
-    this.updateLocationLabel()
+    // Location pin — sits above current node, moves on travel
+    this.locationPin = this.add.graphics().setDepth(3)
+    this._drawPin()
   }
 
-  updateLocationLabel() {
+  _drawPin() {
     const node = this.mapData.nodes.find(n => n.id === this.currentNode)
-    this.locationText.setText(`📍 ${node.name}`)
+    if (!node) return
+    const g = this.locationPin
+    g.clear()
+    g.fillStyle(0xffc93b, 1)
+    // Stem: downward triangle above the node circle
+    g.fillTriangle(
+      node.x,     node.y - NODE_R - 2,   // tip points down toward node
+      node.x - 5, node.y - NODE_R - 14,
+      node.x + 5, node.y - NODE_R - 14
+    )
+    // Head: filled circle
+    g.fillCircle(node.x, node.y - NODE_R - 16, 5)
+    // Outline
+    g.lineStyle(1, 0x0d0716, 1)
+    g.strokeCircle(node.x, node.y - NODE_R - 16, 5)
   }
 
   // ── Hover / click ──────────────────────────────────────────────────────────
@@ -251,6 +250,7 @@ export default class Map extends Phaser.Scene {
     if (this.traveling) return
     this.traveling = true
     this.panelOpen = false
+    presence.updateLocation(null)   // clear location while on the road
     this.locationPanel._destroy()   // close panel, no 'panel:closed' event (travel owns the state now)
     this.pendingVotes = {}
     this.renderVotePips()
@@ -319,7 +319,7 @@ export default class Map extends Phaser.Scene {
     this.currentNode = nodeId
     this.registry.set('currentNode', nodeId)
     this.traveling   = false
-    this.updateLocationLabel()
+    this._drawPin()
     this.hintText.setText('')
     this.updateNodeStates()
 
@@ -332,6 +332,7 @@ export default class Map extends Phaser.Scene {
 
     const node   = this.mapData.nodes.find(n => n.id === nodeId)
     const heroId = this.registry.get('heroId')
+    presence.updateLocation(node.name)
 
     if (node.type === 'boss') {
       // Brief pause before launching battle
