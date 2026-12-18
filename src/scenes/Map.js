@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import { votes, presence } from '../lib/ably.js'
-import { setChatRoomCode } from '../lib/chatPanel.js'
+import { setChatRoomCode, kevinMessage } from '../lib/chatPanel.js'
 import LocationMap from '../lib/locationMap.js'
 import InventoryPanel from '../lib/inventoryPanel.js'
 import SchemePanel from '../lib/schemePanel.js'
@@ -157,26 +157,43 @@ export default class Map extends Phaser.Scene {
   }
 
   _buildPartySprites() {
-    const heroId   = this.registry.get('heroId') ?? 'paladin'
-    const roomCode = this.registry.get('roomCode')
-    // Kevin only appears in multiplayer rooms — solo is solo
-    const members  = roomCode ? [heroId, 'kevin'] : [heroId]
-    const SCALE    = 0.16
+    const heroId = this.registry.get('heroId') ?? 'paladin'
+    const tex    = `${heroId}_static`
+    const SCALE  = 0.16
 
-    members.forEach((id, i) => {
-      const tex = `${id}_static`
-      const ox  = (i - 0.5) * 10
+    // Hero only — Kevin arrives separately after a delay
+    if (this.textures.exists(tex)) {
+      this.partyDot.add(this.add.image(-5, 0, tex).setScale(SCALE).setOrigin(0.5, 1))
+    } else {
+      this.partyDot.add(this.add.circle(-5, -4, 4, 0xb6ff3b))
+    }
 
-      if (this.textures.exists(tex)) {
-        this.partyDot.add(
-          this.add.image(ox, 0, tex).setScale(SCALE).setOrigin(0.5, 1)
-        )
-      } else {
-        this.partyDot.add(
-          this.add.circle(ox, -4, 4, id === 'kevin' ? 0x7a6a9a : 0xb6ff3b)
-        )
-      }
-    })
+    // Kevin always arrives — just not instantly
+    const delay = Phaser.Math.Between(8000, 22000)
+    this.time.delayedCall(delay, () => this._kevinArrives())
+  }
+
+  _kevinArrives() {
+    const lines = [
+      "oh hey. i didn't know we were doing this today",
+      "sorry i'm late. i couldn't find my keys and then i found them and then i lost them again",
+      "hey. i'm here. what did i miss",
+      "ok i'm here. should i have brought something",
+      "i thought this was tomorrow. is this today",
+      "hey guys. oh wait is it just us. ok cool cool",
+      "i ran into some stuff on the way here. i'm fine though. everything's fine",
+      "did we start. it looks like we started. i'm here now",
+    ]
+    kevinMessage(Phaser.Utils.Array.GetRandom(lines))
+
+    // Add Kevin's sprite to the party container
+    const tex   = 'kevin_static'
+    const SCALE = 0.16
+    if (this.textures.exists(tex)) {
+      this.partyDot?.add(this.add.image(5, 0, tex).setScale(SCALE).setOrigin(0.5, 1))
+    } else {
+      this.partyDot?.add(this.add.circle(5, -4, 4, 0x7a6a9a))
+    }
   }
 
   drawUI() {

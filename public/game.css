@@ -226,6 +226,36 @@ input:focus { border-color: var(--green); }
 #chat-toggle.open { right: 260px; }
 #chat-toggle:hover { color: var(--green); border-color: var(--green); }
 
+#chat-gang-name {
+  padding: 10px 14px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+  cursor: pointer;
+  min-height: 36px;
+  display: flex; align-items: center; justify-content: center;
+}
+#chat-gang-name:hover { background: rgba(255,201,59,0.04); }
+#gang-name-display {
+  color: var(--gold);
+  font-size: 13px;
+  font-family: var(--font);
+  letter-spacing: 1px;
+  font-weight: bold;
+}
+#gang-name-input {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--gold);
+  color: var(--gold);
+  font-family: var(--font);
+  font-size: 13px;
+  text-align: center;
+  width: 100%;
+  outline: none;
+  letter-spacing: 1px;
+  padding: 2px 0;
+}
+
 #chat-presence {
   padding: 10px 14px;
   border-bottom: 1px solid var(--border);

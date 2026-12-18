@@ -17,9 +17,21 @@ const MIN_HIT_SPEED   = 60     // min player speed to damage a mob
 const FRIENDLY_DMG    = 0.18   // fraction of speed converted to friendly damage
 const ENCOUNTER_KILLS = 8
 const STANDALONE_KILLS= 25
+const MOB_ATTACK_RANGE= 55     // px — switch from walk to attack anim
+const MOB_TYPES       = ['mob_rat']
+
+// Walkable street area — tune to match bg_field art (buildings above, gutters at sides)
+const STREET = { x1: 60, y1: 230, x2: 900, y2: 470 }
 
 export default class Field extends Phaser.Scene {
   constructor() { super('Field') }
+
+  preload() {
+    if (!this.textures.exists('bg_victory'))
+      this.load.image('bg_victory', 'assets/bg_victory.png')
+    if (!this.textures.exists('bg_defeat'))
+      this.load.image('bg_defeat', 'assets/bg_defeat.png')
+  }
 
   create({ heroId, returnTo, resumePath } = {}) {
     this.heroId     = heroId
@@ -33,10 +45,13 @@ export default class Field extends Phaser.Scene {
     if (this.textures.exists('bg_field'))
       this.add.image(480, 270, 'bg_field').setDisplaySize(960, 540)
 
+    // Confine all physics to the walkable street (keeps characters off building faces)
+    this.physics.world.setBounds(STREET.x1, STREET.y1, STREET.x2 - STREET.x1, STREET.y2 - STREET.y1)
+
     this.buildPlayers(heroId)
     this.buildMobs()
     this.buildColliders()
-    this.buildJoystick()
+    this.buildControls()
     this.buildUI()
 
     // Mob spawner
@@ -73,6 +88,7 @@ export default class Field extends Phaser.Scene {
       s.maxHp     = member.maxHp
       s.isLocal   = member.id === heroId
       s.isKevin   = member.id === 'kevin'
+      s.isDown    = false
 
       this.players.push(s)
     })
@@ -89,15 +105,16 @@ export default class Field extends Phaser.Scene {
   buildColliders() {
     // Mobs hit mobs → chain reactions + mutual damage
     this.physics.add.collider(this.mobs, this.mobs, (a, b) => {
+      if (a.isDying || b.isDying) return
       const relSpd = Math.hypot(
         a.body.velocity.x - b.body.velocity.x,
         a.body.velocity.y - b.body.velocity.y
       )
-      if (relSpd < 120) return  // gentle bumps don't hurt
+      if (relSpd < 120) return
       a.hp--
       b.hp--
-      if (a.hp <= 0) { this.flashDestroy(a); this.kills++ }
-      if (b.hp <= 0) { this.flashDestroy(b); this.kills++ }
+      if (a.hp <= 0) this.killMob(a)
+      if (b.hp <= 0) this.killMob(b)
     })
 
     // Player runs into mob → knockback + damage
@@ -113,38 +130,35 @@ export default class Field extends Phaser.Scene {
     // Mobs touching players → continuous damage tracked in update
   }
 
-  buildJoystick() {
-    this.stick = { active: false, ox: 0, oy: 0, dx: 0, dy: 0 }
-
-    // Visual: base ring + thumb
-    this.stickBase  = this.add.circle(0, 0, 44, 0xffffff, 0.08).setDepth(50).setVisible(false)
-    this.stickThumb = this.add.circle(0, 0, 22, 0xb6ff3b, 0.5).setDepth(51).setVisible(false)
+  buildControls() {
+    this._dirX         = 0
+    this._dirY         = 0
+    this._lastPtrX     = 0
+    this._lastPtrY     = 0
+    this._lastMoveTime = 0
 
     this.input.on('pointerdown', ptr => {
-      this.stick.active = true
-      this.stick.ox = ptr.x
-      this.stick.oy = ptr.y
-      this.stickBase.setPosition(ptr.x, ptr.y).setVisible(true)
-      this.stickThumb.setPosition(ptr.x, ptr.y).setVisible(true)
+      this._lastPtrX = ptr.x
+      this._lastPtrY = ptr.y
+      // Click always restarts attack animation from frame 0
+      const me = this.players.find(p => p.isLocal)
+      if (me && !me.isDown) {
+        me.anims.stop()
+        play(me, me.memberId, 'attack')
+      }
     })
 
     this.input.on('pointermove', ptr => {
-      if (!this.stick.active) return
-      const dx  = ptr.x - this.stick.ox
-      const dy  = ptr.y - this.stick.oy
-      const len = Math.hypot(dx, dy) || 1
-      const r   = Math.min(len, 44)
-      this.stick.dx = (dx / len) * (r / 44)
-      this.stick.dy = (dy / len) * (r / 44)
-      this.stickThumb.setPosition(this.stick.ox + (dx / len) * r, this.stick.oy + (dy / len) * r)
-    })
-
-    this.input.on('pointerup', () => {
-      this.stick.active = false
-      this.stick.dx = 0
-      this.stick.dy = 0
-      this.stickBase.setVisible(false)
-      this.stickThumb.setVisible(false)
+      const dx  = ptr.x - this._lastPtrX
+      const dy  = ptr.y - this._lastPtrY
+      const len = Math.hypot(dx, dy)
+      if (len > 4) {
+        this._dirX         = dx / len
+        this._dirY         = dy / len
+        this._lastMoveTime = this.time.now
+      }
+      this._lastPtrX = ptr.x
+      this._lastPtrY = ptr.y
     })
   }
 
@@ -174,43 +188,72 @@ export default class Field extends Phaser.Scene {
 
   spawnMob() {
     if (this.done || this.mobs.countActive(true) >= 25) return
-    const a   = Math.random() * Math.PI * 2
-    const mob = this.add.circle(
-      480 + Math.cos(a) * 560,
-      270 + Math.sin(a) * 380,
-      11, 0x9aa0b5
-    )
+    const a       = Math.random() * Math.PI * 2
+    const x       = Phaser.Math.Clamp(480 + Math.cos(a) * 560, STREET.x1, STREET.x2)
+    const y       = Phaser.Math.Clamp(270 + Math.sin(a) * 380, STREET.y1, STREET.y2)
+    const mobType = Phaser.Utils.Array.GetRandom(MOB_TYPES)
+    const cfg     = this.cache.json.get('sprites')[mobType] ?? {}
+    const scale   = cfg.scale ?? 1.2
+
+    const mob = this.add.sprite(x, y, mobType + '_walk').setOrigin(0.5, 1).setScale(scale)
     this.physics.add.existing(mob)
     mob.body.setDrag(MOB_DRAG, MOB_DRAG)
     mob.body.setMaxVelocity(600, 600)
     mob.body.setCollideWorldBounds(true)
     mob.body.setBounce(MOB_BOUNCE, MOB_BOUNCE)
-    mob.hp = 2
+
+    mob.hp      = 2
+    mob.mobType = mobType
+    mob.state   = 'walk'
+    mob.isDying = false
+
+    const sw = (cfg.frameWidth ?? 32) * scale * 0.6
+    mob.shadow = this.add.ellipse(x, y, sw, sw * 0.25, 0x000000, 0.3)
+
+    if (this.anims.exists(mobType + ':walk')) mob.play(mobType + ':walk')
+
     this.mobs.add(mob, true)
   }
 
   // ── Collision handlers ─────────────────────────────────────────────────────
 
   onPlayerMobCollide(player, mob) {
+    if (mob.isDying) return
     const spd = Math.hypot(player.body.velocity.x, player.body.velocity.y)
     if (spd < MIN_HIT_SPEED) return
 
     mob.hp--
-    if (mob.hp <= 0) {
-      this.flashDestroy(mob)
-      this.kills++
-      return
-    }
+    if (mob.hp <= 0) { this.killMob(mob); return }
 
-    // Knockback mob in direction away from player
+    // Knockback
     const ang = Math.atan2(mob.y - player.y, mob.x - player.x)
-    mob.body.setVelocity(
-      Math.cos(ang) * spd * KNOCKBACK_MULT,
-      Math.sin(ang) * spd * KNOCKBACK_MULT
-    )
-
-    // Visual flash
+    mob.body.setVelocity(Math.cos(ang) * spd * KNOCKBACK_MULT, Math.sin(ang) * spd * KNOCKBACK_MULT)
     this.tweens.add({ targets: mob, alpha: 0.2, duration: 60, yoyo: true })
+  }
+
+  killMob(mob) {
+    if (mob.isDying) return
+    mob.isDying = true
+    mob.hp = 0
+    this.kills++
+    if (mob.body) mob.body.enable = false
+    if (mob.shadow) this.tweens.add({ targets: mob.shadow, alpha: 0, duration: 200 })
+
+    if (this.anims.exists(mob.mobType + ':defeated')) {
+      mob.play(mob.mobType + ':defeated')
+      mob.once('animationcomplete', () => {
+        this.time.delayedCall(200, () => {
+          mob.shadow?.destroy()
+          mob.destroy()
+        })
+      })
+    } else {
+      this.tweens.add({
+        targets: mob, alpha: 0, scaleX: mob.scaleX * 1.5, scaleY: mob.scaleY * 1.5,
+        duration: 200,
+        onComplete: () => { mob.shadow?.destroy(); mob.destroy() }
+      })
+    }
   }
 
   onPlayerPlayerCollide(a, b) {
@@ -231,6 +274,7 @@ export default class Field extends Phaser.Scene {
     this.updateKevin(dt)
     this.updateMobs(dt)
     this.updateAnimations()
+    this.updateShadows()
     this.updateUI()
 
     if (this.kills >= this.target) this.exit(true)
@@ -238,18 +282,21 @@ export default class Field extends Phaser.Scene {
 
   moveLocalPlayer() {
     const me = this.players.find(p => p.isLocal)
-    if (!me) return
-    me.body.setAcceleration(
-      this.stick.dx * PLAYER_ACCEL,
-      this.stick.dy * PLAYER_ACCEL
-    )
-    // Flip sprite to face movement direction
-    if (this.stick.dx !== 0) me.setFlipX(this.stick.dx < 0)
+    if (!me || me.isDown) return
+
+    // Clear direction ~300ms after mouse stops moving — physics drag decelerates naturally
+    if ((this._dirX !== 0 || this._dirY !== 0) && this.time.now - this._lastMoveTime > 300) {
+      this._dirX = 0
+      this._dirY = 0
+    }
+
+    me.body.setAcceleration(this._dirX * PLAYER_ACCEL, this._dirY * PLAYER_ACCEL)
+    if (this._dirX !== 0) me.setFlipX(this._dirX < 0)
   }
 
   updateKevin(dt) {
     const kevin = this.players.find(p => p.isKevin)
-    if (!kevin) return
+    if (!kevin || kevin.isDown) return
 
     this.kevinRetarget -= dt
     if (this.kevinRetarget <= 0) {
@@ -260,10 +307,10 @@ export default class Field extends Phaser.Scene {
         const target = mobs[Math.floor(Math.random() * mobs.length)]
         this.kevinGoal = { x: target.x, y: target.y }
       } else {
-        // Mostly wanders randomly
+        // Mostly wanders randomly — constrained to street area
         this.kevinGoal = {
-          x: 100 + Math.random() * 760,
-          y: 80  + Math.random() * 380
+          x: Phaser.Math.Between(STREET.x1 + 60, STREET.x2 - 60),
+          y: Phaser.Math.Between(STREET.y1 + 20, STREET.y2 - 20)
         }
       }
     }
@@ -280,38 +327,65 @@ export default class Field extends Phaser.Scene {
 
   updateMobs(dt) {
     for (const mob of this.mobs.getChildren()) {
-      if (!mob.active) continue
+      if (!mob.active || mob.isDying) continue
 
-      // Find nearest player to chase
+      // Track shadow
+      if (mob.shadow) { mob.shadow.x = mob.x; mob.shadow.y = mob.y }
+
+      // Nearest active player
       let nearest = null, nearestD = Infinity
       for (const p of this.players) {
+        if (p.isDown) continue
         const d = Phaser.Math.Distance.Between(mob.x, mob.y, p.x, p.y)
         if (d < nearestD) { nearest = p; nearestD = d }
       }
+      if (!nearest) continue
 
-      // Apply gentle seek force (doesn't override knockback)
-      if (nearest && nearestD > 15) {
+      // Flip: mob faces right by default → flip when mob is to the RIGHT of target
+      mob.setFlipX(mob.x > nearest.x)
+
+      if (nearestD < MOB_ATTACK_RANGE) {
+        // Switch to attack state
+        if (mob.state !== 'attack') {
+          mob.state = 'attack'
+          if (this.anims.exists(mob.mobType + ':attack')) mob.play(mob.mobType + ':attack')
+        }
+        mob.body.setAcceleration(0, 0)
+        // Contact damage
+        this.hurtPlayer(nearest, MOB_DAMAGE_PS * dt)
+      } else {
+        // Switch to walk state
+        if (mob.state !== 'walk') {
+          mob.state = 'walk'
+          if (this.anims.exists(mob.mobType + ':walk')) mob.play(mob.mobType + ':walk')
+        }
+        // Seek toward player
         const ang = Math.atan2(nearest.y - mob.y, nearest.x - mob.x)
-        const spd  = Math.hypot(mob.body.velocity.x, mob.body.velocity.y)
+        const spd = Math.hypot(mob.body.velocity.x, mob.body.velocity.y)
         if (spd < MOB_MAX_SPD) {
           mob.body.velocity.x += Math.cos(ang) * MOB_SEEK_FORCE
           mob.body.velocity.y += Math.sin(ang) * MOB_SEEK_FORCE
         }
       }
+    }
+  }
 
-      // Contact damage to nearby players
-      for (const p of this.players) {
-        if (Phaser.Math.Distance.Between(mob.x, mob.y, p.x, p.y) < 28) {
-          this.hurtPlayer(p, MOB_DAMAGE_PS * dt)
-        }
-      }
+  updateShadows() {
+    for (const p of this.players) {
+      if (p.shadow) { p.shadow.x = p.x; p.shadow.y = p.y }
     }
   }
 
   updateAnimations() {
     for (const p of this.players) {
+      if (p.isDown) continue
       const spd = Math.hypot(p.body.velocity.x, p.body.velocity.y)
-      if (spd > 80 && !p.anims.isPlaying) play(p, p.memberId, 'attack')
+      if (spd > 80 && !p.anims.isPlaying) {
+        const useAlt = p.memberId === 'furlord'
+          && Math.random() < 0.3
+          && this.anims.exists('furlord:attack2')
+        play(p, p.memberId, useAlt ? 'attack2' : 'attack')
+      }
     }
   }
 
@@ -327,14 +401,36 @@ export default class Field extends Phaser.Scene {
   // ── Helpers ────────────────────────────────────────────────────────────────
 
   hurtPlayer(player, amount) {
+    if (player.isDown) return
     player.memberHp = Math.max(0, player.memberHp - amount)
-    if (player.memberHp <= 0 && player.isLocal) this.exit(false)
+    if (player.memberHp <= 0) this.downPlayer(player)
   }
 
-  flashDestroy(mob) {
-    this.tweens.add({
-      targets: mob, alpha: 0, scale: 1.8, duration: 120,
-      onComplete: () => mob.destroy()
+  downPlayer(player) {
+    if (player.isDown) return
+    player.isDown   = true
+    player.memberHp = 0
+    if (player.body) player.body.enable = false
+    if (player.shadow) this.tweens.add({ targets: player.shadow, alpha: 0, duration: 300 })
+
+    if (this.anims.exists(`${player.memberId}:defeated`)) {
+      play(player, player.memberId, 'defeated')
+      player.once('animationcomplete', () => this._vanishPlayer(player))
+    } else {
+      // Fallback until anim sheets wired
+      this.tweens.add({ targets: player, angle: 90, alpha: 0.45, duration: 380,
+        onComplete: () => this._vanishPlayer(player) })
+    }
+
+    if (player.isLocal) {
+      // Death anim (~1.3s) + 1s vanish delay + buffer
+      this.time.delayedCall(2800, () => this.exit(false))
+    }
+  }
+
+  _vanishPlayer(player) {
+    this.time.delayedCall(1000, () => {
+      this.tweens.add({ targets: player, alpha: 0, duration: 400 })
     })
   }
 
@@ -343,19 +439,43 @@ export default class Field extends Phaser.Scene {
   exit(survived) {
     if (this.done) return
     this.done = true
-    this.players.forEach(p =>
-      updateMember(p.memberId, { hp: Math.max(0, Math.ceil(p.memberHp)), alive: p.memberHp > 0 })
-    )
+    this.players.forEach(p => {
+      // Survived: downed members crawl back with 1 HP. Lost: keep 0.
+      const hp = (survived && p.isDown) ? 1 : Math.max(0, Math.ceil(p.memberHp))
+      updateMember(p.memberId, { hp, alive: hp > 0 })
+    })
 
-    if (this.returnTo === 'Map') {
-      const mapScene = this.scene.get('Map')
-      this.scene.stop('Field')
-      this.scene.wake('Map')
-      mapScene.resumeTravel({ ...this.resumePath, survived })
-    } else if (!survived) {
-      this.scene.start('Map')   // TODO: Dead scene
-    } else {
-      this.scene.start('Battle', { heroId: this.heroId, bossId: 'milk' })
+    const bgKey  = survived ? 'bg_victory' : 'bg_defeat'
+    const label  = survived ? 'mob cleared.' : 'you got dropped.'
+    const color  = survived ? '#b6ff3b' : '#ff4f6a'
+
+    // Painting full-screen, then dim overlay, then text at bottom
+    if (this.textures.exists(bgKey)) {
+      const painting = this.add.image(480, 270, bgKey).setDisplaySize(960, 540).setDepth(20).setAlpha(0)
+      this.tweens.add({ targets: painting, alpha: 1, duration: 700 })
     }
+    const overlay = this.add.rectangle(480, 270, 960, 540, 0x000000, 0).setDepth(21)
+    this.tweens.add({ targets: overlay, alpha: 0.45, duration: 700 })
+
+    const txt = this.add.text(480, 480, label, {
+      fontFamily: 'monospace', fontSize: 28, color, fontStyle: 'bold'
+    }).setOrigin(0.5).setDepth(22).setAlpha(0)
+    this.tweens.add({
+      targets: txt, alpha: 1, duration: 400, delay: 500,
+      onComplete: () => {
+        this.time.delayedCall(2200, () => {
+          if (this.returnTo === 'Map') {
+            const mapScene = this.scene.get('Map')
+            this.scene.stop('Field')
+            this.scene.wake('Map')
+            mapScene.resumeTravel({ ...this.resumePath, survived })
+          } else if (!survived) {
+            this.scene.start('Map')
+          } else {
+            this.scene.start('Battle', { heroId: this.heroId, bossId: 'milk' })
+          }
+        })
+      }
+    })
   }
 }

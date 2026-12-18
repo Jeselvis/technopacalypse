@@ -4,6 +4,48 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-18 — Trash mob sprites, death system, mouse controls, gang name, art
+
+### Sprite-based trash mobs (src/scenes/Field.js, public/data/sprites.json)
+Replaced placeholder circles with proper animated sprites. Mobs now have walk, attack, and death animations driven by sprites.json. `mob_rat` is first type. `MOB_TYPES` array makes adding new types one line.
+
+Mob behavior: walk animation toward nearest active player, flip when `mob.x > target.x` (sprite faces right by default). Within 55px: switch to looping attack anim, halt movement, deal contact damage. Knocked back past range → resumes walk. Kill → death anim plays once, 200ms hold, then destroy.
+
+**Why:** circles were placeholder. The sprite system already supported spritesheets — extending it for mobs with `mob: true` flag + `walkFile`/`deadFile` fields was minimal code. `mob: true` makes all anims loop, correct for mobs.
+
+### Death animation system (src/scenes/Field.js, src/actors.js, src/scenes/Boot.js)
+Players and mobs now have death animations. When a character hits 0 HP: `downPlayer()` plays `id:defeated` anim once (using `id_dead` texture), waits 1s, fades to alpha 0. Body disabled immediately. Downed characters ignored by mobs and by animation updates.
+
+Local player death → 2800ms delay then `exit(false)` (enough time to see the anim). Kevin/others down → fight continues. Win → all downed members revive at 1 HP.
+
+Furlord has alternate attack sheet (`furlord-attack2.png`) — 30% chance to fire instead of normal attack. `altFile` field in sprites.json, registered as `id:attack2` anim.
+
+`play()` in actors.js simplified — removed manual `setTexture` pre-switch. Phaser auto-switches texture via each AnimationFrame's `textureKey`. Cleaner and handles multi-texture anims correctly.
+
+**Why:** death feedback was completely absent. `downPlayer` → `_vanishPlayer` gives clear visual signal without destroying the object (still needed for HP sync in `exit()`). `deadFrames` field handles sheets with non-8-frame counts (rat dead = 10 frames).
+
+### Victory/defeat paintings (src/scenes/Field.js, public/assets/)
+Two Frank Frazetta-style oil paintings generated via OpenArt GPT Image 2.5 Sunburst with all 7 character sprites as references + Sunny actor likeness anchors (Charlie Kelly, Mac McDonald, etc.). Win = triumphant gang on rain-slicked street. Loss = everyone humiliated, arguing, blaming each other, Frank sitting in puddle still eating the ham.
+
+`exit()` fades in the painting full-screen, 45% dark overlay, text at bottom, holds 2200ms then transitions.
+
+**Why:** silent cut after encounter felt broken. Full-screen art makes the win/loss moment land.
+
+### Mouse controls (src/scenes/Field.js)
+Replaced virtual joystick with direction-latch mouse input. `pointermove` computes mouse velocity direction (threshold 4px); character accelerates in that direction and holds it. Direction clears 300ms after mouse stops moving — physics drag decelerates naturally. Click restarts attack animation from frame 0.
+
+**Why:** joystick was touch-first, felt wrong on desktop. Direction-latch is more natural: swipe to set heading, stop moving to decelerate. Click-to-attack gives intentional combat feel.
+
+### Player downed → gang name chat box (src/lib/chatPanel.js, public/game.css)
+Gang name box added to chat panel (between header and presence chips). Click to edit inline, confirms on Enter/blur/Escape to cancel. Saves to `localStorage` as `tp_gang_name`. On set: broadcasts `/gang:name` via chat; all clients intercept prefix, update display, suppress raw message, show system line `"X named the gang 'Y'"`.
+
+**Why:** wanted a named gang moment. Syncing via the existing chat channel (intercepted prefix) avoids any new backend message types.
+
+### Boot.js loading line
+"Mac is protecting the gang" → "Mac is performing an ocular pat-down." More Sunny, more accurate.
+
+---
+
 ## 2026-12-17 — Scheme panel UX, party sprites, UI polish, gold HUD
 
 ### Scheme panel (src/lib/schemePanel.js) — full rewrite

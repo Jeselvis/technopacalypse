@@ -23,6 +23,9 @@ export function initChat(userId) {
       <span>the gang</span>
       <span id="chat-room-code" style="color:var(--green);letter-spacing:2px"></span>
     </div>
+    <div id="chat-gang-name" title="click to name your gang">
+      <span id="gang-name-display"></span>
+    </div>
     <div id="chat-presence"></div>
     <div id="chat-messages"></div>
     <div id="chat-input-row">
@@ -47,11 +50,19 @@ export function initChat(userId) {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage() }
   })
 
+  // Gang name — load saved, wire edit
+  _renderGangName(localStorage.getItem('tp_gang_name') ?? '')
+  document.getElementById('chat-gang-name').addEventListener('click', _editGangName)
+
   // Subscribe to incoming messages
   chat.on(msg => appendMessage(msg))
 
   // Subscribe to presence
   presence.on(members => updatePresence(members))
+}
+
+export function kevinMessage(text) {
+  appendMessage({ userId: KEVIN_ID, username: 'Kevin', text, ts: Date.now() })
 }
 
 export function setChatRoomCode(code) {
@@ -67,7 +78,55 @@ function sendMessage() {
   input.value = ''
 }
 
+function _renderGangName(name) {
+  const el = document.getElementById('gang-name-display')
+  if (!el) return
+  el.textContent = name || '— name your gang —'
+  el.style.opacity = name ? '1' : '0.35'
+}
+
+function _editGangName() {
+  const container = document.getElementById('chat-gang-name')
+  if (!container || container.querySelector('input')) return
+
+  const current = localStorage.getItem('tp_gang_name') ?? ''
+  container.innerHTML = `<input id="gang-name-input" maxlength="40" value="${escapeHtml(current)}" placeholder="name your gang" />`
+  const input = container.querySelector('input')
+  input.focus()
+  input.select()
+
+  const commit = () => {
+    const name = input.value.trim().slice(0, 40)
+    localStorage.setItem('tp_gang_name', name)
+    _renderGangName(name)
+    container.innerHTML = `<span id="gang-name-display"></span>`
+    _renderGangName(name)
+    // Broadcast to room so others see it
+    if (name) chat.send(`/gang:${name}`)
+  }
+
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); commit() }
+    if (e.key === 'Escape') {
+      container.innerHTML = `<span id="gang-name-display"></span>`
+      _renderGangName(localStorage.getItem('tp_gang_name') ?? '')
+    }
+  })
+  input.addEventListener('blur', commit)
+}
+
 function appendMessage({ userId, username, text, ts }) {
+  // Gang name broadcast — update display, don't show in chat log
+  if (typeof text === 'string' && text.startsWith('/gang:')) {
+    const name = text.slice(6).trim().slice(0, 40)
+    if (name) {
+      localStorage.setItem('tp_gang_name', name)
+      _renderGangName(name)
+      const who = userId === KEVIN_ID ? 'Kevin' : (username ?? userId)
+      appendSystem(`${who} named the gang "${escapeHtml(name)}"`)
+    }
+    return
+  }
   const container = document.getElementById('chat-messages')
   if (!container) return
 

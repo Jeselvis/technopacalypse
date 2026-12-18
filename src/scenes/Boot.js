@@ -10,7 +10,7 @@ const LOAD_MESSAGES = [
   "Frank is eating something.",
   "Dennis is being the best.",
   "Charlie is huffing something.",
-  "Mac is protecting the gang.",
+  "Mac is performing an ocular pat-down.",
   "Dee is being underestimated.",
   "Kevin is handling a situation.",
 ]
@@ -28,6 +28,9 @@ export default class Boot extends Phaser.Scene {
         if (id.startsWith('bg_') || id.startsWith('icon_')) this.load.image(id, `assets/${c.file}`)
         else this.load.spritesheet(id, `assets/${c.file}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
         if (c.staticFile) this.load.image(id + '_static', `assets/${c.staticFile}`)
+        if (c.deadFile)   this.load.spritesheet(id + '_dead', `assets/${c.deadFile}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
+        if (c.altFile)    this.load.spritesheet(id + '_alt',  `assets/${c.altFile}`,  { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
+        if (c.walkFile)   this.load.spritesheet(id + '_walk', `assets/${c.walkFile}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
       }
     })
     this.load.on('loaderror', f => console.warn(`Couldn't load ${f.url}. Check the file name in sprites.json.`))
@@ -93,7 +96,23 @@ export default class Boot extends Phaser.Scene {
       for (const [name, [start, end]] of Object.entries(c.anims))
         this.anims.create({ key: `${id}:${name}`, frameRate: 6,
           frames: this.anims.generateFrameNumbers(id, { start, end }),
-          repeat: name === 'idle' ? -1 : 0 })
+          // mob flag: all anims loop (attack loops while in range)
+          repeat: (name === 'idle' || c.mob) ? -1 : 0 })
+      // Walk anim (looped) — mob types only
+      if (c.walkFile && this.textures.exists(id + '_walk'))
+        this.anims.create({ key: `${id}:walk`, frameRate: 8,
+          frames: this.anims.generateFrameNumbers(id + '_walk', { start: 0, end: 7 }),
+          repeat: -1 })
+      // Death anim — use deadFrames if set, default 8
+      if (c.deadFile && this.textures.exists(id + '_dead'))
+        this.anims.create({ key: `${id}:defeated`, frameRate: 6,
+          frames: this.anims.generateFrameNumbers(id + '_dead', { start: 0, end: (c.deadFrames ?? 8) - 1 }),
+          repeat: 0 })
+      // Alt attack on separate texture
+      if (c.altFile && this.textures.exists(id + '_alt'))
+        this.anims.create({ key: `${id}:attack2`, frameRate: 6,
+          frames: this.anims.generateFrameNumbers(id + '_alt', { start: 0, end: 7 }),
+          repeat: 0 })
     }
     this.scene.start('Login')
   }

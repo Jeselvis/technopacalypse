@@ -131,7 +131,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 All core scenes exist. Key ones:
 - `Login.js` / `Lobby.js` / `Select.js` — auth + hero pick flow
 - `Map.js` — world map, travel, encounters, vote system, node visual states (glow/pulse/dim), scheme panel, party sprites (hero + kevin_static at 0.16 scale, solo = hero only)
-- `Field.js` — real-time trash mob phase
+- `Field.js` — real-time trash mob phase. Mouse direction-latch controls (swipe to set heading, latch 300ms). Click restarts attack anim. Sprite-based mobs: walk→attack on proximity, death anim→vanish. Win/loss paintings full-screen on exit.
 - `Battle.js` — turn-based boss fight, item:used event from HUD
 - `Dead.js` — party wipe: rejoin ($50) or bail to Select
 - `HUD.js` — persistent top overlay, dumpster bag button + live gold display (`$N` right of icon, polls update()), never pauses
@@ -509,3 +509,92 @@ Apply throughout UI copy, ability names, item names, NPC dialogue, death screens
 - Death screen: "You've been curdled." / "You got Milk'd."
 - Loading: "Doing a bit."
 - Reconnecting: "Getting the gang back together."
+
+---
+
+## Character descriptions (canonical, for art generation)
+
+Used verbatim in RetroDiffusion / OpenArt prompts. Keep these precise.
+
+| ID | Name | Description |
+|---|---|---|
+| `paladin` | Sewer Paladin | filthy little paladin, army jacket under trash can lid armor, spiked plank as a sword, matted hair, rat on his shoulder, proud idiot expression |
+| `deacon` | Karate Deacon | overconfident karate priest, sleeveless gi with clerical collar, black belt tied wrong, giant wooden cross as nunchucks, slicked back hair, flexing |
+| `godling` | Golden Godling | vain warlock prince, crooked gold crown, silk shirt open to the navel, hand mirror as a magic focus, perfect hair, dead predatory smile |
+| `bard` | Featherless Bard | gangly bird-like bard, patchy feathered cloak, long neck, microphone staff, back brace over medieval dress, desperate showbiz grin |
+| `baron` | Gutter Baron | short feral old aristocrat, stained tuxedo, wild side hair, crooked glasses, ham as a mace, pockets full of eggs, delighted expression |
+| `cleric` | Street Cleric | ruined street priest, torn cassock, eyepatch, neck brace, bandaged hands, half burned, stray dog at his feet, weak hopeful smile |
+| `furlord` | The Furlord | short old goblin man, enormous closed floor-length fur coat, blue eyeshadow to the eyebrows, smeared red lipstick, heavy blush, bare ankles, regal and unashamed |
+| `kevin` | Kevin | unremarkable earnest young man, plain practical clothes, visibly unsure of himself, awkwardly holding something, slightly too far from the group |
+
+---
+
+## Trash mobs — design backlog
+
+Grouped by location. Not yet implemented — sprites needed.
+
+### The Alley
+- **Dumpster Rat** — Charlie's friends gone feral. Swarms. Individually weak, terrifying in groups.
+- **Crackhead** — erratic movement, unpredictable lunge, occasionally trips over nothing
+- **Underage Drinker** — stolen from Paddy's tab, stumbling, hits surprisingly hard
+- **Health Inspector** — clipboard as a weapon, wins by paperwork, nightmarish for the Baron
+- **Jabroni** — no special abilities, just vibes, somehow keeps getting back up
+
+### The Mall
+- **Kiosk Guy** — can't be ignored, slows party with hand lotion samples, won't stop talking
+- **Mall Cop on Segway** — can't turn left, devastating if you're directly in front of him
+- **Karen** — demands to speak to your manager, stuns the whole party
+- **Shoplifter** — fast, cowardly, bites
+- **Food Court Worker (Day 6)** — completely dead inside, somehow that makes them dangerous
+
+### The Suburbs
+- **HOA Board Member** — passive aggressive aura, drains gold over time
+- **Neighborhood Watch Guy** — calls for backup every few seconds
+- **Mac's Mom** — barely moves, smoking, shrugs off everything, somehow wins
+- **Feral Golden Retriever** — just a dog, undefeatable, nobody wants to fight it
+
+### Wildwood / Ocean Shore
+- **Guido** — GTL-buffed, high speed, weak to insults about his hair
+- **Drunk Beachgoer** — extremely high HP, feels no pain, holding a rum ham
+- **McPoyle Brother** — throws milk, travels in pairs, unsettling eye contact
+- **Aggressive Seagull (swarm)** — individually 1 HP, there are forty of them
+
+### The Dairy
+- **Security Cow** — Kevin refuses to fight it
+- **Health Department Inspector** — worse than the alley one, has jurisdiction
+- **Disgruntled Dairy Worker** — knows exactly where everything valuable is, steals from the bag
+- **McPoyle Cousin** — feral, milk-based abilities, somehow there's always more of them
+
+### Anywhere / Roaming
+- **The Lawyer** — can't be killed, wins by litigation, drains gold every turn
+- **Da' Maniac** — pro wrestling energy, bounces off walls, blood on him, unclear if his
+- **Psycho Pete** — the party is scared, Kevin is very scared
+- **Country Mac** — better than Mac at everything, Mac loses his mind, everyone else is fine
+- **Rickety Cricket Disciple** — priest who followed Cricket's path, somehow even worse off than Cricket
+- **Bill Ponderosa** — unclear what he's on, immune to 3 random damage types, changes each fight
+
+---
+
+## Sprite generation prompts
+
+### Static sprites (RetroDiffusion)
+
+**Master base:**
+```
+16-bit SNES RPG sprite, chibi with oversized head, full body, front facing, idle pose, face fully visible, bold dark outline, limited palette, grimy colors, single character, centered, transparent background, [CHARACTER]
+```
+
+**Attack spritesheets (RetroDiffusion):**
+```
+pixel art character spritesheet, 4 columns 2 rows, 8 frames, transparent background, attack animation sequence, dark gritty urban fantasy RPG style, earthy muted color palette, strong black outlines, semi-realistic proportions, facing right, detailed shading, 16-bit style, dark pixel art, [CHARACTER]
+```
+
+**Mob character descriptors:**
+| Mob | Descriptor |
+|---|---|
+| Crackhead | scraggly hollow-eyed man in torn dirty hoodie and stained sweatpants, shaking slightly, wild hair |
+| Mall Cop | pudgy security guard in ill-fitting khaki uniform, badge, riding a segway, smug expression |
+| McPoyle Brother | pale gaunt man in a white bathrobe, holding a glass of milk, dead-eyed stare, greasy hair |
+| Karen | middle-aged woman in business casual, highlighted hair, clipboard, furious expression, pointing finger |
+| Da' Maniac | wild-eyed pro wrestler in torn singlet, face paint half-smeared, arms raised, blood of unclear origin |
+| Dumpster Rat | large fat city rat standing upright, beady red eyes, holding a chicken bone, menacing |

@@ -34,10 +34,9 @@ export function play(s, id, anim) {
     else if (s.scene.textures.exists(id)) { s.setTexture(id); s.setFrame(0) }
     return
   }
-  if (!s.scene.textures.exists(id)) return
-  if (s.texture.key !== id) s.setTexture(id)
   const key = `${id}:${anim}`
   if (!s.scene.anims.exists(key)) return
+  // Phaser auto-switches texture via each frame's textureKey — no manual setTexture needed
   s.play(key)
   if (anim !== 'defeated')
     s.once('animationcomplete', () => play(s, id, 'idle'))
