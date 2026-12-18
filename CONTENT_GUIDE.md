@@ -67,7 +67,7 @@ Use this doc to generate new events, installations, and schemes that import dire
 | id | name | type |
 |---|---|---|
 | `paddy` | Paddy's Pub | town (always `controlled`) |
-| `wildwood` | Wildwood | town |
+| `wildwood` | Ocean Shore | town |
 | `alley` | The Alley | field |
 | `mall` | The Atrium Mall | field |
 | `suburbs` | The Suburbs | field |

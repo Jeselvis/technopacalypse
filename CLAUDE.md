@@ -130,11 +130,11 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 ### Scenes — current status
 All core scenes exist. Key ones:
 - `Login.js` / `Lobby.js` / `Select.js` — auth + hero pick flow
-- `Map.js` — world map, travel, encounters, vote system, node visual states (glow/pulse/dim), scheme panel
+- `Map.js` — world map, travel, encounters, vote system, node visual states (glow/pulse/dim), scheme panel, party sprites (hero + kevin_static at 0.16 scale, solo = hero only)
 - `Field.js` — real-time trash mob phase
 - `Battle.js` — turn-based boss fight, item:used event from HUD
 - `Dead.js` — party wipe: rejoin ($50) or bail to Select
-- `HUD.js` — persistent top overlay, dumpster bag button, never pauses
+- `HUD.js` — persistent top overlay, dumpster bag button + live gold display (`$N` right of icon, polls update()), never pauses
 
 ### LocationMap (src/lib/locationMap.js)
 Spatial hotspot UI triggered when clicking current node. Shows top-down location background image with pulsing dots at positions defined in `map.json` (`hx`/`hy` normalized). Click dot → confirm modal. Each location's hotspots are fully data-driven.
@@ -179,9 +179,16 @@ Conditions: `hasInstallation` (shows collect instead of install), `locationClear
 → Vote cast — pip appears on that node
 → Other players + Kevin see it, vote
 → Consensus (all players + Kevin same node) → scheme phase → travel
-→ Party dot moves step-by-step along waypoints
+→ Tiny character sprites (hero + Kevin) move step-by-step along waypoints at 1100ms/step
 → Each step: roll encounter → if hit, Field scene → survive → resume
 → Arrive at destination
+
+### Scheme panel (src/lib/schemePanel.js)
+Fires after vote resolves, before travel. 15s countdown shown as a full-width bar (green→yellow→red). One tag pre-selected by default — if timer expires, that default scheme is used and travel starts. Cancel closes panel without traveling. Pick a tag → commit + travel immediately.
+
+Five tags: `weird` `sneaky` `aggressive` `defensive` `selfish`. Hover a button to see description.
+
+Solo: panel fires immediately on node click. Cancel = stay put, re-click to try again.
 
 ### Node types on arrival
 - **Field node** (Alley, Mall, Suburbs): no shop/rest, brief flavor text, pick next destination
@@ -189,10 +196,10 @@ Conditions: `hasInstallation` (shows collect instead of install), `locationClear
 - **Boss node** (The Dairy): arrival beat → boss fight starts
 - **Post-boss**: dot stays on that node, location state flips to `cleared`/`controlled`
 
-### Open design questions (decide before building Map.js)
-1. **Solo play** — skip voting entirely and travel immediately, or still require a "confirm"?
-2. **Scheme phase** — fires before every trip? Only before boss runs? Optional trigger?
-3. **Town panel** — Phaser overlay or separate mini-scene?
+### Open design questions
+1. ~~**Solo play**~~ — solved: solo skips vote, scheme panel fires directly, cancel stays put
+2. ~~**Scheme phase**~~ — solved: fires before every trip via `schemePanel.open(nodeId, onDone)`
+3. **Town panel** — Phaser overlay or separate mini-scene? (currently Phaser overlay via LocationMap)
 4. **Field nodes** — pure pass-through with flavor, or worth stopping at for a reason?
 
 ---

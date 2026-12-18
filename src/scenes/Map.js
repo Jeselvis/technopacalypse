@@ -8,8 +8,8 @@ import { evaluate as evalEvents } from '../systems/EventSystem.js'
 import { tick as installTick } from '../systems/InstallationSystem.js'
 
 const NODE_R   = 10
-const COLORS   = { town: 0xffc93b, field: 0x7a6a9a, boss: 0xff4f6a }
-const STEP_MS  = 600   // ms per waypoint step during travel
+const COLORS   = { town: 0xffc93b, field: 0x7a6a9a, boss: 0x7a4a9a }
+const STEP_MS  = 1100  // ms per waypoint step during travel
 
 export default class Map extends Phaser.Scene {
   constructor() { super('Map') }
@@ -29,6 +29,15 @@ export default class Map extends Phaser.Scene {
     this.locationPanel  = new LocationMap(this)
     this.inventoryPanel = new InventoryPanel(this)
     this.schemePanel    = new SchemePanel(this)
+    this._reachableSet  = new Set()
+    this._playerCount   = 1
+    this._myVote        = null
+    this._myVoteText    = null
+
+    // Track real player count for solo vs multiplayer travel
+    presence.on(members => {
+      this._playerCount = members.filter(m => m.clientId !== 'kevin-bot').length
+    })
     this.events.on('panel:closed', () => { this.panelOpen = false; this.updateNodeStates() })
     this.panelOpen = false
 
@@ -71,7 +80,7 @@ export default class Map extends Phaser.Scene {
 
       // Label — dim until reachable
       const label = this.add.text(node.x, node.y + NODE_R + 8, node.name, {
-        fontFamily: 'monospace', fontSize: 11, color: '#3a2a5a'
+        fontFamily: 'monospace', fontSize: 11, color: '#7a6a9a'
       }).setOrigin(0.5, 0)
 
       // Pulse ring for reachable nodes (hidden until updateNodeStates)
@@ -97,7 +106,8 @@ export default class Map extends Phaser.Scene {
   // Call after currentNode changes or panel state changes
   async updateNodeStates() {
     const { nodes } = this.mapData
-    const reachable  = new Set(await (await import('../systems/LocationSystem.js')).getReachable(this.currentNode))
+    this._reachableSet = new Set(await (await import('../systems/LocationSystem.js')).getReachable(this.currentNode))
+    const reachable    = this._reachableSet
 
     for (const node of nodes) {
       const sprites   = this.nodeSprites[node.id]
@@ -106,7 +116,7 @@ export default class Map extends Phaser.Scene {
       const isReachable = reachable.has(node.id)
 
       // Label brightness
-      sprites.label.setColor(isCurrent ? '#ffc93b' : isReachable ? '#7a6a9a' : '#2a1a3a')
+      sprites.label.setColor(isCurrent ? '#ffc93b' : isReachable ? '#c8b8e8' : '#5a4a7a')
 
       // Current node — gold glow, no pulse
       sprites.glowCircle.setAlpha(isCurrent ? 1 : 0)
@@ -135,18 +145,44 @@ export default class Map extends Phaser.Scene {
 
   drawParty() {
     const node = this.mapData.nodes.find(n => n.id === this.currentNode)
-    this.partyDot = this.add.circle(node.x, node.y, 7, 0xb6ff3b)
 
-    // Pulsing ring
-    this.ring = this.add.circle(node.x, node.y, 7, 0xb6ff3b, 0)
-      .setStrokeStyle(1.5, 0xb6ff3b)
+    // Pulsing ground ring (scene-level, tweened with container during travel)
+    this.ring = this.add.circle(node.x, node.y, 10, 0xb6ff3b, 0)
+      .setStrokeStyle(1.5, 0xb6ff3b).setDepth(4)
     this.tweens.add({ targets: this.ring, scaleX: 2.5, scaleY: 2.5, alpha: 0, duration: 1200, repeat: -1 })
+
+    // Container holds the tiny character sprites
+    this.partyDot = this.add.container(node.x, node.y).setDepth(5)
+    this._buildPartySprites()
+  }
+
+  _buildPartySprites() {
+    const heroId   = this.registry.get('heroId') ?? 'paladin'
+    const roomCode = this.registry.get('roomCode')
+    // Kevin only appears in multiplayer rooms — solo is solo
+    const members  = roomCode ? [heroId, 'kevin'] : [heroId]
+    const SCALE    = 0.16
+
+    members.forEach((id, i) => {
+      const tex = `${id}_static`
+      const ox  = (i - 0.5) * 10
+
+      if (this.textures.exists(tex)) {
+        this.partyDot.add(
+          this.add.image(ox, 0, tex).setScale(SCALE).setOrigin(0.5, 1)
+        )
+      } else {
+        this.partyDot.add(
+          this.add.circle(ox, -4, 4, id === 'kevin' ? 0x7a6a9a : 0xb6ff3b)
+        )
+      }
+    })
   }
 
   drawUI() {
     // Vote / travel hint
     this.hintText = this.add.text(16, 500, '', {
-      fontFamily: 'monospace', fontSize: 12, color: '#3a2060'
+      fontFamily: 'monospace', fontSize: 12, color: '#8a7aaa'
     })
 
     // Location pin — sits above current node, moves on travel
@@ -197,14 +233,26 @@ export default class Map extends Phaser.Scene {
       return
     }
 
-    // Only vote if panel is closed (player has committed to leaving)
+    // Only reachable nodes respond
+    if (!this._reachableSet.has(node.id)) return
+
+    // Panel must be closed first (player committed to leaving)
     if (this.panelOpen) return
-    votes.cast(node.id)
-    this.hintText.setText(`voted for ${node.name} — waiting for the gang...`)
+
+    // Solo: open scheme panel then travel immediately (no Ably vote needed)
+    if (this._playerCount <= 1) {
+      this.hintText.setText(`heading to ${node.name}...`)
+      this.schemePanel.open(node.id, () => this.travelTo(node.id))
+      return
+    }
+
+    // Multiplayer: show confirmation before voting
+    this._showVoteDialog(node)
   }
 
   _openPanel(node) {
     this.panelOpen = true
+    this._closeVoteDialog()
     this.locationPanel.open(node)
     this.hintText.setText('')
     this.updateNodeStates()
@@ -244,12 +292,95 @@ export default class Map extends Phaser.Scene {
     }
   }
 
+  _showVoteDialog(node) {
+    this._closeVoteDialog()
+
+    const edge = this.mapData.edges.find(
+      e => (e.from === this.currentNode && e.to === node.id) ||
+           (e.to === this.currentNode && e.from === node.id)
+    )
+    const encounterPct = edge ? Math.round(edge.encounterRate * 100) : 0
+    const typeLabel    = { town: 'Town', field: 'Field', boss: 'Unknown' }[node.type] ?? ''
+
+    // Position dialog near the node but keep it on screen
+    const DW = 220, DH = 110
+    const dx = Phaser.Math.Clamp(node.x + 16, 10, 960 - DW - 10)
+    const dy = Phaser.Math.Clamp(node.y - DH - 10, 10, 540 - DH - 10)
+
+    this._voteDialog = this.add.container(dx, dy).setDepth(8)
+
+    const bg = this.add.rectangle(DW / 2, DH / 2, DW, DH, 0x150c28)
+      .setStrokeStyle(1, 0x3a2060)
+
+    const title = this.add.text(12, 10, node.name, {
+      fontFamily: 'monospace', fontSize: 13, color: '#ffc93b', fontStyle: 'bold'
+    })
+
+    const sub = this.add.text(12, 28, `${typeLabel}  ·  ${encounterPct}% encounter chance`, {
+      fontFamily: 'monospace', fontSize: 10, color: '#8a7aaa'
+    })
+
+    const voteBtn = this.add.text(12, DH - 16, `Vote for it`, {
+      fontFamily: 'monospace', fontSize: 13, color: '#b6ff3b',
+      padding: { x: 10, y: 8 }
+    }).setOrigin(0, 1).setInteractive({ useHandCursor: true })
+    voteBtn.on('pointerover', () => voteBtn.setColor('#ffc93b'))
+    voteBtn.on('pointerout',  () => voteBtn.setColor('#b6ff3b'))
+    voteBtn.on('pointerdown', () => {
+      this._closeVoteDialog()
+      this._myVote = node.id
+      this._renderMyVote()
+      votes.cast(node.id)
+      this.hintText.setText(`voted for ${node.name} — waiting for the gang...`)
+    })
+
+    const cancelBtn = this.add.text(DW - 12, DH - 16, `Nah`, {
+      fontFamily: 'monospace', fontSize: 13, color: '#8a7aaa',
+      padding: { x: 10, y: 8 }
+    }).setOrigin(1, 1).setInteractive({ useHandCursor: true })
+    cancelBtn.on('pointerover', () => cancelBtn.setColor('#ffc93b'))
+    cancelBtn.on('pointerout',  () => cancelBtn.setColor('#8a7aaa'))
+    cancelBtn.on('pointerdown', () => this._closeVoteDialog())
+
+    this._voteDialog.add([bg, title, sub, voteBtn, cancelBtn])
+    this._voteDialog.setAlpha(0)
+    this.tweens.add({ targets: this._voteDialog, alpha: 1, duration: 120 })
+  }
+
+  _closeVoteDialog() {
+    this._voteDialog?.destroy()
+    this._voteDialog = null
+  }
+
+  _renderMyVote() {
+    this._myVoteText?.destroy()
+    this._myVoteText = null
+    if (!this._myVote) return
+
+    const node = this.mapData.nodes.find(n => n.id === this._myVote)
+    if (!node) return
+
+    this._myVoteText = this.add.text(node.x + NODE_R + 4, node.y - NODE_R - 4, '✓', {
+      fontFamily: 'monospace', fontSize: 13, color: '#ffc93b', fontStyle: 'bold'
+    }).setOrigin(0, 1).setDepth(4)
+
+    // Gentle pulse
+    this.tweens.add({
+      targets: this._myVoteText,
+      alpha: { from: 0.6, to: 1 },
+      duration: 700, yoyo: true, repeat: -1
+    })
+  }
+
   // ── Travel ─────────────────────────────────────────────────────────────────
 
   travelTo(targetId) {
     if (this.traveling) return
     this.traveling = true
     this.panelOpen = false
+    this._myVote   = null
+    this._renderMyVote()
+    this._closeVoteDialog()
     presence.updateLocation(null)   // clear location while on the road
     this.locationPanel._destroy()   // close panel, no 'panel:closed' event (travel owns the state now)
     this.pendingVotes = {}

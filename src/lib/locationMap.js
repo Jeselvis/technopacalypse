@@ -76,11 +76,11 @@ export default class LocationMap {
 
     // Hit the Road — always at bottom
     const leaveBtn = scene.add.text(IMG_W / 2, IMG_H - 20, 'Hit the Road', {
-      fontFamily: 'monospace', fontSize: 13, color: '#5a4a7a'
+      fontFamily: 'monospace', fontSize: 13, color: '#8a7aaa'
     }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true })
       .setShadow(1, 1, '#000', 2)
     leaveBtn.on('pointerover', () => leaveBtn.setColor('#ffc93b'))
-    leaveBtn.on('pointerout',  () => leaveBtn.setColor('#5a4a7a'))
+    leaveBtn.on('pointerout',  () => leaveBtn.setColor('#8a7aaa'))
     leaveBtn.on('pointerdown', (p) => { p.event.stopPropagation(); this.close() })
     objs.push(leaveBtn)
 
@@ -186,11 +186,11 @@ export default class LocationMap {
 
     // Cancel button
     const cancelBtn = scene.add.text(cx + 60, cy + mh / 2 - 10, 'Never mind.', {
-      fontFamily: 'monospace', fontSize: 14, color: '#5a4a7a',
+      fontFamily: 'monospace', fontSize: 14, color: '#8a7aaa',
       padding: { x: 16, y: 12 }
     }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true })
     cancelBtn.on('pointerover', () => cancelBtn.setColor('#ffc93b'))
-    cancelBtn.on('pointerout',  () => cancelBtn.setColor('#5a4a7a'))
+    cancelBtn.on('pointerout',  () => cancelBtn.setColor('#8a7aaa'))
     cancelBtn.on('pointerdown', (p) => { p.event.stopPropagation(); modal.destroy(); this._confirmModal = null })
     dim.on('pointerdown', () => { modal.destroy(); this._confirmModal = null })
 
@@ -262,10 +262,10 @@ export default class LocationMap {
     }
 
     const okBtn = scene.add.text(cx, top + mh - 14, '[ ok ]', {
-      fontFamily: 'monospace', fontSize: 13, color: '#5a4a7a'
+      fontFamily: 'monospace', fontSize: 13, color: '#8a7aaa'
     }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true })
     okBtn.on('pointerover', () => okBtn.setColor('#ffc93b'))
-    okBtn.on('pointerout',  () => okBtn.setColor('#5a4a7a'))
+    okBtn.on('pointerout',  () => okBtn.setColor('#8a7aaa'))
     okBtn.on('pointerdown', () => { modal.destroy(); this.refresh() })
     dim.on('pointerdown',   () => { modal.destroy(); this.refresh() })
     objs.push(okBtn)
@@ -298,18 +298,18 @@ export default class LocationMap {
       scene.add.text(SX + 14, SY + 14, 'Shop', { fontFamily: 'monospace', fontSize: 14, color: '#ffc93b', fontStyle: 'bold' })
     )
     const closeBtn = scene.add.text(SX + SW - 8, SY + 8, '✕', {
-      fontFamily: 'monospace', fontSize: 18, color: '#5a4a7a',
+      fontFamily: 'monospace', fontSize: 18, color: '#8a7aaa',
       padding: { x: 10, y: 8 }
     }).setOrigin(1, 0).setInteractive({ useHandCursor: true })
     closeBtn.on('pointerover', () => closeBtn.setColor('#ffc93b'))
-    closeBtn.on('pointerout',  () => closeBtn.setColor('#5a4a7a'))
+    closeBtn.on('pointerout',  () => closeBtn.setColor('#8a7aaa'))
     closeBtn.on('pointerdown', () => { this._shopPanel?.destroy(); this._shopPanel = null })
     objs.push(closeBtn)
 
     let rowOffset = 46
     if (returned.length) {
       objs.push(scene.add.text(SX + 14, SY + rowOffset, 'found here:', {
-        fontFamily: 'monospace', fontSize: 10, color: '#5a4a7a', fontStyle: 'italic'
+        fontFamily: 'monospace', fontSize: 10, color: '#8a7aaa', fontStyle: 'italic'
       }))
       rowOffset += 20
     }
@@ -334,17 +334,17 @@ export default class LocationMap {
           fontFamily: 'monospace', fontSize: 12, color: item.isReturn ? '#b6ff3b' : '#ffc93b'
         }),
         scene.add.text(textX, rowY + 26, item.description ?? '', {
-          fontFamily: 'monospace', fontSize: 10, color: '#5a4a7a', wordWrap: { width: SW - 80 - 48 }
+          fontFamily: 'monospace', fontSize: 10, color: '#8a7aaa', wordWrap: { width: SW - 80 - 48 }
         }),
-        scene.add.text(SX + SW - 20, rowY + 8, `$${price}`, {
+        scene.add.text(SX + SW - 14, rowY + 10, `$${price}`, {
           fontFamily: 'monospace', fontSize: 11, color: canBuy ? '#b6ff3b' : '#5a3a3a'
         }).setOrigin(1, 0)
       )
       if (canBuy) {
         const lbl = item.isReturn ? 'TAKE' : 'BUY'
-        const btn = scene.add.text(SX + SW - 12, rowY + 34, lbl, {
-          fontFamily: 'monospace', fontSize: 12, color: '#b6ff3b',
-          padding: { x: 10, y: 8 }
+        const btn = scene.add.text(SX + SW - 14, rowY + 58, lbl, {
+          fontFamily: 'monospace', fontSize: 11, color: '#b6ff3b',
+          padding: { x: 8, y: 4 }
         }).setOrigin(1, 1).setInteractive({ useHandCursor: true })
         btn.on('pointerover', () => btn.setColor('#ffc93b'))
         btn.on('pointerout',  () => btn.setColor('#b6ff3b'))

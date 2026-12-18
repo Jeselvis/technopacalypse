@@ -4,6 +4,33 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-17 — Scheme panel UX, party sprites, UI polish, gold HUD
+
+### Scheme panel (src/lib/schemePanel.js) — full rewrite
+- **Timer bar:** full-width animated bar shrinks L→R over 15s. Starts green, turns yellow at 10s, red at 5s. Replaces the small dim timer text.
+- **Default selection:** first tag pre-highlighted on open. If timer expires, picks the highlighted tag and travels — player always gets a scheme.
+- **Cancel:** renamed from "skip". Cancel closes the panel and stays put (no travel). Timer expiry = travel with selected scheme.
+- **Description area:** hovering a tag button shows a one-line description of what that scheme type does. Clears back to default-selected description on mouse out.
+- **Text colors:** all dim purple text lightened across dialogs (`#3a2a5a`/`#5a4a7a` → `#7a6a9a`/`#8a7aaa`). Applies to scheme panel, vote dialog, inventory panel, locationMap confirms, shop.
+
+### Party sprites on map (src/scenes/Map.js)
+Replaced plain green circle with a `Phaser.GameObjects.Container` holding tiny scaled-down character sprites (`id_static` texture at scale 0.16). Hero + Kevin appear as a small group walking the path. Falls back to colored circles if textures aren't loaded. Ground ring (pulsing green) kept as a scene-level object alongside the container.
+
+Solo play: Kevin sprite only shown if `roomCode` is set. No roomCode = solo = one sprite.
+
+Travel speed: `STEP_MS` 600 → 1100ms per waypoint step (slower, more legible movement).
+
+### HUD gold display (src/scenes/HUD.js)
+Gold amount (`$240`) shown to the right of the dumpster icon. Polls `GS.getGold()` in `update()` — updates the moment gold changes with no event wiring needed.
+
+### Shop layout fix (src/lib/locationMap.js)
+Price and BUY button were colliding at the same vertical position. Fixed: price at top-right (`rowY+10`), BUY at bottom-right (`rowY+58`) of each 70px item row. No overlap at any screen size.
+
+### Chat join notifications (src/lib/chatPanel.js)
+Presence updates now detect new arrivals. First update silently seeds the known-member set (no noise on load). Any subsequent new member (Kevin or real player) appends an italic system line: *"Kevin joined the gang."* Kevin's normal `rejoin` chat line still fires 0–6 min later as usual.
+
+---
+
 ## 2026-12-17 — Mobile touch, docs, commit
 
 ### Mobile touch targets

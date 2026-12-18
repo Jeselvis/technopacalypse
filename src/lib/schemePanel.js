@@ -1,15 +1,19 @@
 import { TAGS, setScheme, lockToDestination, clearScheme } from '../systems/SchemeSystem.js'
 
-// Shows after vote resolves, before travel.
-// 15s countdown — pick a tag or skip. Calls onDone(picked) when resolved.
-// picked = true if a scheme was chosen, false if skipped/timed out.
-
 const TAG_LABELS = {
   weird:      'Weird Idea',
   sneaky:     'The System',
   aggressive: 'Direct Action',
   defensive:  'Watch Each Other',
   selfish:    'Looking Out for #1',
+}
+
+const TAG_DESC = {
+  weird:      'chaotic — unpredictable effects, amazing or terrible',
+  sneaky:     'shortcuts + exploit every angle you can find',
+  aggressive: 'more fighting, more gold, someone might get hurt',
+  defensive:  'cover each other, reduce damage taken',
+  selfish:    'one character gets a huge buff, rest get nothing',
 }
 
 const TAG_COLORS = {
@@ -25,7 +29,10 @@ export default class SchemePanel {
     this.scene      = scene
     this._container = null
     this._timer     = null
-    this._timerTxt  = null
+    this._timerBar  = null
+    this._descTxt   = null
+    this._tagBgs    = {}
+    this._selected  = TAGS[0]
     this.isOpen     = false
   }
 
@@ -34,17 +41,17 @@ export default class SchemePanel {
     this.isOpen   = true
     this._onDone  = onDone
     this._destId  = destinationId
+    this._selected = TAGS[0]
     this._render()
 
-    // 15s countdown then auto-skip
     let remaining = 15
-    this._timerTxt?.setText(`${remaining}s`)
     this._timer = this.scene.time.addEvent({
       delay: 1000, repeat: 14,
       callback: () => {
         remaining--
-        this._timerTxt?.setText(`${remaining}s`)
-        if (remaining <= 0) this._skip()
+        if      (remaining <= 5)  this._timerBar?.setFillStyle(0xff4f6a)
+        else if (remaining <= 10) this._timerBar?.setFillStyle(0xffc93b)
+        if (remaining <= 0) this._timeout()
       }
     })
   }
@@ -54,35 +61,31 @@ export default class SchemePanel {
     this._container = scene.add.container(0, 0).setDepth(15)
     const objs = []
 
-    const PW = 420, PH = 260, cx = 480, cy = 270
+    const PW = 460, PH = 300, cx = 480, cy = 270
+    const BAR_W = PW - 32
+    const top = cy - PH / 2
 
     // Dim
-    const dim = scene.add.rectangle(0, 0, 960, 540, 0x000000, 0.5).setOrigin(0, 0)
-    objs.push(dim)
+    objs.push(scene.add.rectangle(0, 0, 960, 540, 0x000000, 0.55).setOrigin(0, 0))
 
     // Panel
-    objs.push(scene.add.rectangle(cx, cy, PW, PH, 0x150c28).setStrokeStyle(1, 0x3a2060))
+    objs.push(scene.add.rectangle(cx, cy, PW, PH, 0x150c28).setStrokeStyle(1, 0x5a3a90))
 
     // Header
-    objs.push(scene.add.text(cx, cy - PH / 2 + 16, "THE GANG HAS A SCHEME", {
+    objs.push(scene.add.text(cx, top + 16, 'THE GANG HAS A SCHEME', {
       fontFamily: 'monospace', fontSize: 13, color: '#ffc93b', fontStyle: 'bold'
     }).setOrigin(0.5, 0))
 
-    objs.push(scene.add.text(cx, cy - PH / 2 + 34, "pick one or skip", {
-      fontFamily: 'monospace', fontSize: 10, color: '#5a4a7a'
+    objs.push(scene.add.text(cx, top + 34, 'pick one — time is running out', {
+      fontFamily: 'monospace', fontSize: 10, color: '#8a7aaa'
     }).setOrigin(0.5, 0))
 
-    this._timerTxt = scene.add.text(cx + PW / 2 - 14, cy - PH / 2 + 14, '15s', {
-      fontFamily: 'monospace', fontSize: 11, color: '#3a2a5a'
-    }).setOrigin(1, 0)
-    objs.push(this._timerTxt)
-
-    // Tag buttons — 2 rows of 3 (5 tags + skip)
-    const btnW = 120, btnH = 44, gap = 8
+    // Tag buttons — 2 rows
+    const btnW = 128, btnH = 48, gap = 8
     const row1 = TAGS.slice(0, 3)
     const row2 = TAGS.slice(3)
-    const rowY1 = cy - 28
-    const rowY2 = cy + 10
+    const rowY1 = top + 60
+    const rowY2 = top + 118
 
     const startX1 = cx - (row1.length * btnW + (row1.length - 1) * gap) / 2
     const startX2 = cx - (row2.length * btnW + (row2.length - 1) * gap) / 2
@@ -94,63 +97,134 @@ export default class SchemePanel {
       objs.push(...this._tagBtn(row2[i], startX2 + i * (btnW + gap), rowY2, btnW, btnH))
     }
 
-    // Skip button
-    const skipBtn = scene.add.text(cx, cy + PH / 2 - 8, 'skip — no scheme', {
-      fontFamily: 'monospace', fontSize: 12, color: '#3a2a5a',
-      padding: { x: 20, y: 12 }
-    }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true })
-    skipBtn.on('pointerover', () => skipBtn.setColor('#7a6a9a'))
-    skipBtn.on('pointerout',  () => skipBtn.setColor('#3a2a5a'))
-    skipBtn.on('pointerdown', () => this._skip())
-    objs.push(skipBtn)
+    // Description area — updates on hover
+    this._descTxt = scene.add.text(cx, top + 180, '', {
+      fontFamily: 'monospace', fontSize: 10, color: '#9a8aba'
+    }).setOrigin(0.5, 0)
+    objs.push(this._descTxt)
+
+    // Cancel button
+    const cancelBtn = scene.add.text(cx, top + PH - 42, 'cancel — stay here', {
+      fontFamily: 'monospace', fontSize: 11, color: '#6a5a8a',
+      padding: { x: 20, y: 10 }
+    }).setOrigin(0.5, 0).setInteractive({ useHandCursor: true })
+    cancelBtn.on('pointerover', () => cancelBtn.setColor('#9a8aba'))
+    cancelBtn.on('pointerout',  () => cancelBtn.setColor('#6a5a8a'))
+    cancelBtn.on('pointerdown', () => this._cancel())
+    objs.push(cancelBtn)
+
+    // Timer bar bg
+    const barY = top + PH - 14
+    objs.push(scene.add.rectangle(cx, barY, BAR_W, 7, 0x2a1a4a).setOrigin(0.5, 0.5))
+
+    // Timer bar fg — shrinks from right to left over 15s
+    this._timerBar = scene.add.rectangle(cx - BAR_W / 2, barY, BAR_W, 7, 0xb6ff3b).setOrigin(0, 0.5)
+    objs.push(this._timerBar)
+    scene.tweens.add({ targets: this._timerBar, displayWidth: 0, duration: 15000, ease: 'Linear' })
 
     this._container.add(objs)
     this._container.setAlpha(0)
     scene.tweens.add({ targets: this._container, alpha: 1, duration: 150 })
+
+    // Highlight default selection after buttons are created
+    this._updateSelection()
   }
 
   _tagBtn(tag, x, y, w, h) {
     const { scene } = this
-    const color   = TAG_COLORS[tag] ?? '#7a6a9a'
-    const colorN  = parseInt(color.replace('#', ''), 16)
-    const objs    = []
+    const color  = TAG_COLORS[tag] ?? '#7a6a9a'
+    const colorN = parseInt(color.replace('#', ''), 16)
+    const objs   = []
 
     const bg = scene.add.rectangle(x + w / 2, y + h / 2, w, h, 0x1a1035)
-      .setStrokeStyle(1, colorN).setInteractive({ useHandCursor: true })
+      .setStrokeStyle(1.5, colorN).setInteractive({ useHandCursor: true })
     const lbl = scene.add.text(x + w / 2, y + h / 2, TAG_LABELS[tag] ?? tag, {
       fontFamily: 'monospace', fontSize: 10, color
     }).setOrigin(0.5)
 
-    bg.on('pointerover',  () => bg.setFillStyle(0x2a1a4a))
-    bg.on('pointerout',   () => bg.setFillStyle(0x1a1035))
-    bg.on('pointerdown',  () => this._pick(tag))
+    this._tagBgs[tag] = bg
+
+    bg.on('pointerover', () => {
+      bg.setFillStyle(0x2a1a4a)
+      this._descTxt?.setText(TAG_DESC[tag] ?? '')
+    })
+    bg.on('pointerout', () => {
+      bg.setFillStyle(tag === this._selected ? 0x2a1a50 : 0x1a1035)
+      this._descTxt?.setText(TAG_DESC[this._selected] ?? '')
+    })
+    bg.on('pointerdown', () => this._pick(tag))
     objs.push(bg, lbl)
     return objs
   }
 
+  _updateSelection() {
+    for (const [tag, bg] of Object.entries(this._tagBgs)) {
+      const color  = TAG_COLORS[tag] ?? '#7a6a9a'
+      const colorN = parseInt(color.replace('#', ''), 16)
+      if (tag === this._selected) {
+        bg.setFillStyle(0x2a1a50).setStrokeStyle(2.5, colorN)
+      } else {
+        bg.setFillStyle(0x1a1035).setStrokeStyle(1.5, colorN)
+      }
+    }
+    this._descTxt?.setText(TAG_DESC[this._selected] ?? '')
+  }
+
   _pick(tag) {
+    this._selected = tag
+    this._updateSelection()
     setScheme([tag], this._destId)
     lockToDestination(this._destId)
     this._finish(true)
   }
 
-  _skip() {
+  _timeout() {
+    // Pick the currently-highlighted default scheme and travel
+    if (this._selected) {
+      setScheme([this._selected], this._destId)
+      lockToDestination(this._destId)
+    }
+    this._finish(true)
+  }
+
+  _cancel() {
+    this._timer?.remove()
     clearScheme()
-    this._finish(false)
+    this._fadeAndClose(false)
   }
 
   _finish(picked) {
     this._timer?.remove()
-    this._destroy()
-    this._onDone?.(picked)
+    this._timer = null
+    this._fadeAndClose(picked)
+  }
+
+  _fadeAndClose(callOnDone) {
+    const c       = this._container
+    const onDone  = this._onDone
+    this._container = null
+    this._timerBar  = null
+    this._descTxt   = null
+    this._tagBgs    = {}
+    this.isOpen     = false
+    if (c) {
+      this.scene.tweens.add({
+        targets: c, alpha: 0, duration: 200,
+        onComplete: () => { c.destroy(); if (callOnDone) onDone?.() }
+      })
+    } else {
+      if (callOnDone) onDone?.()
+    }
   }
 
   _destroy() {
     this._timer?.remove()
     this._container?.destroy()
     this._container = null
-    this._timerTxt  = null
+    this._timerBar  = null
+    this._descTxt   = null
     this._timer     = null
+    this._tagBgs    = {}
     this.isOpen     = false
   }
 }

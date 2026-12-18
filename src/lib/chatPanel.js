@@ -1,8 +1,9 @@
 import { chat, presence } from './ably.js'
 
 const KEVIN_ID = 'kevin-bot'
-let _userId = null
-let panel   = null
+let _userId       = null
+let panel         = null
+let _prevMembers  = null   // null = not yet initialized (suppress first-load noise)
 
 export function initChat(userId) {
   if (panel) return  // already init'd
@@ -83,6 +84,20 @@ function appendMessage({ userId, username, text, ts }) {
 }
 
 function updatePresence(members) {
+  if (_prevMembers === null) {
+    // First update — just initialize, no join noise
+    _prevMembers = new Set(members.map(m => m.clientId))
+  } else {
+    for (const m of members) {
+      if (!_prevMembers.has(m.clientId)) {
+        const isKevin = m.clientId === KEVIN_ID
+        const name    = isKevin ? 'Kevin' : (m.data?.username ?? m.clientId)
+        appendSystem(`${name} joined the gang.`)
+      }
+    }
+    _prevMembers = new Set(members.map(m => m.clientId))
+  }
+
   const container = document.getElementById('chat-presence')
   if (!container) return
   container.innerHTML = members.map(m => {
@@ -96,6 +111,16 @@ function updatePresence(members) {
       : ''
     return `<span class="presence-chip ${cls}">${name}${locHtml}</span>`
   }).join('')
+}
+
+function appendSystem(text) {
+  const container = document.getElementById('chat-messages')
+  if (!container) return
+  const div = document.createElement('div')
+  div.className = 'chat-msg'
+  div.innerHTML = `<div class="body" style="color:#5a4a7a;font-style:italic">${escapeHtml(text)}</div>`
+  container.appendChild(div)
+  container.scrollTop = container.scrollHeight
 }
 
 function escapeHtml(str) {

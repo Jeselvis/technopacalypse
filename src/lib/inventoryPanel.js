@@ -66,18 +66,18 @@ export default class InventoryPanel {
       `$${GS.getGold()}`, { fontFamily: 'monospace', fontSize: 13, color: '#b6ff3b' }
     ).setOrigin(1, 0)
     const closeBtn = scene.add.text(cx + PW / 2 - 8, cy - panelH / 2 + 8, '✕', {
-      fontFamily: 'monospace', fontSize: 18, color: '#5a4a7a',
+      fontFamily: 'monospace', fontSize: 18, color: '#8a7aaa',
       padding: { x: 10, y: 8 }
     }).setOrigin(1, 0).setInteractive({ useHandCursor: true })
     closeBtn.on('pointerover', () => closeBtn.setColor('#ffc93b'))
-    closeBtn.on('pointerout',  () => closeBtn.setColor('#5a4a7a'))
+    closeBtn.on('pointerout',  () => closeBtn.setColor('#8a7aaa'))
     closeBtn.on('pointerdown', (p) => { p.event.stopPropagation(); this.close() })
 
     objs.push(dim, bg, title, goldTxt, closeBtn)
 
     if (items.length === 0) {
       objs.push(scene.add.text(cx, cy, 'nothing in the bag.', {
-        fontFamily: 'monospace', fontSize: 12, color: '#3a2a5a'
+        fontFamily: 'monospace', fontSize: 12, color: '#7a6a9a'
       }).setOrigin(0.5))
     }
 
@@ -102,7 +102,7 @@ export default class InventoryPanel {
           fontFamily: 'monospace', fontSize: 12, color: '#ffc93b'
         }),
         scene.add.text(textX, ry + 26, item.description ?? '', {
-          fontFamily: 'monospace', fontSize: 10, color: '#5a4a7a',
+          fontFamily: 'monospace', fontSize: 10, color: '#8a7aaa',
           wordWrap: { width: PW - 160 }
         })
       )
@@ -171,11 +171,11 @@ export default class InventoryPanel {
 
     // DROP button — always available, requires confirm
     const dropBtn = scene.add.text(btnX - offset, ry + PH_ROW / 2, 'DROP', {
-      fontFamily: 'monospace', fontSize: 12, color: '#3a2a5a',
+      fontFamily: 'monospace', fontSize: 12, color: '#7a6a9a',
       padding: { x: 10, y: 10 }
     }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true })
     dropBtn.on('pointerover', () => dropBtn.setColor('#ff4f6a'))
-    dropBtn.on('pointerout',  () => dropBtn.setColor('#3a2a5a'))
+    dropBtn.on('pointerout',  () => dropBtn.setColor('#7a6a9a'))
     dropBtn.on('pointerdown', (p) => {
       p.event.stopPropagation()
       this._confirmId = item.id

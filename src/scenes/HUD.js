@@ -48,5 +48,20 @@ export default class HUD extends Phaser.Scene {
         }
       })
     })
+
+    // Gold display — right of dumpster, updates each frame
+    this._gold = GS.getGold()
+    this._goldTxt = this.add.text(cx + (SIZE + 8) / 2 + 8, cy, `$${this._gold}`, {
+      fontFamily: 'monospace', fontSize: 11, color: '#b6ff3b',
+      backgroundColor: '#0d0716', padding: { x: 4, y: 3 }
+    }).setOrigin(0, 0.5).setDepth(100).setAlpha(0.9)
+  }
+
+  update() {
+    const g = GS.getGold()
+    if (g !== this._gold) {
+      this._gold = g
+      this._goldTxt.setText(`$${g}`)
+    }
   }
 }
