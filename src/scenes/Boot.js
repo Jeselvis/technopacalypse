@@ -98,10 +98,10 @@ export default class Boot extends Phaser.Scene {
           frames: this.anims.generateFrameNumbers(id, { start, end }),
           // mob flag: all anims loop (attack loops while in range)
           repeat: (name === 'idle' || c.mob) ? -1 : 0 })
-      // Walk anim (looped) — mob types only
+      // Walk anim (looped) — mobs and any character with walkFile
       if (c.walkFile && this.textures.exists(id + '_walk'))
         this.anims.create({ key: `${id}:walk`, frameRate: 8,
-          frames: this.anims.generateFrameNumbers(id + '_walk', { start: 0, end: 7 }),
+          frames: this.anims.generateFrameNumbers(id + '_walk', { start: 0, end: (c.walkFrames ?? 8) - 1 }),
           repeat: -1 })
       // Death anim — use deadFrames if set, default 8
       if (c.deadFile && this.textures.exists(id + '_dead'))

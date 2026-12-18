@@ -59,10 +59,19 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 - `sprites.json` drives everything — Boot.js reads it dynamically
 - `file`: attack spritesheet → loaded as `id` texture
 - `staticFile`: standing image → loaded as `id_static` texture
-- Idle = static texture. Attack = switch to spritesheet → animate → switch back
-- All sheets are **4 columns × 2 rows = 8 frames**
+- `deadFile`: death spritesheet → loaded as `id_dead`, registered as `id:defeated` anim (plays once)
+- `altFile`: alternate attack sheet → loaded as `id_alt`, registered as `id:attack2` (furlord uses this 30% of attacks)
+- `walkFile`: walk spritesheet → loaded as `id_walk`, registered as `id:walk` (looped, mob types only)
+- `deadFrames`: override frame count for death sheet (default 8). Rat dead = 10 frames.
+- `mob: true`: all anims register as looped (attack loops while in range). Also enables walk anim.
+- Idle = static texture. Attack = Phaser auto-switches texture via AnimationFrame.textureKey — no manual setTexture needed.
+- All sheets are **4 columns × 2 rows = 8 frames** (mobs may vary, use deadFrames)
 - Sprite origin is **(0.5, 1)** (bottom-center) — prevents vertical jump on texture swap
-- Shadow ellipse created before sprite (renders beneath), center at feet
+- Shadow ellipse created before sprite (renders beneath), synced to sprite position each frame in update()
+
+### Mob types (`MOB_TYPES` in Field.js)
+- `mob_rat` — city rat, first mob type. Walk→attack on proximity (55px), death anim 10 frames.
+- Add new mob: drop sprites in assets, add entry to sprites.json with `mob: true` + walkFile/deadFile, add ID to `MOB_TYPES`.
 
 ### Character → ID mapping
 | ID | Character | Flip |

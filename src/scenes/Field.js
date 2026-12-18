@@ -140,11 +140,13 @@ export default class Field extends Phaser.Scene {
     this.input.on('pointerdown', ptr => {
       this._lastPtrX = ptr.x
       this._lastPtrY = ptr.y
-      // Click always restarts attack animation from frame 0
       const me = this.players.find(p => p.isLocal)
       if (me && !me.isDown) {
         me.anims.stop()
-        play(me, me.memberId, 'attack')
+        // Furlord: 30% chance alt attack on click
+        const anim = (me.memberId === 'furlord' && Math.random() < 0.3 && this.anims.exists('furlord:attack2'))
+          ? 'attack2' : 'attack'
+        play(me, me.memberId, anim)
       }
     })
 
@@ -379,12 +381,15 @@ export default class Field extends Phaser.Scene {
   updateAnimations() {
     for (const p of this.players) {
       if (p.isDown) continue
-      const spd = Math.hypot(p.body.velocity.x, p.body.velocity.y)
-      if (spd > 80 && !p.anims.isPlaying) {
-        const useAlt = p.memberId === 'furlord'
-          && Math.random() < 0.3
-          && this.anims.exists('furlord:attack2')
-        play(p, p.memberId, useAlt ? 'attack2' : 'attack')
+      const spd       = Math.hypot(p.body.velocity.x, p.body.velocity.y)
+      const moving    = spd > 60
+      const isWalking = p.anims.currentAnim?.key === `${p.memberId}:walk`
+      const hasWalk   = this.anims.exists(`${p.memberId}:walk`)
+
+      if (moving && hasWalk && !p.anims.isPlaying) {
+        play(p, p.memberId, 'walk')
+      } else if (!moving && isWalking) {
+        play(p, p.memberId, 'idle')
       }
     }
   }
