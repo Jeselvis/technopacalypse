@@ -4,6 +4,22 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-18 — Explore system, scheme redesign, gameplay loop
+
+### Scheme panel moved to explore (src/scenes/Map.js, src/lib/locationMap.js, public/data/map.json)
+Scheme panel no longer fires before travel. Travel is now instant — click a node, go. Instead, scheme fires when you hit "Stir Things Up" at a location: location panel closes → scheme panel → scheme tags color the encounter.
+
+**Why:** picking a scheme before you know what you'll find is backwards. The Sunny formula is: show up, see the situation, THEN decide your angle. Scheme at explore makes it a motivated choice ("we're going to blackmail them") rather than an abstract pre-trip toggle. Also removes the awkward timer-staring-at-map moment.
+
+**Explore hotspot** added to The Alley, The Mall, The Suburbs, Ocean Shore. `action: "explore"` in map.json. `_doExplore()` in locationMap.js: closes panel, opens scheme, then `_resolveExplore()` (currently launches a Field encounter as placeholder — full event pool next).
+
+**Explore event pool (not yet built):** `_resolveExplore()` will call `EventSystem.evaluate('onExplore', { nodeId, schemeTag })`. Events use `trigger: "onExplore"` and `schemeRequired` condition to unlock scheme-specific options. See CONTENT_GUIDE.md for schema.
+
+### Gameplay loop design decisions
+Boss-per-location design chosen: each location has a "field boss" — recurring Sunny character who shows up after enough explore events escalate things. Alley → Cricket, Mall → The Lawyer, Suburbs → Mac's Mom, Wildwood → Da' Maniac, Dairy → Milk Brothers (existing). Explore events accumulate a hidden chaos counter; enough escalation spawns the boss.
+
+---
+
 ## 2026-12-18 — Trash mob sprites, death system, mouse controls, gang name, art
 
 ### Sprite-based trash mobs (src/scenes/Field.js, public/data/sprites.json)

@@ -19,20 +19,27 @@
       "flavor": "The gang went here once. Frank lost the rum ham in the ocean.",
       "shop": ["rum_ham", "spray_tan", "blowout"],
       "hotspots": [
-        { "id": "shop",  "hx": 0.55, "hy": 0.45, "label": "Beach Shops", "action": "shop" },
-        { "id": "rest",  "hx": 0.3,  "hy": 0.3,  "label": "Rest ($20)",
+        { "id": "shop",    "hx": 0.55, "hy": 0.45, "label": "Beach Shops", "action": "shop" },
+        { "id": "rest",    "hx": 0.3,  "hy": 0.3,  "label": "Rest ($20)",
           "action": "rest", "cost": 20,
-          "confirm": { "title": "Rest up", "body": "Heals the whole gang for 60 HP.\nCosts $20." } }
+          "confirm": { "title": "Rest up", "body": "Heals the whole gang for 60 HP.\nCosts $20." } },
+        { "id": "explore", "hx": 0.7,  "hy": 0.75, "label": "Stir Things Up", "action": "explore" }
       ]
     },
     { "id": "alley", "name": "The Alley", "x": 115, "y": 325, "type": "field",
-      "hotspots": []
+      "hotspots": [
+        { "id": "explore", "hx": 0.5, "hy": 0.65, "label": "Stir Things Up", "action": "explore" }
+      ]
     },
     { "id": "mall", "name": "The Atrium Mall", "x": 350, "y": 240, "type": "field",
-      "hotspots": []
+      "hotspots": [
+        { "id": "explore", "hx": 0.5, "hy": 0.6, "label": "Stir Things Up", "action": "explore" }
+      ]
     },
     { "id": "suburbs", "name": "The Suburbs", "x": 645, "y": 365, "type": "field",
-      "hotspots": []
+      "hotspots": [
+        { "id": "explore", "hx": 0.5, "hy": 0.6, "label": "Stir Things Up", "action": "explore" }
+      ]
     },
     { "id": "dairy", "name": "The Dairy", "x": 848, "y": 100, "type": "boss", "bossId": "milk",
       "hotspots": [

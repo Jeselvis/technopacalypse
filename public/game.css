@@ -281,12 +281,26 @@ input:focus { border-color: var(--green); }
   scrollbar-color: var(--border) transparent;
 }
 
-.chat-msg { line-height: 1.4; }
+.chat-msg { display: flex; gap: 8px; align-items: flex-start; line-height: 1.4; }
+.chat-avatar {
+  width: 30px; height: 30px; flex-shrink: 0;
+  object-fit: cover; object-position: top center;
+  image-rendering: pixelated;
+  border: 1px solid var(--border);
+  border-radius: 2px; margin-top: 1px;
+  background: var(--bg);
+}
+.chat-avatar-anon {
+  width: 30px; height: 30px; flex-shrink: 0;
+  border: 1px solid var(--border); border-radius: 2px;
+  background: var(--panel); margin-top: 1px;
+}
+.chat-msg-body { flex: 1; min-width: 0; }
 .chat-msg .who { font-weight: bold; margin-bottom: 2px; }
 .chat-msg .who.kevin  { color: var(--gold); }
 .chat-msg .who.self   { color: var(--green); }
 .chat-msg .who.other  { color: #c8b8ff; }
-.chat-msg .body { color: var(--text); word-break: break-word; }
+.chat-msg .body { color: var(--text); word-break: break-word; font-size: 11px; }
 
 #chat-input-row {
   display: flex;

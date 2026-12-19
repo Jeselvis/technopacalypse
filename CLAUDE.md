@@ -187,29 +187,50 @@ Conditions: `hasInstallation` (shows collect instead of install), `locationClear
 ### Clicking a reachable node
 → Vote cast — pip appears on that node
 → Other players + Kevin see it, vote
-→ Consensus (all players + Kevin same node) → scheme phase → travel
+→ Consensus (all players + Kevin same node) → travel (no scheme panel on travel anymore)
 → Tiny character sprites (hero + Kevin) move step-by-step along waypoints at 1100ms/step
 → Each step: roll encounter → if hit, Field scene → survive → resume
-→ Arrive at destination
+→ Arrive at destination → location panel opens
 
 ### Scheme panel (src/lib/schemePanel.js)
-Fires after vote resolves, before travel. 15s countdown shown as a full-width bar (green→yellow→red). One tag pre-selected by default — if timer expires, that default scheme is used and travel starts. Cancel closes panel without traveling. Pick a tag → commit + travel immediately.
+**Fires at explore time, NOT before travel.** When player hits "Stir Things Up" at a location: location panel closes → scheme panel → player picks angle → explore event resolves using active scheme.
 
-Five tags: `weird` `sneaky` `aggressive` `defensive` `selfish`. Hover a button to see description.
+15s countdown bar (green→yellow→red). First tag pre-selected — timer expiry uses that default. Cancel = close panel, stay at map. Hover a button to see description.
 
-Solo: panel fires immediately on node click. Cancel = stay put, re-click to try again.
+Five tags: `weird` `sneaky` `aggressive` `defensive` `selfish`
+
+**Why moved from travel:** picking a scheme before you know what you'll find is backwards. Sunny formula: show up, see the situation, then decide your angle. Scheme at explore = motivated choice that colors what options appear in the encounter.
+
+### Explore system (src/lib/locationMap.js, public/data/map.json)
+`action: "explore"` hotspot ("Stir Things Up") at: Alley, Mall, Suburbs, Ocean Shore.
+
+Click → location panel closes → scheme panel → `_resolveExplore(node, schemePicked)`:
+- Currently: launches Field encounter as placeholder
+- **Next:** calls `EventSystem.evaluate('onExplore', { nodeId, schemeTag })` → draws event from location's explore pool → shows flavor text + options colored by scheme
+
+Each explore event at a location ticks a hidden chaos counter. Enough escalation → boss spawns.
+
+### Location bosses (planned)
+Each location has a field boss — Sunny recurring character who shows up after enough explore escalation:
+| Location | Boss | Notes |
+|---|---|---|
+| The Alley | Rickety Cricket | desperate, keeps getting worse mid-fight |
+| The Mall | The Lawyer | wins by litigation, drains gold every turn |
+| The Suburbs | Mac's Mom | barely moves, smoking, immune to half your attacks |
+| Ocean Shore | Da' Maniac | wrestling energy, unpredictable |
+| The Dairy | Milk Brothers | already built |
 
 ### Node types on arrival
-- **Field node** (Alley, Mall, Suburbs): no shop/rest, brief flavor text, pick next destination
-- **Town node** (Wildwood): rest + shop available
+- **Field node** (Alley, Mall, Suburbs): explore hotspot + travel options. Explore → scheme → encounter.
+- **Town node** (Wildwood): rest + shop + explore hotspot
 - **Boss node** (The Dairy): arrival beat → boss fight starts
-- **Post-boss**: dot stays on that node, location state flips to `cleared`/`controlled`
+- **Post-boss**: dot stays, location state flips to `cleared`/`controlled`
 
 ### Open design questions
-1. ~~**Solo play**~~ — solved: solo skips vote, scheme panel fires directly, cancel stays put
-2. ~~**Scheme phase**~~ — solved: fires before every trip via `schemePanel.open(nodeId, onDone)`
-3. **Town panel** — Phaser overlay or separate mini-scene? (currently Phaser overlay via LocationMap)
-4. **Field nodes** — pure pass-through with flavor, or worth stopping at for a reason?
+1. ~~**Solo play**~~ — solved: solo skips vote, travels directly
+2. ~~**Scheme phase**~~ — solved: fires at explore, not travel
+3. **Town panel** — currently Phaser overlay via LocationMap ✓
+4. ~~**Field nodes**~~ — solved: explore hotspot gives reason to stay
 
 ---
 
@@ -603,7 +624,21 @@ pixel art character spritesheet, 4 columns 2 rows, 8 frames, transparent backgro
 |---|---|
 | Crackhead | scraggly hollow-eyed man in torn dirty hoodie and stained sweatpants, shaking slightly, wild hair |
 | Mall Cop | pudgy security guard in ill-fitting khaki uniform, badge, riding a segway, smug expression |
-| McPoyle Brother | pale gaunt man in a white bathrobe, holding a glass of milk, dead-eyed stare, greasy hair |
+| Margaret McPoyle | pale gaunt woman in a white bathrobe, holding a glass of milk, dead-eyed stare, greasy hair — Margaret McPoyle specifically (deaf, had a thing with Mac) |
 | Karen | middle-aged woman in business casual, highlighted hair, clipboard, furious expression, pointing finger |
 | Da' Maniac | wild-eyed pro wrestler in torn singlet, face paint half-smeared, arms raised, blood of unclear origin |
 | Dumpster Rat | large fat city rat standing upright, beady red eyes, holding a chicken bone, menacing |
+
+---
+
+## Future features backlog
+
+### Global chat channel
+Cross-room chat so players can talk across groups. Ably already supports multiple channels — global would be a second channel (e.g. `global`) all rooms subscribe to simultaneously.
+
+**Preferred approach:** tab switcher in the chat panel — "room" / "global" tabs at top. Active tab shows that channel's messages, input sends to that channel. Same input area, just switches which Ably channel it reads/writes. No backend changes needed — pure client-side Ably subscription to a second channel.
+
+**Avatar heroId in presence:** currently self + Kevin show character avatars in chat. Other players show a blank placeholder. Fix: include `heroId` in Ably presence data when player joins so `_userHeroes` map populates for all users.
+
+### Shop visual redesign
+Replace the current sub-panel shop with a full-screen overlay: SNES-style pixel art of the Waitress (Kevin archetype) sitting behind a counter, bored, on the left half. Vertical scrollable item list on the right. Generate art via OpenArt using the master static sprite prompt + "sitting behind wooden counter, bored expression, tavern/diner interior."

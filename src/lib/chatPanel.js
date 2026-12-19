@@ -2,6 +2,8 @@ import { chat, presence } from './ably.js'
 
 const KEVIN_ID = 'kevin-bot'
 let _userId       = null
+let _myHeroId     = null
+let _userHeroes   = {}     // userId → heroId, populated from presence
 let panel         = null
 let _prevMembers  = null   // null = not yet initialized (suppress first-load noise)
 
@@ -59,6 +61,10 @@ export function initChat(userId) {
 
   // Subscribe to presence
   presence.on(members => updatePresence(members))
+}
+
+export function setChatHero(heroId) {
+  _myHeroId = heroId
 }
 
 export function kevinMessage(text) {
@@ -130,14 +136,20 @@ function appendMessage({ userId, username, text, ts }) {
   const container = document.getElementById('chat-messages')
   if (!container) return
 
-  const isKevin = userId === KEVIN_ID
-  const isSelf  = userId === _userId
+  const isKevin  = userId === KEVIN_ID
+  const isSelf   = userId === _userId
   const whoClass = isKevin ? 'kevin' : isSelf ? 'self' : 'other'
   const name     = isKevin ? 'Kevin' : username
 
+  // Resolve avatar sprite
+  const heroId = isKevin ? 'kevin' : (isSelf ? _myHeroId : _userHeroes[userId] ?? null)
+  const avatarHtml = heroId
+    ? `<img class="chat-avatar" src="assets/${heroId}-static.png" alt="${heroId}" />`
+    : `<div class="chat-avatar chat-avatar-anon"></div>`
+
   const div = document.createElement('div')
   div.className = 'chat-msg'
-  div.innerHTML = `<div class="who ${whoClass}">${name}</div><div class="body">${escapeHtml(text)}</div>`
+  div.innerHTML = `${avatarHtml}<div class="chat-msg-body"><div class="who ${whoClass}">${name}</div><div class="body">${escapeHtml(text)}</div></div>`
   container.appendChild(div)
   container.scrollTop = container.scrollHeight
 }
@@ -155,6 +167,11 @@ function updatePresence(members) {
       }
     }
     _prevMembers = new Set(members.map(m => m.clientId))
+  }
+
+  // Track heroIds from presence data for avatars
+  for (const m of members) {
+    if (m.data?.heroId) _userHeroes[m.clientId] = m.data.heroId
   }
 
   const container = document.getElementById('chat-presence')

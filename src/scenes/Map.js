@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import { votes, presence } from '../lib/ably.js'
-import { setChatRoomCode, kevinMessage } from '../lib/chatPanel.js'
+import { setChatRoomCode, setChatHero, kevinMessage } from '../lib/chatPanel.js'
 import LocationMap from '../lib/locationMap.js'
 import InventoryPanel from '../lib/inventoryPanel.js'
 import SchemePanel from '../lib/schemePanel.js'
@@ -16,6 +16,7 @@ export default class Map extends Phaser.Scene {
 
   create({ heroId } = {}) {
     if (heroId) this.registry.set('heroId', heroId)
+    setChatHero(heroId ?? this.registry.get('heroId'))
 
     if (this.textures.exists('bg_map')) this.add.image(480, 270, 'bg_map').setDisplaySize(960, 540)
     this.mapData     = this.cache.json.get('map')
@@ -256,10 +257,10 @@ export default class Map extends Phaser.Scene {
     // Panel must be closed first (player committed to leaving)
     if (this.panelOpen) return
 
-    // Solo: open scheme panel then travel immediately (no Ably vote needed)
+    // Solo: travel immediately — scheme fires at the destination on explore
     if (this._playerCount <= 1) {
       this.hintText.setText(`heading to ${node.name}...`)
-      this.schemePanel.open(node.id, () => this.travelTo(node.id))
+      this.travelTo(node.id)
       return
     }
 
@@ -284,8 +285,7 @@ export default class Map extends Phaser.Scene {
     })
 
     votes.onResolved(({ nodeId }) => {
-      // Show scheme panel before travel — 15s optional, then travel regardless
-      this.schemePanel.open(nodeId, () => this.travelTo(nodeId))
+      this.travelTo(nodeId)
     })
   }
 

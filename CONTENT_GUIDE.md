@@ -27,17 +27,28 @@ Use this doc to generate new events, installations, and schemes that import dire
 
 ```ts
 {
-  id: string              // unique kebab-case slug
-  trigger: "onArrive"     // only trigger type currently supported
+  id: string
+  trigger: "onArrive" | "onExplore"   // onExplore: player hits Stir Things Up at a location
   once?: boolean          // default false — if true, fires once per game ever
+  weight?: number         // relative probability when drawing from explore pool (default 1)
   conditions: {
     nodeId?: string       // location id (see Locations below)
     locationState?: "active" | "cleared" | "controlled"
-    schemeTag?: string    // see Scheme Tags below
+    schemeTag?: string    // fires only if this scheme tag is active
     complication?: string // installation complication id
-    hasInstallation?: string  // installation id currently running at this node
+    hasInstallation?: string
   }
-  effects: Effect[]
+  // onExplore events: array of choices shown to player
+  // schemeRequired on a choice = only appears if that scheme tag active
+  choices?: [
+    {
+      label: string
+      schemeRequired?: string   // only show if active scheme matches
+      effects: Effect[]
+    }
+  ]
+  // If no choices: event auto-resolves with effects
+  effects?: Effect[]
 }
 ```
 
@@ -93,6 +104,33 @@ Use this doc to generate new events, installations, and schemes that import dire
 | `fight_milk` | Fight Milk | +25 attack AND heals 40 HP | Dairy farming |
 | `fight_milk_case` | Case of Fight Milk | Converts to $80 gold on use | Dairy farming (Fight Milk sold well) |
 
+### onExplore example (Wildwood — the boardwalk)
+
+```json
+{
+  "id": "wildwood_boardwalk",
+  "trigger": "onExplore",
+  "weight": 1,
+  "conditions": { "nodeId": "wildwood" },
+  "flavor": "Under the boardwalk you find three men doing things you can't unsee. Mac recognizes this spot immediately.",
+  "choices": [
+    { "label": "Fight them out",
+      "effects": [{ "type": "combat" }] },
+    { "label": "Pay them $20 to stop",
+      "effects": [{ "type": "gold_loss", "amount": 20 },
+                  { "type": "dialog", "speaker": "baron", "text": "worth every penny. i used to do worse here." }] },
+    { "label": "Blackmail them for $40",
+      "schemeRequired": "sneaky",
+      "effects": [{ "type": "gold_gain", "amount": 40 },
+                  { "type": "dialog", "speaker": "godling", "text": "this is called leverage. i invented it." }] },
+    { "label": "Charlie already has a spot here",
+      "schemeRequired": "weird",
+      "effects": [{ "type": "random_item" },
+                  { "type": "dialog", "speaker": "paladin", "text": "i knew these guys. they're cool." }] }
+  ]
+}
+```
+
 ### Existing events (do not duplicate these ids)
 
 ```
@@ -141,8 +179,9 @@ suburbs_defensive, suburbs_selfish, wildwood_aggressive, wildwood_weird
 > - Have a unique id not in the existing list
 > - Use only location ids, effect types, item ids, and character ids from this doc
 > - Match the It's Always Sunny tone — lowercase dialogue, character-specific voices, absurd but earnest
-> - Have exactly one `dialog` effect per event
-> - Not duplicate existing event conditions (nodeId + schemeTag combos already covered)
+> - Have exactly one `dialog` effect per event (or one per choice for onExplore)
+> - Not duplicate existing event conditions
+> - For `onExplore` events: include 2-4 choices. At least one `schemeRequired` choice per event that unlocks a Sunny-flavored option only possible with that scheme active.
 >
 > Output: a valid JSON array of event objects only. No explanation.
 

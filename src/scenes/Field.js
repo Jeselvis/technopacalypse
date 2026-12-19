@@ -133,8 +133,8 @@ export default class Field extends Phaser.Scene {
   buildControls() {
     this._dirX         = 0
     this._dirY         = 0
-    this._lastPtrX     = 0
-    this._lastPtrY     = 0
+    this._lastPtrX     = this.input.mousePointer?.x ?? 480
+    this._lastPtrY     = this.input.mousePointer?.y ?? 270
     this._lastMoveTime = 0
 
     this.input.on('pointerdown', ptr => {

@@ -142,12 +142,30 @@ export default class LocationMap {
   // ── Hotspot click ────────────────────────────────────────────────────────────
 
   _onHotspotClick(hs, node) {
-    // Actions without confirm: shop, collect
     if (hs.action === 'shop')    { this._openShop(node); return }
     if (hs.action === 'collect') { this._doCollect(node); return }
-
-    // Everything else gets a confirm modal
+    if (hs.action === 'explore') { this._doExplore(node); return }
     this._showConfirm(hs, node)
+  }
+
+  _doExplore(node) {
+    // Close location panel, open scheme panel — scheme tags color the encounter
+    this.close()
+    this.scene.schemePanel.open(node.id, (picked) => {
+      this._resolveExplore(node, picked)
+    })
+  }
+
+  _resolveExplore(node, schemePicked) {
+    // Placeholder — explore event pool built next session
+    // For now: fires a basic encounter (Field scene) with scheme active
+    const { scene } = this
+    const heroId = scene.registry.get('heroId')
+    scene.hintText?.setText(`the gang stirs things up at ${node.name}...`)
+    scene.time.delayedCall(600, () => {
+      scene.scene.launch('Field', { heroId, returnTo: 'Map', resumePath: null })
+      scene.scene.sleep('Map')
+    })
   }
 
   // ── Confirm modal ────────────────────────────────────────────────────────────
