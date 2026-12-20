@@ -70,8 +70,18 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 - Shadow ellipse created before sprite (renders beneath), synced to sprite position each frame in update()
 
 ### Mob types (`MOB_TYPES` in Field.js)
-- `mob_rat` — city rat, first mob type. Walk→attack on proximity (55px), death anim 10 frames.
+All five active — random pick per spawn.
+- `mob_rat` — city rat. Walk→attack on proximity (55px), death anim 10 frames.
+- `mob_margaret` — Margaret McPoyle. 312×424 frame, scale 0.3, 6-frame anims.
+- `mob_maureen` — Maureen Ponderosa. 306×412 frame, scale 0.3, 6-frame anims.
+- `mob_lepercorn` — Lepercorn. 170×292 frame, scale 0.4, 6-frame anims.
+- `mob_rickety` — Rickety Cricket. 657×735 frame, scale 0.2, 6-frame anims (attack flipped from left-facing source).
 - Add new mob: drop sprites in assets, add entry to sprites.json with `mob: true` + walkFile/deadFile, add ID to `MOB_TYPES`.
+
+### Sprite processing scripts (`raw/`)
+- `process_margaret.py` — builds margaret sheets from 4×2 source PNGs (gray bg removal, scale to target height)
+- `process_new_mobs.py` — builds maureen/lepercorn/rickety from 1×6 horizontal strips using boundary configs in `raw/frame_configs/`
+- `process_splits.py` — builds from pre-split individual frames in `raw/splits/` (uniform canvas across all anims per mob, eliminates frame mismatch)
 
 ### Character → ID mapping
 | ID | Character | Flip |
@@ -638,7 +648,12 @@ Cross-room chat so players can talk across groups. Ably already supports multipl
 
 **Preferred approach:** tab switcher in the chat panel — "room" / "global" tabs at top. Active tab shows that channel's messages, input sends to that channel. Same input area, just switches which Ably channel it reads/writes. No backend changes needed — pure client-side Ably subscription to a second channel.
 
-**Avatar heroId in presence:** currently self + Kevin show character avatars in chat. Other players show a blank placeholder. Fix: include `heroId` in Ably presence data when player joins so `_userHeroes` map populates for all users.
+**Avatar heroId in presence:** ✅ Fixed. `ably.js` stores `_heroId`, exposes `presence.setHero(heroId)` which calls `channel.presence.update({ username, heroId })`. Map.js calls it on create. `updateLocation()` also includes heroId so it persists through location changes.
 
-### Shop visual redesign
-Replace the current sub-panel shop with a full-screen overlay: SNES-style pixel art of the Waitress (Kevin archetype) sitting behind a counter, bored, on the left half. Vertical scrollable item list on the right. Generate art via OpenArt using the master static sprite prompt + "sitting behind wooden counter, bored expression, tavern/diner interior."
+### Shop overlay (`src/lib/shopOverlay.js`) ✅ Built
+Full-screen overlay replaces the old Phaser sub-panel shop.
+- **Left 60%:** Artemis pixel art background cycling through 3 animation frames every 2.6s (opacity crossfade). Frames: `shop_artemis_1/2/3.png` in `public/assets/`.
+- **Right 40%:** scrollable item list — shop items (buy) + returned location items (take) + party inventory (sell).
+- **Sync flow:** `inventoryActions.check(nodeId)` fires before display, waits for `inventory:sync` before rendering. Same on every buy transaction.
+- **Race-condition-safe sell:** right before `inventoryActions.sell()` fires, re-checks state. If another player already sold the item between picker-open and confirm, shows toast "already gone — somebody got there first" and refreshes without selling.
+- Art generated via OpenArt (Nano Banana 2 image2image from GPT Image 2.5 Sunburst base). Artemis: long curly red hair, behind a counter, pixel art shop shelves with Sunny items.

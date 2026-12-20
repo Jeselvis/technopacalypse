@@ -7,9 +7,10 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 CREATE TABLE IF NOT EXISTS rooms (
-  code       TEXT PRIMARY KEY,       -- 4-char join code e.g. "W4RP"
-  created_by TEXT NOT NULL,
-  created_at INTEGER DEFAULT (unixepoch())
+  code            TEXT PRIMARY KEY,
+  created_by      TEXT NOT NULL,
+  created_at      INTEGER DEFAULT (unixepoch()),
+  kevin_greeted   INTEGER DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS votes (

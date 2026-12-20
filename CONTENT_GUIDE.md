@@ -72,6 +72,8 @@ Use this doc to generate new events, installations, and schemes that import dire
 | `installation_upgrade` | `installation: string` | Upgrades installation to next level |
 | `collect_installation` | `installation: string` | Collects pending income from installation |
 | `random_outcome` | `outcomes: [{weight: number, effects: Effect[]}]` | Picks one outcome by weight |
+| `tick_chaos` | `nodeId: string` | Increments hidden chaos counter at location (triggers boss after threshold) |
+| `trigger_boss` | `bossId: string` | Transitions to boss fight for this location |
 
 ### Locations
 
@@ -137,7 +139,12 @@ Use this doc to generate new events, installations, and schemes that import dire
 kevin_adopts_cow, dairy_complication_milk_bad, dairy_complication_kevin_lost,
 franks_expansion, dairy_collect_income, paddys_collect_income,
 alley_sneaky, alley_weird, mall_sneaky, mall_aggressive,
-suburbs_defensive, suburbs_selfish, wildwood_aggressive, wildwood_weird
+suburbs_defensive, suburbs_selfish, wildwood_aggressive, wildwood_weird,
+alley_explore_weird, alley_explore_sneaky, alley_explore_aggressive,
+alley_explore_defensive, alley_explore_selfish,
+alley_first_visit, alley_cricket_arrives, alley_cleared_first, alley_controlled_passive,
+wildwood_sneaky, wildwood_defensive, wildwood_selfish,
+wildwood_mcpoyle_sighting, wildwood_seagull_swarm
 ```
 
 ### Example events

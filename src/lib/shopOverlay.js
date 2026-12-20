@@ -1,0 +1,246 @@
+import * as GS from './gameState.js'
+import { inventoryActions } from './socket.js'
+
+// Frame paths — Artemis idle animation
+const FRAMES = [
+  'assets/shop_artemis_1.png',
+  'assets/shop_artemis_2.png',
+  'assets/shop_artemis_3.png',
+]
+
+export default class ShopOverlay {
+  constructor(scene) {
+    this.scene    = scene
+    this._el      = null
+    this._frameIdx = 0
+    this._frameTimer = null
+  }
+
+  open(node) {
+    this._node = node
+    this._destroy()
+    this._syncThenRender()
+  }
+
+  close() {
+    this._destroy()
+  }
+
+  // ── Sync before display ───────────────────────────────────────────────────
+
+  async _syncThenRender() {
+    // Fresh state pull before showing anything
+    inventoryActions.check(this._node.id)
+    await _waitForSync()
+    this._render()
+  }
+
+  // ── Render ────────────────────────────────────────────────────────────────
+
+  _render() {
+    const node     = this._node
+    const itemDefs = this.scene.cache.json.get('items') ?? {}
+    const shopIds  = this._getShopIds(node)
+    const returned = GS.getLocationItems(node.id)
+      .map(e => ({ ...e, ...(itemDefs[e.id] ?? { name: e.id }), isReturn: true }))
+    const partyInv = GS.getInventory()
+      .filter(i => i.qty > 0)
+      .map(i => ({ ...i, ...(itemDefs[i.id] ?? { name: i.id }) }))
+
+    this._el = document.createElement('div')
+    this._el.className = 'shop-overlay'
+    this._el.innerHTML = `
+      <div class="shop-artemis">
+        <img class="shop-frame" id="shop-frame-img" src="${FRAMES[0]}" alt="Artemis" />
+      </div>
+      <div class="shop-panel">
+        <div class="shop-panel-header">
+          <span class="shop-title">What do you want.</span>
+          <button class="shop-close-btn" id="shop-close">✕</button>
+        </div>
+        <div class="shop-scroll">
+
+          ${shopIds.length || returned.length ? `
+            <div class="shop-section-label">FOR SALE</div>
+            ${[...shopIds.map(id => ({ id, ...(itemDefs[id] ?? { name: id, cost: 99 }), isReturn: false })), ...returned]
+              .map(item => this._buyRow(item, node)).join('')}
+          ` : '<div class="shop-empty">Nothing for sale here.</div>'}
+
+          ${partyInv.length ? `
+            <div class="shop-section-label" style="margin-top:18px">YOUR BAG</div>
+            ${partyInv.map(item => this._sellRow(item, node)).join('')}
+          ` : ''}
+
+        </div>
+      </div>
+    `
+
+    document.body.appendChild(this._el)
+
+    this._el.querySelector('#shop-close').addEventListener('click', () => this.close())
+
+    // Buy buttons
+    this._el.querySelectorAll('[data-buy]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id     = btn.dataset.buy
+        const price  = parseInt(btn.dataset.price)
+        const isRet  = btn.dataset.ret === '1'
+        if (GS.getGold() < price) return
+        if (isRet) inventoryActions.buyback(id, price, node.id)
+        else       inventoryActions.buy(id, price, node.id)
+        await _waitForSync()
+        this._render()
+      })
+    })
+
+    // Sell buttons — race-condition safe
+    this._el.querySelectorAll('[data-sell]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id    = btn.dataset.sell
+        const item  = partyInv.find(i => i.id === id)
+        if (!item) return
+        this._confirmSell(item, node)
+      })
+    })
+
+    // Start Artemis frame cycling
+    this._startFrameCycle()
+
+    // Fade in
+    requestAnimationFrame(() => this._el?.classList.add('shop-visible'))
+  }
+
+  _buyRow(item, node) {
+    const price  = item.isReturn
+      ? (item.sellPrices?.[node.id] ?? Math.floor((item.cost ?? 20) * 0.6))
+      : (item.cost ?? 0)
+    const canBuy = GS.getGold() >= price
+    const icon   = item.icon ?? ('icon_' + item.id)
+    return `
+      <div class="shop-row ${item.isReturn ? 'shop-row-return' : ''}">
+        <img class="shop-item-icon" src="assets/${icon}.png" onerror="this.style.display='none'" />
+        <div class="shop-item-info">
+          <div class="shop-item-name">${item.name ?? item.id}</div>
+          <div class="shop-item-desc">${item.description ?? ''}</div>
+        </div>
+        <div class="shop-item-price ${canBuy ? 'can-afford' : 'cant-afford'}">$${price}</div>
+        ${canBuy ? `<button class="shop-btn shop-btn-buy" data-buy="${item.id}" data-price="${price}" data-ret="${item.isReturn ? 1 : 0}">${item.isReturn ? 'TAKE' : 'BUY'}</button>` : '<div class="shop-btn-gap"></div>'}
+      </div>`
+  }
+
+  _sellRow(item, node) {
+    const sellPrice = item.sellPrices?.[node.id] ?? Math.floor((item.cost ?? 20) * 0.5)
+    const icon      = item.icon ?? ('icon_' + item.id)
+    return `
+      <div class="shop-row">
+        <img class="shop-item-icon" src="assets/${icon}.png" onerror="this.style.display='none'" />
+        <div class="shop-item-info">
+          <div class="shop-item-name">${item.name ?? item.id} ${item.qty > 1 ? `<span class="shop-qty">×${item.qty}</span>` : ''}</div>
+          <div class="shop-item-desc">${item.description ?? ''}</div>
+        </div>
+        <div class="shop-item-price can-afford">$${sellPrice}</div>
+        <button class="shop-btn shop-btn-sell" data-sell="${item.id}" data-price="${sellPrice}">SELL</button>
+      </div>`
+  }
+
+  // ── Sell confirmation — race-condition safe ────────────────────────────────
+
+  async _confirmSell(item, node) {
+    const price = item.sellPrices?.[node.id] ?? Math.floor((item.cost ?? 20) * 0.5)
+
+    const modal = document.createElement('div')
+    modal.className = 'shop-modal'
+    modal.innerHTML = `
+      <div class="shop-modal-box">
+        <div class="shop-modal-title">Sell ${item.name ?? item.id}?</div>
+        <div class="shop-modal-body">Get $${price} for it.<br><span style="color:var(--muted);font-size:11px">somebody might've grabbed it already. checking first.</span></div>
+        <div class="shop-modal-btns">
+          <button class="shop-btn shop-btn-sell" id="sell-confirm">Yeah, sell it.</button>
+          <button class="shop-btn shop-btn-cancel" id="sell-cancel">Never mind.</button>
+        </div>
+      </div>
+    `
+    this._el.appendChild(modal)
+
+    modal.querySelector('#sell-cancel').addEventListener('click', () => modal.remove())
+    modal.querySelector('#sell-confirm').addEventListener('click', async () => {
+      modal.querySelector('#sell-confirm').disabled = true
+      modal.querySelector('#sell-confirm').textContent = '...'
+
+      // Fresh sync right before firing — the distributed data check
+      inventoryActions.check(node.id)
+      await _waitForSync()
+
+      const stillHave = GS.getInventory().find(i => i.id === item.id && i.qty > 0)
+      if (!stillHave) {
+        modal.remove()
+        this._showToast("already gone — somebody got there first")
+        this._render()
+        return
+      }
+
+      inventoryActions.sell(item.id, price, node.id, item.returnChance ?? 0)
+      await _waitForSync()
+      modal.remove()
+      this._render()
+    })
+  }
+
+  _showToast(msg) {
+    const t = document.createElement('div')
+    t.className = 'shop-toast'
+    t.textContent = msg
+    this._el?.appendChild(t)
+    setTimeout(() => t.remove(), 2800)
+  }
+
+  // ── Artemis animation ─────────────────────────────────────────────────────
+
+  _startFrameCycle() {
+    this._frameIdx = 0
+    this._frameTimer = setInterval(() => {
+      const img = document.getElementById('shop-frame-img')
+      if (!img) { clearInterval(this._frameTimer); return }
+      this._frameIdx = (this._frameIdx + 1) % FRAMES.length
+      img.classList.add('shop-frame-fade')
+      setTimeout(() => {
+        img.src = FRAMES[this._frameIdx]
+        img.classList.remove('shop-frame-fade')
+      }, 200)
+    }, 2600)
+  }
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+
+  _getShopIds(node) {
+    const ids   = [...(node.shop ?? [])]
+    const state = GS.getLocationState(node.id)
+    if (node.id === 'dairy' && (state === 'cleared' || state === 'controlled')) {
+      for (const id of ['milk_jar', 'cream_brick', 'lactose_potion'])
+        if (!ids.includes(id)) ids.push(id)
+    }
+    return ids
+  }
+
+  _destroy() {
+    clearInterval(this._frameTimer)
+    this._frameTimer = null
+    if (this._el) {
+      this._el.remove()
+      this._el = null
+    }
+  }
+}
+
+// ── Wait for one inventory:sync from server ───────────────────────────────────
+
+function _waitForSync(timeout = 4000) {
+  return new Promise(resolve => {
+    const timer = setTimeout(resolve, timeout)
+    const off = inventoryActions.onSync(() => {
+      clearTimeout(timer)
+      if (typeof off === 'function') off()
+      resolve()
+    })
+  })
+}

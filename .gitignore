@@ -4,3 +4,10 @@ worker/.dev.vars
 .wrangler/
 dist/
 ._*
+
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
+
+raw/

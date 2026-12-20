@@ -1,6 +1,7 @@
 import * as GS from './gameState.js'
 import { collect as collectInstallation, setup as setupInstallation } from '../systems/InstallationSystem.js'
 import { inventoryActions } from './socket.js'
+import ShopOverlay from './shopOverlay.js'
 
 // Image display area — left side, full height
 const IMG_X = 0
@@ -14,6 +15,7 @@ export default class LocationMap {
     this._container = null
     this._shopPanel = null
     this._confirmModal = null
+    this._shopOverlay = new ShopOverlay(scene)
     this.isOpen     = false
   }
 
@@ -142,7 +144,7 @@ export default class LocationMap {
   // ── Hotspot click ────────────────────────────────────────────────────────────
 
   _onHotspotClick(hs, node) {
-    if (hs.action === 'shop')    { this._openShop(node); return }
+    if (hs.action === 'shop')    { this._shopOverlay.open(node); return }
     if (hs.action === 'collect') { this._doCollect(node); return }
     if (hs.action === 'explore') { this._doExplore(node); return }
     this._showConfirm(hs, node)
@@ -385,6 +387,7 @@ export default class LocationMap {
     this._container?.destroy()
     this._shopPanel?.destroy()
     this._confirmModal?.destroy()
+    this._shopOverlay?.close()
     this._container    = null
     this._shopPanel    = null
     this._confirmModal = null

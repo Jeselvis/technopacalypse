@@ -73,6 +73,109 @@
       { "type": "dialog", "speaker": "deacon", "text": "Found something in the walls. Don't know what it is. Keeping it." }
     ]
   },
+
+  {
+    "id": "alley_explore_weird",
+    "trigger": "onExplore",
+    "conditions": { "nodeId": "alley", "schemeTag": "weird" },
+    "effects": [
+      { "type": "random_outcome", "outcomes": [
+        { "weight": 0.5, "effects": [
+          { "type": "item_grant", "itemId": "huffing_bag" },
+          { "type": "dialog", "speaker": "paladin", "text": "Found this in the walls. It smells incredible. I already did some. Don't worry about it." }
+        ]},
+        { "weight": 0.5, "effects": [
+          { "type": "damage_party", "amount": 20 },
+          { "type": "item_grant", "itemId": "rat_king_crown" },
+          { "type": "dialog", "speaker": "paladin", "text": "The rats were in there. They were VERY in there. Bit everyone. But I'm their king now so we're good." }
+        ]}
+      ]},
+      { "type": "tick_chaos", "nodeId": "alley" }
+    ]
+  },
+  {
+    "id": "alley_explore_sneaky",
+    "trigger": "onExplore",
+    "conditions": { "nodeId": "alley", "schemeTag": "sneaky" },
+    "effects": [
+      { "type": "encounter_skip", "count": 1 },
+      { "type": "gold_gain", "amount": 30 },
+      { "type": "dialog", "speaker": "godling", "text": "I spoke to them. I made eye contact. They understood immediately. The alley is ours now. That's the whole story." },
+      { "type": "tick_chaos", "nodeId": "alley" }
+    ]
+  },
+  {
+    "id": "alley_explore_aggressive",
+    "trigger": "onExplore",
+    "conditions": { "nodeId": "alley", "schemeTag": "aggressive" },
+    "effects": [
+      { "type": "gold_gain", "amount": 65 },
+      { "type": "damage_party", "amount": 25 },
+      { "type": "dialog", "speaker": "deacon", "text": "We went in hard. I took a bottle to the face, sold it, hit back twice as hard. We cleaned them out. Textbook." },
+      { "type": "tick_chaos", "nodeId": "alley" }
+    ]
+  },
+  {
+    "id": "alley_explore_defensive",
+    "trigger": "onExplore",
+    "conditions": { "nodeId": "alley", "schemeTag": "defensive" },
+    "effects": [
+      { "type": "gold_gain", "amount": 22 },
+      { "type": "heal_party", "amount": 30 },
+      { "type": "item_grant", "itemId": "dumpster_peach" },
+      { "type": "dialog", "speaker": "paladin", "text": "Cleaned the whole thing. Found like twenty bucks in loose change, a peach that's probably fine, and a mop that is now mine." },
+      { "type": "tick_chaos", "nodeId": "alley" }
+    ]
+  },
+  {
+    "id": "alley_explore_selfish",
+    "trigger": "onExplore",
+    "conditions": { "nodeId": "alley", "schemeTag": "selfish" },
+    "effects": [
+      { "type": "stat_buff", "target": "godling", "stat": "attack", "amount": 22, "expires": "next_rest" },
+      { "type": "gold_gain", "amount": 40 },
+      { "type": "dialog", "speaker": "godling", "text": "I had a conversation. I'll spare you the details. The point is everyone in this alley now has strong feelings about me personally, and we're richer." }
+    ]
+  },
+
+  {
+    "id": "alley_first_visit",
+    "trigger": "onArrive",
+    "once": true,
+    "conditions": { "nodeId": "alley" },
+    "effects": [
+      { "type": "dialog", "speaker": "paladin", "text": "Oh man. Oh man oh man. This is my alley. I know this alley. These are MY rats. They know me." }
+    ]
+  },
+  {
+    "id": "alley_cricket_arrives",
+    "trigger": "onArrive",
+    "once": true,
+    "conditions": { "nodeId": "alley", "chaosLevel": { "gte": 3 }, "locationState": "active" },
+    "effects": [
+      { "type": "dialog", "speaker": "cleric", "text": "Hey... hey guys. It's me. Cricket. I live here now. I've been here the whole time actually." },
+      { "type": "trigger_boss", "bossId": "cricket" }
+    ]
+  },
+  {
+    "id": "alley_cleared_first",
+    "trigger": "onArrive",
+    "once": true,
+    "conditions": { "nodeId": "alley", "locationState": "cleared" },
+    "effects": [
+      { "type": "gold_gain", "amount": 50 },
+      { "type": "dialog", "speaker": "paladin", "text": "The gang owns this block. I mean us — our gang. We own it. The rats are paying tribute." }
+    ]
+  },
+  {
+    "id": "alley_controlled_passive",
+    "trigger": "onArrive",
+    "conditions": { "nodeId": "alley", "locationState": "controlled" },
+    "effects": [
+      { "type": "gold_gain", "amount": 25 },
+      { "type": "dialog", "speaker": "paladin", "text": "The rats paid up. I don't know how. I didn't ask how." }
+    ]
+  },
   {
     "id": "mall_sneaky",
     "trigger": "onArrive",
@@ -134,7 +237,67 @@
     "conditions": { "nodeId": "wildwood", "schemeTag": "weird" },
     "effects": [
       { "type": "random_item" },
-      { "type": "dialog", "speaker": "deacon", "text": "It tasted like the ocean but wrong. I feel different. Good different? Hard to say." }
+      { "type": "dialog", "speaker": "paladin", "text": "It tasted like the ocean but wrong. I feel different. Good different? Hard to say." }
+    ]
+  },
+
+  {
+    "id": "wildwood_sneaky",
+    "trigger": "onExplore",
+    "conditions": { "nodeId": "wildwood", "schemeTag": "sneaky" },
+    "effects": [
+      { "type": "random_shop_items", "count": 2 },
+      { "type": "dialog", "speaker": "bard", "text": "I distracted them with a bit I've been workshopping. They were very into it. We grabbed everything." }
+    ]
+  },
+  {
+    "id": "wildwood_defensive",
+    "trigger": "onExplore",
+    "conditions": { "nodeId": "wildwood", "schemeTag": "defensive" },
+    "effects": [
+      { "type": "heal_party", "amount": 999 },
+      { "type": "dialog", "speaker": "bard", "text": "We just laid on the beach. The whole gang. Nobody fought. Nobody said anything horrible. For about nine minutes. It was perfect." }
+    ]
+  },
+  {
+    "id": "wildwood_selfish",
+    "trigger": "onExplore",
+    "conditions": { "nodeId": "wildwood", "schemeTag": "selfish" },
+    "effects": [
+      { "type": "stat_buff", "target": "godling", "stat": "attack", "amount": 15, "expires": "next_rest" },
+      { "type": "stat_buff", "target": "godling", "stat": "speed", "amount": 15, "expires": "next_rest" },
+      { "type": "gold_gain", "amount": 50 },
+      { "type": "dialog", "speaker": "godling", "text": "I ran the system on three different beach people in forty minutes. I'm not proud. I'm a little proud. We have money." }
+    ]
+  },
+  {
+    "id": "wildwood_mcpoyle_sighting",
+    "trigger": "onExplore",
+    "once": false,
+    "conditions": { "nodeId": "wildwood" },
+    "weight": 0.25,
+    "effects": [
+      { "type": "damage_party", "amount": 15 },
+      { "type": "dialog", "speaker": "kevin", "text": "I think those are McPoyles. They're in the water. All of them. Just staring at the shore. At us." }
+    ]
+  },
+  {
+    "id": "wildwood_seagull_swarm",
+    "trigger": "onExplore",
+    "once": false,
+    "conditions": { "nodeId": "wildwood" },
+    "weight": 0.2,
+    "effects": [
+      { "type": "random_outcome", "outcomes": [
+        { "weight": 0.6, "effects": [
+          { "type": "damage_party", "amount": 20 },
+          { "type": "dialog", "speaker": "bard", "text": "The seagulls came for the rum ham. There was no rum ham. They came anyway. They got Mac." }
+        ]},
+        { "weight": 0.4, "effects": [
+          { "type": "item_grant", "itemId": "rum_ham" },
+          { "type": "dialog", "speaker": "baron", "text": "One of them dropped a rum ham. I don't know whose rum ham it was. It's mine now." }
+        ]}
+      ]}
     ]
   }
 ]

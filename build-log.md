@@ -4,6 +4,52 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-20 — New mobs, shop overlay, bug fixes, mobile
+
+### New mob sprites (public/assets/, public/data/sprites.json, raw/)
+Four new mob types built and wired into Field.js — margaret, maureen, lepercorn, rickety. `MOB_TYPES` now has all five (rat + four new). Sprites generated from raw source art using three Python processing scripts in `raw/`:
+
+- `process_margaret.py` — gray bg removal + 4×2 grid extraction from source PNGs
+- `process_new_mobs.py` — boundary-based frame slicing from 1×6 horizontal strips, using JSON configs in `raw/frame_configs/`
+- `process_splits.py` — assembles individual pre-split frames from `raw/splits/` into 4×2 sheets with uniform frame canvas across all animations for a mob (fixes the per-sheet frame size mismatch that was causing walk/attack misalignment)
+
+**Why uniform canvas:** original processing gave different frameWidth per animation sheet (walk 472px, attack 479px). Boot.js uses one frameWidth/frameHeight per sprite ID for all sheets — using the per-sheet max meant Phaser sliced walk frames wrong. New script measures max content dims across all animations first, then uses that as the shared frame canvas.
+
+Rickety's attack frames only existed as left-facing source art — `process_splits.py` flips them horizontally to produce a right-facing spritesheet. `mob: true` flag in sprites.json handles the rest (looped anims, walk registration).
+
+### Shop overlay (src/lib/shopOverlay.js, public/game.css)
+Full-screen HTML overlay replaces the old Phaser sub-panel shop. Artemis from Always Sunny behind a pixel art counter on the left 60%, scrollable item list on the right 40%.
+
+**Artemis animation:** 3 static frames (shop_artemis_1/2/3.png) generated via OpenArt (GPT Image 2.5 Sunburst base → Nano Banana 2 image2image edits by user, then two animation variants from that). Frames cycle every 2.6s with opacity crossfade — subtle idle animation.
+
+**Sync flow:** `inventoryActions.check(nodeId)` fires before display, awaits `inventory:sync` before rendering. Same pattern after every buy/sell transaction so the display stays current.
+
+**Race-condition-safe sell:** distributed data problem — two players with the same item, one sells while the other has the picker open. Fix: right before `inventoryActions.sell()` fires, re-fetches state via another `check()` + sync await. If the item is gone (qty 0), shows toast "already gone — somebody got there first" and refreshes without selling. Prevents double-sell and stale-state errors.
+
+**Why HTML not Phaser:** scrollable item list with dynamic row count, item icons, and a crossfading background image is much cleaner in HTML/CSS than Phaser containers. Consistent with the existing lobby/login overlay pattern.
+
+### Worker error handling (worker/src/index.js)
+Global try/catch wrapped around the fetch handler. Unhandled exceptions now return `{ error: "message" }` JSON 500 instead of an empty 500 body. Previously caused "Unexpected end of JSON input" in the client's `res.json()` call. `api.js` also updated with `safeJson()` helper — gracefully handles empty/non-JSON responses with a fallback `{}`.
+
+### Chat avatar heroId (src/lib/ably.js, src/scenes/Map.js)
+`ably.js` now stores `_heroId` and exposes `presence.setHero(heroId)` — calls `channel.presence.update({ username, heroId })`. `updateLocation()` also includes heroId so it persists through location changes. Map.js calls `presence.setHero()` on create. chatPanel.js was already reading `m.data?.heroId` from presence — fix was purely on the publish side.
+
+### Schema sync (worker/schema.sql)
+`kevin_greeted INTEGER DEFAULT 0` added to rooms table. Column had been added locally via ALTER TABLE but was missing from schema.sql — fresh `wrangler d1 execute` would have created rooms without it, breaking the Kevin cron.
+
+### Mobile landscape (public/game.css)
+`@media (max-height: 500px)` rule shrinks panel padding, font sizes, room code display, buttons, inputs. Overlay gets `overflow-y: auto`. Prevents login/lobby panels from overflowing viewport on landscape phone. Phaser canvas was already correctly configured (`Scale.FIT + CENTER_BOTH`).
+
+### Lobby copy
+"Start a New Bit" → **"Start a New Hustle"** (CTA was too cryptic even for Sunny fans — "bit" reads as comedy bit, not game session). "or join one already in progress" → **"or crash one in progress"** (shorter, more Sunny).
+
+### Loose ends noted for next session
+- `_resolveExplore` still a placeholder (launches Field); EventSystem + events.json are ready, wire-up pending
+- `tick_chaos` and `trigger_boss` effect types not yet in EventSystem EFFECTS map
+- Global chat tab (cross-room) — still backlog
+
+---
+
 ## 2026-12-18 — Explore system, scheme redesign, gameplay loop
 
 ### Scheme panel moved to explore (src/scenes/Map.js, src/lib/locationMap.js, public/data/map.json)

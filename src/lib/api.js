@@ -4,18 +4,22 @@ function authHeader() {
   return { 'Authorization': `Bearer ${localStorage.getItem('tp_token')}` }
 }
 
+async function safeJson(res) {
+  try { return await res.json() } catch { return {} }
+}
+
 export async function createRoom() {
   const res  = await fetch('/api/rooms', { method: 'POST', headers: authHeader() })
-  const data = await res.json()
-  if (!res.ok) throw new Error(data.error)
-  return data.code   // 4-char code e.g. "W4RP"
+  const data = await safeJson(res)
+  if (!res.ok) throw new Error(data.error ?? `Server error (${res.status})`)
+  return data.code
 }
 
 export async function joinRoom(code) {
   const res  = await fetch(`/api/rooms/${code.toUpperCase()}`, { headers: authHeader() })
-  const data = await res.json()
-  if (!res.ok) throw new Error(data.error)
-  return data        // { code }
+  const data = await safeJson(res)
+  if (!res.ok) throw new Error(data.error ?? `Server error (${res.status})`)
+  return data
 }
 
 async function post(path, body) {

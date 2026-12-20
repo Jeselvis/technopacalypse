@@ -5,8 +5,21 @@ import { KEVIN_ID, KEVIN_NAME, kevinLine } from './kevin.js'
 const MAX_PLAYERS = 4
 
 export default {
-  // ── HTTP requests ──────────────────────────────────────────────────────────
   async fetch(request, env) {
+    try {
+      return await handleRequest(request, env)
+    } catch (err) {
+      console.error('Worker error:', err)
+      return json({ error: err?.message ?? 'Internal server error' }, 500)
+    }
+  },
+
+  async scheduled(event, env) {
+    await runKevinCron(env)
+  }
+}
+
+async function handleRequest(request, env) {
     const url = new URL(request.url)
 
     if (request.method === 'OPTIONS') return cors()
@@ -85,12 +98,6 @@ export default {
     }
 
     return json({ error: 'Not found' }, 404)
-  },
-
-  // ── Cron trigger (Kevin's heartbeat) ──────────────────────────────────────
-  async scheduled(event, env) {
-    await runKevinCron(env)
-  }
 }
 
 async function ablyPresence(channel, key) {

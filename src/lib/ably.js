@@ -6,6 +6,7 @@ let channel = null
 let _roomCode  = null
 let _userId    = null
 let _username  = null
+let _heroId    = null
 
 // ── Init ───────────────────────────────────────────────────────────────────
 
@@ -29,7 +30,6 @@ export async function connect(userId, username, roomCode) {
   })
   channel = client.channels.get(`room:${roomCode}`)
 
-  // Announce presence with username so others can display it
   await channel.presence.enter({ username })
 }
 
@@ -87,8 +87,12 @@ export const presence = {
       channel.presence.get().then(members => fn(members))
     })
   },
+  setHero(heroId) {
+    _heroId = heroId
+    channel?.presence.update({ username: _username, heroId: _heroId })
+  },
   updateLocation(locationName) {
-    channel?.presence.update({ username: _username, location: locationName })
+    channel?.presence.update({ username: _username, heroId: _heroId, location: locationName })
   }
 }
 

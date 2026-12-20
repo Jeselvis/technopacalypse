@@ -148,6 +148,74 @@
       "mall":  70
     }
   },
+  "huffing_bag": {
+    "name": "Huffing Bag",
+    "icon": "icon_trash_bag",
+    "cost": 0,
+    "description": "Random outcome. 50%: massive attack + speed buff. 50%: party loses 25 HP and sees something.",
+    "flavor": "It smells like paint. And something else underneath the paint. Charlie says the something else is the good part.",
+    "effect": { "type": "random_outcome", "outcomes": [
+      { "weight": 0.5, "effects": [
+        { "type": "buff_attack", "amount": 30, "duration": "battle" },
+        { "type": "buff_speed", "amount": 25, "duration": "battle" }
+      ]},
+      { "weight": 0.5, "effects": [
+        { "type": "damage_party", "amount": 25 },
+        { "type": "buff_attack", "amount": 10, "duration": "battle" }
+      ]}
+    ]},
+    "consumable": true,
+    "returnChance": 0.0,
+    "sellPrices": { "paddy": 5, "alley": 12 }
+  },
+  "rat_king_crown": {
+    "name": "Rat King Crown",
+    "icon": "icon_trash_bag",
+    "cost": 0,
+    "description": "Charlie's rats fight for the party. Skip one random encounter in the alley. Anywhere else: +15 attack for Charlie for one battle.",
+    "flavor": "He is their king. This is not a metaphor. The rats understand something about Charlie that the rest of us do not.",
+    "effect": { "type": "conditional_effect",
+      "ifNode": "alley", "then": { "type": "encounter_skip", "count": 1 },
+      "else": { "type": "stat_buff", "target": "paladin", "stat": "attack", "amount": 15, "expires": "next_battle" }
+    },
+    "consumable": true,
+    "returnChance": 0.0,
+    "sellPrices": { "paddy": 8 }
+  },
+  "dumpster_peach": {
+    "name": "Dumpster Peach",
+    "icon": "icon_trash_bag",
+    "cost": 0,
+    "description": "Heals one party member for 50 HP. Probably fine.",
+    "flavor": "Found in a dumpster. Charlie ate three before anyone could stop him. He said they were delicious. He seemed fine.",
+    "effect": { "type": "heal_one", "amount": 50 },
+    "consumable": true,
+    "returnChance": 0.5,
+    "sellPrices": { "paddy": 4, "alley": 6 }
+  },
+  "charlie_work_mop": {
+    "name": "The Mop",
+    "icon": "icon_trash_bag",
+    "cost": 0,
+    "description": "+20 attack for Charlie for one battle. Hits all enemies.",
+    "flavor": "It's not a weapon. Charlie insists it is not a weapon. He is using it as a weapon.",
+    "effect": { "type": "buff_attack", "target": "paladin", "amount": 20, "duration": "battle", "aoe": true },
+    "consumable": false,
+    "returnChance": 0.3,
+    "sellPrices": { "paddy": 6, "alley": 10 }
+  },
+  "paint_thinner": {
+    "name": "Paint Thinner",
+    "icon": "icon_trash_bag",
+    "cost": 0,
+    "description": "Deals 40 damage to all enemies. It is not meant to go on people.",
+    "flavor": "It went on people.",
+    "effect": { "type": "damage_all_enemies", "amount": 40 },
+    "consumable": true,
+    "returnChance": 0.0,
+    "sellPrices": { "alley": 8 }
+  },
+
   "trash_bag": {
     "name": "Trash Bag",
     "icon": "icon_trash_bag",

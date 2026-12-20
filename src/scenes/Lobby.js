@@ -14,13 +14,13 @@ export default class Lobby extends Phaser.Scene {
     this.overlay = document.createElement('div')
     this.overlay.className = 'ui-overlay'
     this.overlay.innerHTML = `
-      <div class="ui-panel" style="width:480px;gap:22px">
+      <div class="ui-panel lobby-panel">
         <h1>TECHPOCALYPSE</h1>
         <p class="subtitle">the gang assembles</p>
 
-        <button class="btn" id="create-btn">Start a New Bit</button>
+        <button class="btn" id="create-btn">Start a New Hustle</button>
 
-        <div class="divider">or join one already in progress</div>
+        <div class="divider">or crash one in progress</div>
 
         <div style="display:flex;gap:10px">
           <input id="code-input" placeholder="enter code" maxlength="4"
@@ -72,7 +72,7 @@ export default class Lobby extends Phaser.Scene {
       await this.enterRoom(code)
     } catch (err) {
       this.setError(err.message)
-      this.setLoading('#create-btn', false, 'Start a New Bit')
+      this.setLoading('#create-btn', false, 'Start a New Hustle')
     }
   }
 

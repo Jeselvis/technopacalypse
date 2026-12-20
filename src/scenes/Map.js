@@ -6,6 +6,7 @@ import InventoryPanel from '../lib/inventoryPanel.js'
 import SchemePanel from '../lib/schemePanel.js'
 import { evaluate as evalEvents } from '../systems/EventSystem.js'
 import { tick as installTick } from '../systems/InstallationSystem.js'
+import * as GS from '../lib/gameState.js'
 
 const NODE_R   = 10
 const COLORS   = { town: 0xffc93b, field: 0x7a6a9a, boss: 0x7a4a9a }
@@ -16,7 +17,9 @@ export default class Map extends Phaser.Scene {
 
   create({ heroId } = {}) {
     if (heroId) this.registry.set('heroId', heroId)
-    setChatHero(heroId ?? this.registry.get('heroId'))
+    const resolvedHero = heroId ?? this.registry.get('heroId')
+    setChatHero(resolvedHero)
+    presence.setHero(resolvedHero)
 
     if (this.textures.exists('bg_map')) this.add.image(480, 270, 'bg_map').setDisplaySize(960, 540)
     this.mapData     = this.cache.json.get('map')
@@ -52,69 +55,134 @@ export default class Map extends Phaser.Scene {
     if (!this.scene.isActive('HUD')) this.scene.launch('HUD')
   }
 
+  // ── Visibility helpers ────────────────────────────────────────────────────
+
+  _isNodeVisible(node) {
+    if (!node.revealedAfter) return true
+    if (this._allCleared()) return true
+    const s = GS.getLocationState(node.revealedAfter)
+    return s === 'cleared' || s === 'controlled'
+  }
+
+  _allCleared() {
+    return this.mapData.nodes
+      .filter(n => n.id !== 'paddy')
+      .every(n => { const s = GS.getLocationState(n.id); return s === 'cleared' || s === 'controlled' })
+  }
+
+  _isEdgeVisible(edge) {
+    const fromNode = this.mapData.nodes.find(n => n.id === edge.from)
+    const toNode   = this.mapData.nodes.find(n => n.id === edge.to)
+    return this._isNodeVisible(fromNode) && this._isNodeVisible(toNode)
+  }
+
   // ── Map rendering ──────────────────────────────────────────────────────────
 
   drawMap() {
     const { nodes, edges } = this.mapData
-    const g = this.add.graphics()
 
-    // Paths
-    g.lineStyle(2, 0x3a2060, 1)
+    // Per-edge graphics so each path can be shown/hidden independently
+    this.edgeGraphics = {}
     for (const edge of edges) {
+      const g    = this.add.graphics()
       const from = nodes.find(n => n.id === edge.from)
-      const pts  = [{ x: from.x, y: from.y }, ...edge.waypoints.map(([x,y]) => ({ x,y })),
-                    nodes.find(n => n.id === edge.to)]
-      for (let i = 0; i < pts.length - 1; i++) {
+      const to   = nodes.find(n => n.id === edge.to)
+      const pts  = [{ x: from.x, y: from.y }, ...edge.waypoints.map(([x,y]) => ({ x,y })), { x: to.x, y: to.y }]
+      g.lineStyle(2, 0x3a2060, 1)
+      for (let i = 0; i < pts.length - 1; i++)
         g.lineBetween(pts[i].x, pts[i].y, pts[i+1].x, pts[i+1].y)
-      }
+      g.setVisible(this._isEdgeVisible(edge))
+      this.edgeGraphics[`${edge.from}:${edge.to}`] = g
     }
 
-    // Nodes
+    // Per-node sprites (all created, visibility set below)
     this.nodeSprites = {}
     for (const node of nodes) {
-      const color = COLORS[node.type] ?? 0x7a6a9a
+      const color   = COLORS[node.type] ?? 0x7a6a9a
+      const visible = this._isNodeVisible(node)
 
-      g.fillStyle(0x0d0716)
-      g.fillCircle(node.x, node.y, NODE_R + 2)
-      g.fillStyle(color)
-      g.fillCircle(node.x, node.y, NODE_R)
+      const dotBg = this.add.circle(node.x, node.y, NODE_R + 2, 0x0d0716).setVisible(visible)
+      const dot   = this.add.circle(node.x, node.y, NODE_R, color).setVisible(visible)
 
-      // Label — dim until reachable
       const label = this.add.text(node.x, node.y + NODE_R + 8, node.name, {
         fontFamily: 'monospace', fontSize: 11, color: '#7a6a9a'
-      }).setOrigin(0.5, 0)
+      }).setOrigin(0.5, 0).setVisible(visible)
 
-      // Pulse ring for reachable nodes (hidden until updateNodeStates)
       const pulseRing = this.add.circle(node.x, node.y, NODE_R + 4, color, 0)
-        .setStrokeStyle(1.5, color).setAlpha(0)
+        .setStrokeStyle(1.5, color).setAlpha(0).setVisible(visible)
 
-      // Glow circle for current node (hidden until updateNodeStates)
       const glowCircle = this.add.circle(node.x, node.y, NODE_R + 6, color, 0)
-        .setStrokeStyle(2, 0xffc93b).setAlpha(0)
+        .setStrokeStyle(2, 0xffc93b).setAlpha(0).setVisible(visible)
 
-      // Click zone
-      const zone = this.add.zone(node.x, node.y, 36, 36).setInteractive({ useHandCursor: true })
+      const zone = this.add.zone(node.x, node.y, 36, 36)
+      if (visible) zone.setInteractive({ useHandCursor: true })
       zone.on('pointerover', () => this.onNodeHover(node))
       zone.on('pointerout',  () => this.onNodeOut())
       zone.on('pointerdown', () => this.onNodeClick(node))
 
-      // Vote pip container
       const voteContainer = this.add.container(node.x - 20, node.y - NODE_R - 20)
-      this.nodeSprites[node.id] = { zone, voteContainer, label, pulseRing, glowCircle }
+      this.nodeSprites[node.id] = { dot, dotBg, zone, voteContainer, label, pulseRing, glowCircle, _wasVisible: visible }
     }
   }
 
-  // Call after currentNode changes or panel state changes
+  // ── Reveal a newly unlocked node with a flash animation ───────────────────
+
+  _revealNode(node) {
+    const sprites = this.nodeSprites[node.id]
+    if (!sprites) return
+    const color = COLORS[node.type] ?? 0x7a6a9a
+
+    sprites.dotBg.setVisible(true)
+    sprites.dot.setVisible(true).setScale(0).setAlpha(0)
+    sprites.label.setVisible(true).setAlpha(0)
+    sprites.pulseRing.setVisible(true)
+    sprites.glowCircle.setVisible(true)
+    sprites.zone.setInteractive({ useHandCursor: true })
+
+    // Flash gold then settle to normal color
+    this.tweens.add({
+      targets: sprites.dot, scaleX: 1.4, scaleY: 1.4, alpha: 1,
+      duration: 300, ease: 'Back.Out',
+      onComplete: () => {
+        sprites.dot.setFillStyle(0xffc93b)
+        this.tweens.add({
+          targets: sprites.dot, scaleX: 1, scaleY: 1,
+          duration: 500, ease: 'Quad.Out',
+          onComplete: () => sprites.dot.setFillStyle(color)
+        })
+      }
+    })
+    this.tweens.add({ targets: sprites.label, alpha: 1, duration: 600, delay: 200 })
+    sprites._wasVisible = true
+  }
+
+  // ── Call after currentNode changes or panel state changes ──────────────────
+
   async updateNodeStates() {
-    const { nodes } = this.mapData
-    this._reachableSet = new Set(await (await import('../systems/LocationSystem.js')).getReachable(this.currentNode))
-    const reachable    = this._reachableSet
+    const { nodes, edges } = this.mapData
+    const { getReachable } = await import('../systems/LocationSystem.js')
+    const allReachable = await getReachable(this.currentNode)
+
+    // Filter reachable to only visible nodes
+    this._reachableSet = new Set(allReachable.filter(id => {
+      const n = nodes.find(x => x.id === id)
+      return n && this._isNodeVisible(n)
+    }))
+    const reachable = this._reachableSet
 
     for (const node of nodes) {
-      const sprites   = this.nodeSprites[node.id]
+      const sprites  = this.nodeSprites[node.id]
       if (!sprites) continue
+      const isVisible   = this._isNodeVisible(node)
       const isCurrent   = node.id === this.currentNode
       const isReachable = reachable.has(node.id)
+
+      // Reveal newly unlocked nodes
+      if (isVisible && !sprites._wasVisible) {
+        this._revealNode(node)
+      }
+
+      if (!isVisible) continue
 
       // Label brightness
       sprites.label.setColor(isCurrent ? '#ffc93b' : isReachable ? '#c8b8e8' : '#5a4a7a')
@@ -141,6 +209,12 @@ export default class Map extends Phaser.Scene {
           onRepeat: () => { sprites.pulseRing.setScale(1).setAlpha(1) }
         })
       }
+    }
+
+    // Show/hide edges
+    for (const edge of edges) {
+      const g = this.edgeGraphics[`${edge.from}:${edge.to}`]
+      if (g) g.setVisible(this._isEdgeVisible(edge))
     }
   }
 

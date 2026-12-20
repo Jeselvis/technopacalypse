@@ -18,7 +18,7 @@ const FRIENDLY_DMG    = 0.18   // fraction of speed converted to friendly damage
 const ENCOUNTER_KILLS = 8
 const STANDALONE_KILLS= 25
 const MOB_ATTACK_RANGE= 55     // px — switch from walk to attack anim
-const MOB_TYPES       = ['mob_rat']
+const MOB_TYPES       = ['mob_rat', 'mob_margaret', 'mob_maureen', 'mob_lepercorn', 'mob_rickety']
 
 // Walkable street area — tune to match bg_field art (buildings above, gutters at sides)
 const STREET = { x1: 60, y1: 230, x2: 900, y2: 470 }
