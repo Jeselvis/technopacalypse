@@ -51,7 +51,8 @@ export default class ShopOverlay {
     this._el.className = 'shop-overlay'
     this._el.innerHTML = `
       <div class="shop-artemis">
-        <img class="shop-frame" id="shop-frame-img" src="${FRAMES[0]}" alt="Artemis" />
+        <img class="shop-frame shop-frame-a" id="shop-frame-a" src="${FRAMES[0]}" alt="Artemis" />
+        <img class="shop-frame shop-frame-b" id="shop-frame-b" src="${FRAMES[1]}" alt="" aria-hidden="true" />
       </div>
       <div class="shop-panel">
         <div class="shop-panel-header">
@@ -197,16 +198,32 @@ export default class ShopOverlay {
   // ── Artemis animation ─────────────────────────────────────────────────────
 
   _startFrameCycle() {
+    // Preload all frames so src swaps are instant from cache
+    FRAMES.forEach(src => { const p = new Image(); p.src = src })
+
     this._frameIdx = 0
+    this._front = 'a'  // which layer is currently visible
+
     this._frameTimer = setInterval(() => {
-      const img = document.getElementById('shop-frame-img')
-      if (!img) { clearInterval(this._frameTimer); return }
+      const fa = document.getElementById('shop-frame-a')
+      const fb = document.getElementById('shop-frame-b')
+      if (!fa || !fb) { clearInterval(this._frameTimer); return }
+
       this._frameIdx = (this._frameIdx + 1) % FRAMES.length
-      img.classList.add('shop-frame-fade')
-      setTimeout(() => {
-        img.src = FRAMES[this._frameIdx]
-        img.classList.remove('shop-frame-fade')
-      }, 200)
+      const nextSrc = FRAMES[this._frameIdx]
+
+      if (this._front === 'a') {
+        // b is behind (opacity 0) — set its src then crossfade
+        fb.src = nextSrc
+        fa.classList.add('shop-frame-fade')
+        fb.classList.remove('shop-frame-fade')
+        this._front = 'b'
+      } else {
+        fa.src = nextSrc
+        fb.classList.add('shop-frame-fade')
+        fa.classList.remove('shop-frame-fade')
+        this._front = 'a'
+      }
     }, 2600)
   }
 

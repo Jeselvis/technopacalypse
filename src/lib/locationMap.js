@@ -1,5 +1,7 @@
 import * as GS from './gameState.js'
+import { isHotspotDiscovered, discoverHotspot } from './gameState.js'
 import { collect as collectInstallation, setup as setupInstallation } from '../systems/InstallationSystem.js'
+import { evaluate as evalEvents } from '../systems/EventSystem.js'
 import { inventoryActions } from './socket.js'
 import ShopOverlay from './shopOverlay.js'
 
@@ -58,6 +60,11 @@ export default class LocationMap {
       objs.push(scene.add.rectangle(IMG_W / 2, IMG_H / 2, IMG_W, IMG_H, 0x0d0716))
     }
 
+    // Panel absorber — blocks backdrop from firing on clicks within the panel area
+    const absorber = scene.add.zone(IMG_W / 2, IMG_H / 2, IMG_W, IMG_H).setInteractive()
+    absorber.on('pointerdown', (p) => p.event.stopPropagation())
+    objs.push(absorber)
+
     // Location name
     objs.push(scene.add.text(16, 14, node.name, {
       fontFamily: 'monospace', fontSize: 16, color: '#ffc93b', fontStyle: 'bold'
@@ -74,6 +81,19 @@ export default class LocationMap {
     const hotspots = this._visibleHotspots(node)
     for (const hs of hotspots) {
       objs.push(...this._buildHotspot(hs, node))
+    }
+
+    // Secret hotspot zones — invisible, but tapping reveals them permanently
+    for (const hs of this._hiddenHotspots(node)) {
+      const hx = IMG_X + hs.hx * IMG_W
+      const hy = IMG_Y + hs.hy * IMG_H
+      const zone = scene.add.zone(hx, hy, 56, 56).setInteractive()
+      zone.on('pointerdown', (p) => {
+        p.event.stopPropagation()
+        discoverHotspot(hs.id)
+        this.refresh()
+      })
+      objs.push(zone)
     }
 
     // Hit the Road — always at bottom
@@ -101,12 +121,17 @@ export default class LocationMap {
     const hasInstall  = !!install
 
     return hotspots.filter(hs => {
+      // Hidden hotspots only appear once discovered
+      if (hs.hidden) return isHotspotDiscovered(hs.id)
       if (hs.condition === 'hasInstallation'  && !hasInstall)  return false
       if (hs.condition === 'locationCleared'  && !isCleared)   return false
-      // hide install hotspot if installation already running
       if (hs.action === 'install' && hasInstall) return false
       return true
     })
+  }
+
+  _hiddenHotspots(node) {
+    return (node.hotspots ?? []).filter(hs => hs.hidden && !isHotspotDiscovered(hs.id))
   }
 
   // ── Hotspot rendering ────────────────────────────────────────────────────────
@@ -144,10 +169,13 @@ export default class LocationMap {
   // ── Hotspot click ────────────────────────────────────────────────────────────
 
   _onHotspotClick(hs, node) {
-    if (hs.action === 'shop')    { this._shopOverlay.open(node); return }
-    if (hs.action === 'collect') { this._doCollect(node); return }
-    if (hs.action === 'explore') { this._doExplore(node); return }
-    this._showConfirm(hs, node)
+    if (hs.action === 'shop')     { this._shopOverlay.open(node); return }
+    if (hs.action === 'collect')  { this._doCollect(node); return }
+    if (hs.action === 'explore')  { this._doExplore(node); return }
+    if (hs.action === 'discover') { this._doDiscover(hs, node); return }
+    if (hs.action === 'rest' || hs.action === 'install') { this._showConfirm(hs, node); return }
+    // Any other action: fully config-driven via onAction event in events.json
+    this._doEventAction(hs, node)
   }
 
   _doExplore(node) {
@@ -227,7 +255,7 @@ export default class LocationMap {
       case 'rest': {
         const cost = hs.cost ?? 20
         if (!GS.spendGold(cost)) { this.refresh(); return }
-        GS.healParty(60)
+        GS.healParty(hs.healAmount ?? 60)
         this.refresh()
         break
       }
@@ -237,6 +265,69 @@ export default class LocationMap {
         break
       }
     }
+  }
+
+  async _doEventAction(hs, node) {
+    const sceneEvents = await evalEvents('onAction', { nodeId: node.id, hotspotId: hs.id, action: hs.action })
+    if (sceneEvents.length) this._showEventResult(sceneEvents)
+    else this.refresh()
+  }
+
+  async _doDiscover(hs, node) {
+    const sceneEvents = await evalEvents('onDiscover', { nodeId: node.id, hotspotId: hs.id })
+    if (sceneEvents.length) {
+      this._showEventResult(sceneEvents)
+    } else {
+      // No event defined — just refresh so the revealed hotspot shows with normal state
+      this.refresh()
+    }
+  }
+
+  _showEventResult(sceneEvents) {
+    const { scene } = this
+    const dialogs  = sceneEvents.filter(e => e.type === 'dialog')
+    const notifies = sceneEvents.filter(e => e.type === 'notify' || e.type === 'return_event')
+    if (!dialogs.length && !notifies.length) { this.refresh(); return }
+
+    const modal  = scene.add.container(0, 0).setDepth(13)
+    const cx = 480, cy = 270, mw = 460, mh = 60 + dialogs.length * 54 + notifies.length * 24
+
+    const dim = scene.add.rectangle(480, 270, 960, 540, 0x000000, 0.6).setInteractive()
+    const bg  = scene.add.rectangle(cx, cy, mw, mh, 0x0d0714).setStrokeStyle(1, 0xffc93b)
+    const objs = [dim, bg]
+
+    let y = cy - mh / 2 + 18
+    for (const d of dialogs) {
+      objs.push(scene.add.text(cx, y, `${d.speaker}:`, {
+        fontFamily: 'monospace', fontSize: 11, color: '#ffc93b', fontStyle: 'bold'
+      }).setOrigin(0.5, 0))
+      y += 16
+      objs.push(scene.add.text(cx, y, `"${d.text}"`, {
+        fontFamily: 'monospace', fontSize: 11, color: '#c8b8e8',
+        wordWrap: { width: mw - 48 }, align: 'center'
+      }).setOrigin(0.5, 0))
+      y += 38
+    }
+    for (const n of notifies) {
+      objs.push(scene.add.text(cx, y, n.text, {
+        fontFamily: 'monospace', fontSize: 11, color: '#b6ff3b'
+      }).setOrigin(0.5, 0))
+      y += 22
+    }
+
+    const okBtn = scene.add.text(cx, cy + mh / 2 - 10, '[ ok ]', {
+      fontFamily: 'monospace', fontSize: 13, color: '#7a6a9a', padding: { x: 16, y: 10 }
+    }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true })
+    okBtn.on('pointerover', () => okBtn.setColor('#ffc93b'))
+    okBtn.on('pointerout',  () => okBtn.setColor('#7a6a9a'))
+    okBtn.on('pointerdown', () => { modal.destroy(); this.refresh() })
+    dim.on('pointerdown',   () => { modal.destroy(); this.refresh() })
+    objs.push(okBtn)
+
+    modal.add(objs)
+    modal.setAlpha(0)
+    scene.tweens.add({ targets: modal, alpha: 1, duration: 150 })
+    this._container.add(modal)
   }
 
   async _doCollect(node) {

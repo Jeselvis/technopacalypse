@@ -12,7 +12,9 @@
           "action": "shop" },
         { "id": "rest",      "hx": 0.18, "hy": 0.68, "label": "Rest ($20)",
           "action": "rest", "cost": 20,
-          "confirm": { "title": "Rest up", "body": "Start ferociously gulping cat food, washed down with beer in between huffs of glue. Good night!\n\n(all heal 60 HP, costs $20)" } }
+          "confirm": { "title": "Rest up", "body": "Start ferociously gulping cat food, washed down with beer in between huffs of glue. Good night!\n\n(all heal 60 HP, costs $20)" } },
+        { "id": "paddys_back_office", "hx": 0.08, "hy": 0.22, "label": "Frank's Back Room",
+          "action": "discover", "hidden": true }
       ]
     },
     { "id": "wildwood", "name": "Ocean Shore", "x": 100, "y": 42, "type": "town",

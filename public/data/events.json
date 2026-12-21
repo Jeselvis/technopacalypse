@@ -299,5 +299,17 @@
         ]}
       ]}
     ]
+  },
+
+  {
+    "id": "paddys_back_office_discover",
+    "trigger": "onDiscover",
+    "once": true,
+    "conditions": { "nodeId": "paddy", "hotspotId": "paddys_back_office" },
+    "effects": [
+      { "type": "dialog", "speaker": "baron", "text": "this is my room. nobody comes in here. there's a mattress, some eggs, and a chair that's mine. you found it. fine. you can use the chair." },
+      { "type": "gold_gain", "amount": 35 },
+      { "type": "notify", "text": "found $35 in the seat cushion" }
+    ]
   }
 ]

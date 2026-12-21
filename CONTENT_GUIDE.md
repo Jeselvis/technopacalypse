@@ -28,7 +28,10 @@ Use this doc to generate new events, installations, and schemes that import dire
 ```ts
 {
   id: string
-  trigger: "onArrive" | "onExplore"   // onExplore: player hits Stir Things Up at a location
+  trigger: "onArrive" | "onExplore" | "onDiscover"
+  // onArrive: fires when party reaches this node
+  // onExplore: player hits "Stir Things Up" at a location
+  // onDiscover: player finds a hidden hotspot by tapping its invisible zone
   once?: boolean          // default false — if true, fires once per game ever
   weight?: number         // relative probability when drawing from explore pool (default 1)
   conditions: {
@@ -37,6 +40,8 @@ Use this doc to generate new events, installations, and schemes that import dire
     schemeTag?: string    // fires only if this scheme tag is active
     complication?: string // installation complication id
     hasInstallation?: string
+    hotspotId?: string    // matches the hotspot's id field (use with onDiscover / onAction)
+    action?: string       // matches the hotspot's action field (use with onAction)
   }
   // onExplore events: array of choices shown to player
   // schemeRequired on a choice = only appears if that scheme tag active
@@ -51,6 +56,83 @@ Use this doc to generate new events, installations, and schemes that import dire
   effects?: Effect[]
 }
 ```
+
+### Hotspot schema (in `public/data/map.json`, under each node's `hotspots` array)
+
+All hotspot behavior is config-driven. No code changes needed to add new hotspots.
+
+```ts
+{
+  id: string               // unique within the game — used by events.json (hotspotId condition)
+  hx: number              // normalized x position (0–1) within the location image
+  hy: number              // normalized y position (0–1) within the location image
+  label: string           // text shown above the dot
+  action: "shop" | "rest" | "collect" | "explore" | "install" | "discover"
+  hidden?: boolean        // if true: invisible until player taps its position — reveals permanently
+  condition?: "hasInstallation" | "locationCleared"  // hide until condition met (normal gating)
+  cost?: number           // gold cost (rest action, default 20)
+  healAmount?: number     // HP restored (rest action, default 60)
+  installType?: string    // installation id (install action)
+  confirm?: { title: string, body: string }  // confirmation modal before action fires
+}
+```
+
+#### Action types
+
+| action | behavior |
+|---|---|
+| `shop` | opens Artemis shop overlay for this node's item list |
+| `rest` | spends `cost` gold, heals party `healAmount` HP |
+| `collect` | collects pending installation earnings |
+| `install` | sets up installation (`installType`) at this node |
+| `explore` | opens scheme panel → `onExplore` EventSystem evaluation |
+| `discover` | fires `onDiscover` EventSystem event for this `hotspotId` — shows result modal |
+| _(any other string)_ | fires `onAction` EventSystem event with `{ action, hotspotId, nodeId }` — fully config-driven, no code needed |
+
+#### Hidden hotspot full example
+
+```json
+// In map.json, inside a node's hotspots array:
+{ "id": "alley_drain_pipe", "hx": 0.15, "hy": 0.80, "label": "The Drain",
+  "action": "discover", "hidden": true }
+
+// In events.json:
+{
+  "id": "alley_drain_discover",
+  "trigger": "onDiscover",
+  "once": true,
+  "conditions": { "nodeId": "alley", "hotspotId": "alley_drain_pipe" },
+  "effects": [
+    { "type": "dialog", "speaker": "paladin", "text": "i knew this was here. i've been keeping an eye on this drain for years." },
+    { "type": "item_grant", "itemId": "trash_bag" },
+    { "type": "notify", "text": "found something in the drain" }
+  ]
+}
+```
+
+After discovery the hotspot appears permanently. If you want it to do something on subsequent visits (not just first find), set `once: false` on the event and add a second non-once event for the same `hotspotId`.
+
+#### Custom action full example (zero code)
+
+```json
+// In map.json — any string works as action:
+{ "id": "alley_rat_shrine", "hx": 0.3, "hy": 0.9, "label": "Rat Shrine",
+  "action": "pray" }
+
+// In events.json — trigger: "onAction", conditions.action matches the action string:
+{
+  "id": "alley_pray_at_shrine",
+  "trigger": "onAction",
+  "once": false,
+  "conditions": { "nodeId": "alley", "action": "pray" },
+  "effects": [
+    { "type": "dialog", "speaker": "paladin", "text": "i prayed to them. they heard me. i can tell." },
+    { "type": "heal_party", "amount": 15 }
+  ]
+}
+```
+
+No code change required. Any unknown `action` value routes through `onAction` → EventSystem → result modal.
 
 ### Effect types
 

@@ -60,6 +60,9 @@ function matchesConditions(conditions, context) {
     if (!install || install.type !== conditions.hasInstallation) return false
   }
 
+  if (conditions.hotspotId && context.hotspotId !== conditions.hotspotId) return false
+  if (conditions.action    && context.action    !== conditions.action)    return false
+
   return true
 }
 

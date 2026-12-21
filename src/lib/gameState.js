@@ -37,6 +37,7 @@ export function init(registry, heroId, heroesData) {
     activeScheme: null,      // { tags: string[], resolveAt: nodeId }
     partyEffects: [],        // [{ type, ...params }]
     triggeredEvents: [],     // ids of once-only events already fired
+    discoveredHotspots: [], // ids of hidden hotspots found by tapping blind
     itemLog: [],             // silent audit trail [{ action, itemId, actor, tick, ts }]
   })
 }
@@ -223,3 +224,6 @@ export function consumePartyEffect(type) {
 
 export function hasTriggeredEvent(id)   { return (get()?.triggeredEvents ?? []).includes(id) }
 export function markEventTriggered(id)  { set({ triggeredEvents: [...(get()?.triggeredEvents ?? []), id] }) }
+
+export function isHotspotDiscovered(id) { return (get()?.discoveredHotspots ?? []).includes(id) }
+export function discoverHotspot(id)     { set({ discoveredHotspots: [...(get()?.discoveredHotspots ?? []), id] }) }
