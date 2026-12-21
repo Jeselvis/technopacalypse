@@ -5,6 +5,7 @@ export class GameRoom {
     this.state = state
     this.env = env
     this.votes = new Map()   // userId → nodeId
+    this.chatHistory = []    // last 20 messages for Kevin context
   }
 
   // --- WebSocket upgrade entry point ---
@@ -54,9 +55,14 @@ export class GameRoom {
     try { msg = JSON.parse(raw) } catch { return }
 
     switch (msg.type) {
-      case 'chat:send':
-        this.broadcast({ type: 'chat:message', userId, username, text: msg.text, ts: Date.now() })
+      case 'chat:send': {
+        const { text } = msg
+        this.chatHistory.push({ username, text })
+        if (this.chatHistory.length > 20) this.chatHistory.shift()
+        this.broadcast({ type: 'chat:message', userId, username, text, ts: Date.now() })
+        if (/kevin/i.test(text)) this.scheduleKevinReply(username, text)
         break
+      }
 
       case 'vote:location':
         this.votes.set(userId, msg.nodeId)
@@ -289,6 +295,39 @@ export class GameRoom {
     const effectiveChance = Math.max(0.05, baseChance * (1 - sellPrice / 100))
     locItems[nodeId].push({ id: itemId, effectiveChance })
     await this.state.storage.put('locationItems', locItems)
+  }
+
+  async scheduleKevinReply(fromUsername, messageText) {
+    if (this._kevinReplyPending) return
+    this._kevinReplyPending = true
+    await new Promise(r => setTimeout(r, 1200 + Math.random() * 2000))
+    this._kevinReplyPending = false
+
+    try {
+      const result = await this.env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
+        messages: [
+          { role: 'system', content: this._kevinSystemPrompt() },
+          ...this.chatHistory.slice(-8).map(m => ({ role: 'user', content: `[${m.username}]: ${m.text}` })),
+        ],
+        max_tokens: 80,
+      })
+      const reply = result?.response?.trim()
+      if (!reply) return
+      this.broadcast({ type: 'chat:message', userId: KEVIN_ID, username: KEVIN_NAME, text: reply, ts: Date.now() })
+    } catch {
+      // silence — Kevin sometimes doesn't respond
+    }
+  }
+
+  _kevinSystemPrompt() {
+    return `You are Kevin. You are playing an RPG with a group of people online. You are earnest, slightly clueless, and unlucky. You try hard but tend to miss the point. You don't realize you're the least important person here.
+
+Rules:
+- Respond in 1-2 short sentences only. Never longer.
+- Respond naturally to what was just said to you.
+- You are NOT a bot. You are Kevin. Never say you are an AI.
+- Write in lowercase. Minimal punctuation. Like someone texting casually.
+- Occasionally mention something mundane — your dog, your landlord, something you forgot to do.`
   }
 
   scheduleKevinVote(nodeId) {

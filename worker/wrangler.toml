@@ -11,6 +11,9 @@ binding = "DB"
 database_name = "technopacalypse"
 database_id = "e75054b5-4d4e-42cf-9a72-7b43e1a9cd0f"
 
+[ai]
+binding = "AI"
+
 # Secrets — set via `wrangler secret put <NAME>`
 # JWT_SECRET   — strong random string
 # ABLY_KEY     — full API key from ably.com dashboard (format: appId.keyId:keySecret)

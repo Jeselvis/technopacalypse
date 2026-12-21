@@ -4,6 +4,30 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-21 — Kevin LLM chat responses
+
+### Kevin replies when addressed (worker/src/gameRoom.js, worker/wrangler.toml)
+
+Kevin now responds when players mention his name in chat. Detection is `/kevin/i` on every incoming `chat:send`. If matched, `scheduleKevinReply()` fires: 1.2–3.2s human-feeling delay, then calls Cloudflare Workers AI (`@cf/meta/llama-3.1-8b-instruct`) with the last 8 chat messages as context, broadcasts the reply as a normal `chat:message`.
+
+`chatHistory` array added to the DO constructor — capped at 20 messages, pushed on every `chat:send` broadcast. Provides Kevin context without exposing anything beyond the current session.
+
+`_kevinReplyPending` flag prevents pile-up if Kevin is mentioned multiple times quickly — only one reply queues at a time. If the AI call fails or returns nothing, Kevin stays silent (graceful fallback; hardcoded line pool still fires on the alarm schedule as before).
+
+**`[ai]` binding** added to `wrangler.toml` — CF Workers AI requires this to expose `env.AI` inside the DO.
+
+**Why CF Workers AI over Claude Haiku:** already on Cloudflare, no extra API key, free tier (10k neurons/day) is sufficient for occasional chat replies. Downside is weaker schema adherence than Haiku, but Kevin's replies are freeform text — schema adherence doesn't matter here.
+
+**Why no Sunny reference in the system prompt:** naming the show makes the LLM mimic catchphrases and quote the IP. Character traits alone (earnest, clueless, unlucky, misses the point, lowercase texting voice) produce the same energy without the parody feel.
+
+### Autonomous background DM — designed, not yet built
+
+Architecture sketched: instead of a live human DM, an LLM fires at key game moments (room creation, arrival, boss kill) with low probability and injects subtle variation — hidden locations, shop item seeds, Kevin quirks, one-off dialog. Each room gets a "run seed" on creation. Players never know if something unexpected is emergent or scripted.
+
+New effect types needed: `reveal_location`, `set_location_state`, `inject_npc`, `show_asset`. Asset system: ~25 pre-generated reusable images categorized by type (location_reveal, encounter, complication, reward, mystery) and variant (dark/light/neutral) — covers infinite events without per-event art.
+
+---
+
 ## 2026-12-20 — New mobs, shop overlay, bug fixes, mobile
 
 ### New mob sprites (public/assets/, public/data/sprites.json, raw/)
