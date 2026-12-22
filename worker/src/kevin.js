@@ -1,6 +1,17 @@
 export const KEVIN_ID = 'kevin-bot'
 export const KEVIN_NAME = 'Kevin'
 
+export const CHARACTER_NAMES = {
+  paladin: 'Trash Paladin',
+  deacon:  'Karate Deacon',
+  godling: 'Golden Godling',
+  bard:    'Featherless Bard',
+  baron:   'Gutter Baron',
+  cleric:  'Street Cleric',
+  furlord: 'The Furlord',
+  kevin:   'Kevin',
+}
+
 const LINES = {
   idle:   ['guys', 'hello?', 'anyone there', 'this is fine', 'i took off work for this', 'my dog did a thing', 'ok', 'so'],
   travel: ['where are we going', 'is this safe', 'guys should we stick together', 'brb', 'ok im back', 'wait for me'],

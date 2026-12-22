@@ -1,4 +1,5 @@
 import * as GS from '../lib/gameState.js'
+import { getChaosLevel, tickChaos } from '../lib/gameState.js'
 import { collect as collectInstallation } from './InstallationSystem.js'
 
 let _cache = null
@@ -58,6 +59,12 @@ function matchesConditions(conditions, context) {
   if (conditions.hasInstallation) {
     const install = GS.getInstallations()[context.nodeId]
     if (!install || install.type !== conditions.hasInstallation) return false
+  }
+
+  if (conditions.chaosLevel) {
+    const level = getChaosLevel(context.nodeId)
+    if (conditions.chaosLevel.gte !== undefined && level < conditions.chaosLevel.gte) return false
+    if (conditions.chaosLevel.lt  !== undefined && level >= conditions.chaosLevel.lt)  return false
   }
 
   if (conditions.hotspotId && context.hotspotId !== conditions.hotspotId) return false
@@ -170,6 +177,19 @@ const EFFECTS = {
     if (event) results.push({ type: 'return_event', title: event.title, text: event.text, amount, items })
     else if (amount > 0) results.push({ type: 'notify', text: `+$${amount}` })
     return results
+  },
+
+  encounter: () => {
+    return { type: 'encounter' }
+  },
+
+  tick_chaos: (fx, context) => {
+    tickChaos(fx.nodeId ?? context.nodeId)
+    return null
+  },
+
+  trigger_boss: (fx) => {
+    return { type: 'trigger_boss', bossId: fx.bossId }
   },
 
   random_outcome: (fx) => {

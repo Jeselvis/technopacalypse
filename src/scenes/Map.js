@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { votes, presence } from '../lib/ably.js'
+import { gameEvents } from '../lib/socket.js'
 import { setChatRoomCode, setChatHero, kevinMessage } from '../lib/chatPanel.js'
 import LocationMap from '../lib/locationMap.js'
 import InventoryPanel from '../lib/inventoryPanel.js'
@@ -49,6 +50,7 @@ export default class Map extends Phaser.Scene {
     this.drawParty()
     this.drawUI()
     this.subscribeVotes()
+    this.subscribeGameEvents()
     this.updateNodeStates()
 
     // HUD runs on top permanently — launch once, never stop
@@ -352,6 +354,22 @@ export default class Map extends Phaser.Scene {
 
   // ── Vote subscription ──────────────────────────────────────────────────────
 
+  subscribeGameEvents() {
+    gameEvents.onField(() => {
+      if (this.traveling || this.scene.isActive('Field')) return
+      const heroId = this.registry.get('heroId')
+      this.hintText.setText('the gang is stirring things up...')
+      this.time.delayedCall(600, () => {
+        this.scene.launch('Field', { heroId, returnTo: 'Map', resumePath: null })
+        this.scene.sleep('Map')
+      })
+    })
+
+    gameEvents.onChaos(({ nodeId, level }) => {
+      GS.setChaosLevel(nodeId, level)
+    })
+  }
+
   subscribeVotes() {
     votes.on(({ votes: voteMap }) => {
       this.pendingVotes = voteMap
@@ -567,16 +585,23 @@ export default class Map extends Phaser.Scene {
   }
 
   _handleSceneEvents(events) {
-    // Display dialog / notify lines queued by EventSystem
     const lines = events
       .filter(e => e.type === 'dialog' || e.type === 'notify')
       .map(e => e.type === 'dialog' ? `${e.speaker}: "${e.text}"` : e.text)
     if (lines.length) {
       this.hintText.setText(lines[0])
-      // Cycle through additional lines
       for (let i = 1; i < lines.length; i++) {
         this.time.delayedCall(i * 2800, () => this.hintText?.setText(lines[i]))
       }
+    }
+
+    const bossTrigger = events.find(e => e.type === 'trigger_boss')
+    if (bossTrigger) {
+      const heroId  = this.registry.get('heroId')
+      const delay   = lines.length * 2800 + 800
+      this.time.delayedCall(delay, () => {
+        this.scene.start('Battle', { heroId, bossId: bossTrigger.bossId })
+      })
     }
   }
 }

@@ -4,6 +4,46 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-22 — Explore system wired, multiplayer broadcast
+
+### _resolveExplore fully wired (src/lib/locationMap.js, src/systems/EventSystem.js, src/lib/gameState.js)
+
+Explore is now a real multiplayer event. When any player hits "Stir Things Up" and picks a scheme, the outcome affects the whole group and everyone sees it.
+
+**Flow:**
+1. Clicking player picks scheme tag → `_resolveExplore` fires
+2. EventSystem evaluates `onExplore` locally (optimistic gold/item update)
+3. Client diffs state before/after evaluate → extracts goldDelta, itemGrants, dialogs, chaosTick
+4. Sends `explore:resolved` to server
+5. Server applies gold/items to DO storage → broadcasts `inventory:sync` to all players
+6. Server broadcasts each dialog line as `chat:message` → all players see the story in chat
+7. Server broadcasts `chaos:update` → all clients sync chaos counter
+8. If event has `encounter` effect → server broadcasts `game:field` → all players launch Field
+
+**Why snapshot + diff instead of parallel client/server event evaluation:** EventSystem lives client-side and already applies effects optimistically to local GS. Diffing state before/after is cleaner than duplicating event logic server-side. Server receives the delta, applies authoritatively, inventory:sync overwrites the optimistic local state.
+
+**What players see:**
+- Clicking player: scheme panel → result modal + chat
+- Other players: dialog lines appear in chat mid-session, gold/items sync, encounter launches without warning
+
+The surprise is intentional. Someone stirs things up, everyone's suddenly in it. No vote, no warning.
+
+### New effect type: encounter (src/systems/EventSystem.js)
+Returns `{ type: 'encounter' }` scene event. Server checks for it in `explore:resolved` handler and broadcasts `game:field` to all clients. No existing events use it yet — hook ready for future event additions.
+
+### Chaos system live (src/lib/gameState.js, src/systems/EventSystem.js, worker/src/gameRoom.js)
+`chaosCounts` added to GS initial state. `getChaosLevel` / `setChaosLevel` / `tickChaos` exports. `tick_chaos` and `trigger_boss` effects added to EFFECTS map. `chaosLevel: { gte, lt }` condition matching added to `matchesConditions`. Server maintains authoritative chaos counts in DO storage, broadcasts `chaos:update` on each tick — all clients stay in sync.
+
+`alley_cricket_arrives` will now fire correctly on `onArrive` once chaos reaches 3 — boss fight trigger is wired.
+
+### CHARACTER_NAMES (worker/src/kevin.js)
+Lookup map of heroId → display name used when server broadcasts dialog lines as chat messages. Paladin → "Trash Paladin", etc. Chat panel shows the character name as sender.
+
+### socket.js: exploreActions + gameEvents
+`exploreActions.resolved()` sends explore payload to server. `gameEvents.onField()` / `gameEvents.onChaos()` let Map.js subscribe to server-pushed game events. Map.js calls `subscribeGameEvents()` on create.
+
+---
+
 ## 2026-12-21 — Kevin LLM chat responses
 
 ### Kevin replies when addressed (worker/src/gameRoom.js, worker/wrangler.toml)

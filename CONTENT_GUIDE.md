@@ -42,6 +42,7 @@ Use this doc to generate new events, installations, and schemes that import dire
     hasInstallation?: string
     hotspotId?: string    // matches the hotspot's id field (use with onDiscover / onAction)
     action?: string       // matches the hotspot's action field (use with onAction)
+    chaosLevel?: { gte?: number, lt?: number }  // matches chaos counter at nodeId
   }
   // onExplore events: array of choices shown to player
   // schemeRequired on a choice = only appears if that scheme tag active
@@ -156,6 +157,7 @@ No code change required. Any unknown `action` value routes through `onAction` �
 | `random_outcome` | `outcomes: [{weight: number, effects: Effect[]}]` | Picks one outcome by weight |
 | `tick_chaos` | `nodeId: string` | Increments hidden chaos counter at location (triggers boss after threshold) |
 | `trigger_boss` | `bossId: string` | Transitions to boss fight for this location |
+| `encounter` | _(none)_ | Launches a Field encounter for all players in the room |
 
 ### Locations
 
@@ -187,6 +189,16 @@ No code change required. Any unknown `action` value routes through `onAction` �
 | `mcpoyle_milk` | McPoyle Milk | Heals party 90 HP | Dairy farming (McPoyle event) |
 | `fight_milk` | Fight Milk | +25 attack AND heals 40 HP | Dairy farming |
 | `fight_milk_case` | Case of Fight Milk | Converts to $80 gold on use | Dairy farming (Fight Milk sold well) |
+
+### Multiplayer note — explore outcomes
+
+`onExplore` events are **group events**. When any player hits "Stir Things Up":
+- `dialog` effects → broadcast as chat messages to **all players** (everyone sees the story)
+- `gold_gain` / `item_grant` etc. → applied server-side, `inventory:sync` sent to all
+- `encounter` effect → launches Field for **all players** simultaneously
+- `tick_chaos` → synced to all clients via `chaos:update`
+
+Write dialog lines knowing every player will read them in chat. They're the communal record of what happened.
 
 ### onExplore example (Wildwood — the boardwalk)
 

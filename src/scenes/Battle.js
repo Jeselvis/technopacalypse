@@ -9,11 +9,11 @@ const KEVIN = ['why is it looking at me', 'guys should we stick together', 'brb 
 export default class Battle extends Phaser.Scene {
   constructor() { super('Battle') }
   create({ heroId, bossId }) {
-    background(this, 'bg_' + bossId)
+    background(this, this.cache.json.get('bosses')[bossId]?.bgId ?? 'bg_' + bossId)
     this.bossId = bossId
     this.boss = { ...this.cache.json.get('bosses')[bossId] }
     this.boss.max = this.boss.hp
-    this.boss.s = makeActor(this, bossId, 700, 215)
+    this.boss.s = makeActor(this, bossId, 700, this.boss.bossY ?? 215)
     const all = this.cache.json.get('heroes')
     const others = Phaser.Utils.Array.Shuffle(all.filter(h => h.id !== heroId && h.id !== 'kevin')).slice(0, 2)
     this.party = [all.find(h => h.id === heroId), ...others, all.find(h => h.id === 'kevin')]

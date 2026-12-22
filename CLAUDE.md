@@ -140,7 +140,7 @@ All five active — random pick per spawn.
 - First message in a room uses `rejoin` lines, fires 0–6 min after players join (50% per 2-min cron tick)
 - After greeting, idle chatter at ~35% per tick
 
-**Future upgrade:** Replace hardcoded line pools with Claude Haiku. Cron fetches recent Ably channel history + current game state (node, party, what just happened) + Kevin's character prompt → model generates a contextual reply. Keep hardcoded lines as fallback. Cloudflare Workers AI is an alternative if staying fully on CF. This makes Kevin actually respond to what people say.
+**LLM chat responses (live):** Kevin detects when his name is mentioned in chat (`/kevin/i`) and replies via CF Workers AI (`@cf/meta/llama-3.1-8b-instruct`). Last 8 messages sent as context. 1–3s human delay. `_kevinReplyPending` flag prevents pile-up. Falls back to silence on failure. System prompt describes Kevin by character traits only — no Sunny reference (avoids mimicry). `[ai]` binding in `wrangler.toml`, no extra API key needed.
 
 ---
 
@@ -215,10 +215,11 @@ Five tags: `weird` `sneaky` `aggressive` `defensive` `selfish`
 `action: "explore"` hotspot ("Stir Things Up") at: Alley, Mall, Suburbs, Ocean Shore.
 
 Click → location panel closes → scheme panel → `_resolveExplore(node, schemePicked)`:
-- Currently: launches Field encounter as placeholder
-- **Next:** calls `EventSystem.evaluate('onExplore', { nodeId, schemeTag })` → draws event from location's explore pool → shows flavor text + options colored by scheme
+- Snapshots GS state, calls `EventSystem.evaluate('onExplore', { nodeId, schemeTag })`, diffs state
+- Sends `explore:resolved` to server → server applies gold/items authoritatively, broadcasts dialog lines as `chat:message` to all players, broadcasts `game:field` if encounter effect present
+- Initiating player sees result modal; all players see dialog in chat; inventory:sync updates everyone
 
-Each explore event at a location ticks a hidden chaos counter. Enough escalation → boss spawns.
+Each `tick_chaos` effect increments a per-location chaos counter (server-authoritative, synced via `chaos:update`). At `chaosLevel >= 3`, next `onArrive` fires the location boss event (`trigger_boss`).
 
 ### Location bosses (planned)
 Each location has a field boss — Sunny recurring character who shows up after enough explore escalation:

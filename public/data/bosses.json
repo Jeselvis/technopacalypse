@@ -1,7 +1,24 @@
 {
+  "cricket": {
+    "name": "Rickety Cricket",
+    "hp": 1400,
+    "bgId": "bg_alley",
+    "bossY": 190,
+    "goldReward": 150,
+    "winText": "Cricket is down. He's moving though. He says he's fine.\n\n[kevin] is he okay\n[cleric] i'm fine. this is fine. i've had worse.",
+    "loseText": "The gang has been beaten by a street priest.\n\nThis stays between us.",
+    "moves": [
+      { "name": "Desperate Flail",   "anim": "attack", "damage": [70, 130],  "line": "Cricket flails wildly at {target}. The form is bad but the commitment is real." },
+      { "name": "Street Priest Howl","anim": "attack", "damage": [50, 90],   "line": "Cricket emits a sound at {target}. It shouldn't come from a person." },
+      { "name": "The Dive",          "anim": "attack", "damage": [90, 160],  "line": "Cricket throws himself completely at {target}. This is all he has." },
+      { "name": "Rock Bottom",       "anim": "attack", "damage": [0, 0],     "line": "Cricket takes a moment to describe how low things have gotten. Everyone is briefly unable to act." }
+    ]
+  },
+
   "milk": {
     "name": "The Milk Brothers",
     "hp": 3200,
+    "bossY": 215,
     "winText": "The Milk Brothers have fallen. They are still holding hands.\n\n[Kevin] did we win",
     "loseText": "The party has been curdled.",
     "goldReward": 400,

@@ -39,6 +39,7 @@ export function init(registry, heroId, heroesData) {
     triggeredEvents: [],     // ids of once-only events already fired
     discoveredHotspots: [], // ids of hidden hotspots found by tapping blind
     itemLog: [],             // silent audit trail [{ action, itemId, actor, tick, ts }]
+    chaosCounts: {},         // nodeId → number of explore actions taken there
   })
 }
 
@@ -227,3 +228,14 @@ export function markEventTriggered(id)  { set({ triggeredEvents: [...(get()?.tri
 
 export function isHotspotDiscovered(id) { return (get()?.discoveredHotspots ?? []).includes(id) }
 export function discoverHotspot(id)     { set({ discoveredHotspots: [...(get()?.discoveredHotspots ?? []), id] }) }
+
+// ── Chaos ─────────────────────────────────────────────────────────────────
+
+export function getChaosLevel(nodeId)        { return (get()?.chaosCounts ?? {})[nodeId] ?? 0 }
+export function setChaosLevel(nodeId, level) {
+  const counts = { ...(get()?.chaosCounts ?? {}), [nodeId]: level }
+  set({ chaosCounts: counts })
+}
+export function tickChaos(nodeId) {
+  setChaosLevel(nodeId, getChaosLevel(nodeId) + 1)
+}

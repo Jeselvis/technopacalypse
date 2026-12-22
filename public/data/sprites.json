@@ -10,8 +10,8 @@
   "furlord": { "file": "furlord-attack.png", "staticFile": "furlord-static.png", "deadFile": "furlord-dead.png", "walkFile": "furlord-walk.png", "altFile": "furlord-attack2.png", "frameWidth": 48, "frameHeight": 80, "scale": 1.5, "anims": { "attack": [0, 7] } },
   "kevin":   { "file": "kevin-attack.png",   "staticFile": "kevin-static.png",   "deadFile": "kevin-dead.png",   "frameWidth": 48, "frameHeight": 80, "scale": 1.5, "anims": { "attack": [0, 7] } },
 
-  "milk": { "file": "milk-attack.png", "staticFile": "milk-static.png", "deadFile": "milk-dead.png", "frameWidth": 96, "frameHeight": 96, "scale": 4,
-            "anims": { "attack": [0, 7] } },
+  "milk":    { "file": "milk-attack.png",           "staticFile": "milk-static.png",           "deadFile": "milk-dead.png",           "frameWidth": 96,  "frameHeight": 96,  "scale": 4,   "anims": { "attack": [0, 7] } },
+  "cricket": { "file": "mob_rickety_attack.png",    "staticFile": "mob_rickety_static.png",    "deadFile": "mob_rickety_dead.png",    "deadFrames": 6, "frameWidth": 657, "frameHeight": 735, "scale": 0.5, "anims": { "attack": [0, 5] } },
 
   "mob_rat": { "file": "mob_rat-attack.png", "staticFile": "mob_rat-static.png", "walkFile": "mob_rat-walk.png", "deadFile": "mob_rat-dead.png", "deadFrames": 10, "frameWidth": 48, "frameHeight": 80, "scale": 1.2, "mob": true, "anims": { "attack": [0, 7] } },
 

@@ -67,3 +67,12 @@ export const inventoryActions = {
   buyback: (itemId, price, nodeId)         => send('inventory:action', { action: 'buyback', itemId, price, nodeId }),
   onSync:  fn => on('inventory:sync', fn),
 }
+
+export const exploreActions = {
+  resolved: (payload) => send('explore:resolved', payload),
+}
+
+export const gameEvents = {
+  onField: fn => on('game:field', fn),
+  onChaos: fn => on('chaos:update', fn),
+}

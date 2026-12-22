@@ -1,4 +1,4 @@
-import { KEVIN_ID, KEVIN_NAME, kevinLine, kevinTheftConfession, nextKevinDelay } from './kevin.js'
+import { KEVIN_ID, KEVIN_NAME, CHARACTER_NAMES, kevinLine, kevinTheftConfession, nextKevinDelay } from './kevin.js'
 
 export class GameRoom {
   constructor(state, env) {
@@ -72,6 +72,10 @@ export class GameRoom {
 
       case 'inventory:action':
         await this._handleInventoryAction(msg, userId)
+        break
+
+      case 'explore:resolved':
+        await this._handleExplore(msg)
         break
     }
   }
@@ -295,6 +299,52 @@ export class GameRoom {
     const effectiveChance = Math.max(0.05, baseChance * (1 - sellPrice / 100))
     locItems[nodeId].push({ id: itemId, effectiveChance })
     await this.state.storage.put('locationItems', locItems)
+  }
+
+  async _handleExplore({ nodeId, goldDelta, itemGrants, dialogs, chaosTicked, encounter }) {
+    // Apply gold delta
+    if (goldDelta) {
+      const gold = await this._gold()
+      await this.state.storage.put('gold', Math.max(0, gold + goldDelta))
+    }
+
+    // Apply item grants
+    if (itemGrants?.length) {
+      const inv = await this._inv()
+      for (const itemId of itemGrants) {
+        const slot = inv.find(i => i.id === itemId)
+        if (slot) slot.qty++
+        else inv.push({ id: itemId, qty: 1 })
+      }
+      await this.state.storage.put('inventory', inv)
+    }
+
+    // Sync inventory state to all players
+    await this._syncInventory()
+
+    // Broadcast dialog lines as chat messages — all players see the story
+    for (const { speaker, text } of (dialogs ?? [])) {
+      this.broadcast({
+        type:     'chat:message',
+        userId:   speaker,
+        username: CHARACTER_NAMES[speaker] ?? speaker,
+        text,
+        ts: Date.now(),
+      })
+    }
+
+    // Sync chaos counter to all clients
+    if (chaosTicked) {
+      const counts = (await this.state.storage.get('chaosCounts')) ?? {}
+      counts[nodeId] = (counts[nodeId] ?? 0) + 1
+      await this.state.storage.put('chaosCounts', counts)
+      this.broadcast({ type: 'chaos:update', nodeId, level: counts[nodeId] })
+    }
+
+    // Launch encounter for everyone
+    if (encounter) {
+      this.broadcast({ type: 'game:field', nodeId })
+    }
   }
 
   async scheduleKevinReply(fromUsername, messageText) {

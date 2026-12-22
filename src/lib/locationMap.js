@@ -2,7 +2,7 @@ import * as GS from './gameState.js'
 import { isHotspotDiscovered, discoverHotspot } from './gameState.js'
 import { collect as collectInstallation, setup as setupInstallation } from '../systems/InstallationSystem.js'
 import { evaluate as evalEvents } from '../systems/EventSystem.js'
-import { inventoryActions } from './socket.js'
+import { inventoryActions, exploreActions } from './socket.js'
 import ShopOverlay from './shopOverlay.js'
 
 // Image display area — left side, full height
@@ -181,21 +181,54 @@ export default class LocationMap {
   _doExplore(node) {
     // Close location panel, open scheme panel — scheme tags color the encounter
     this.close()
-    this.scene.schemePanel.open(node.id, (picked) => {
+    this.scene.schemePanel.open(node, (picked) => {
       this._resolveExplore(node, picked)
     })
   }
 
-  _resolveExplore(node, schemePicked) {
-    // Placeholder — explore event pool built next session
-    // For now: fires a basic encounter (Field scene) with scheme active
-    const { scene } = this
-    const heroId = scene.registry.get('heroId')
-    scene.hintText?.setText(`the gang stirs things up at ${node.name}...`)
-    scene.time.delayedCall(600, () => {
-      scene.scene.launch('Field', { heroId, returnTo: 'Map', resumePath: null })
-      scene.scene.sleep('Map')
+  async _resolveExplore(node, schemePicked) {
+    GS.setActiveScheme({ tags: [schemePicked], resolveAt: node.id })
+
+    // Snapshot before evaluate — EventSystem applies effects optimistically to local GS
+    const goldBefore  = GS.getGold()
+    const chaosBefore = GS.getChaosLevel(node.id)
+    const invBefore   = new Map(GS.getInventory().map(i => [i.id, i.qty]))
+
+    const sceneEvents = await evalEvents('onExplore', {
+      nodeId:    node.id,
+      schemeTag: schemePicked,
+      heroId:    this.scene.registry.get('heroId'),
     })
+
+    // Diff to find what changed — server applies authoritatively + broadcasts to all
+    const goldDelta   = GS.getGold() - goldBefore
+    const chaosTicked = GS.getChaosLevel(node.id) > chaosBefore
+
+    const itemGrants = []
+    for (const { id, qty } of GS.getInventory()) {
+      const before = invBefore.get(id) ?? 0
+      for (let i = 0; i < qty - before; i++) itemGrants.push(id)
+    }
+
+    const dialogs = sceneEvents
+      .filter(e => e.type === 'dialog')
+      .map(e => ({ speaker: e.speaker, text: e.text }))
+
+    // Server applies gold/items, broadcasts dialogs to chat + inventory:sync to all players
+    exploreActions.resolved({
+      nodeId:      node.id,
+      schemeTag:   schemePicked,
+      goldDelta,
+      itemGrants,
+      dialogs,
+      chaosTicked,
+      encounter:   sceneEvents.some(e => e.type === 'encounter'),
+    })
+
+    // Local: re-open panel as base layer, show result modal on top
+    this.open(node)
+    const displayEvents = sceneEvents.filter(e => e.type !== 'trigger_boss')
+    if (displayEvents.length) this._showEventResult(displayEvents)
   }
 
   // ── Confirm modal ────────────────────────────────────────────────────────────

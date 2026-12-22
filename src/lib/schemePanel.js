@@ -1,19 +1,19 @@
 import { TAGS, setScheme, lockToDestination, clearScheme } from '../systems/SchemeSystem.js'
 
 const TAG_LABELS = {
-  weird:      'Weird Idea',
-  sneaky:     'The System',
-  aggressive: 'Direct Action',
-  defensive:  'Watch Each Other',
-  selfish:    'Looking Out for #1',
+  weird:      'wildcard, bitches!',
+  sneaky:     "i'm playing both sides",
+  aggressive: 'i am untethered and my rage knows no bounds!',
+  defensive:  'i provided security. i kept everybody safe.',
+  selfish:    'i am a golden god!',
 }
 
 const TAG_DESC = {
-  weird:      'chaotic — unpredictable effects, amazing or terrible',
-  sneaky:     'shortcuts + exploit every angle you can find',
-  aggressive: 'more fighting, more gold, someone might get hurt',
-  defensive:  'cover each other, reduce damage taken',
-  selfish:    'one character gets a huge buff, rest get nothing',
+  weird:      'random item or random disaster — charlie decides',
+  sneaky:     'free items, bonus gold, skip an encounter',
+  aggressive: 'big gold payout — somebody is taking damage',
+  defensive:  'party heals, next encounter skipped',
+  selfish:    'one character gets massive buffs — everyone else gets nothing',
 }
 
 const TAG_COLORS = {
@@ -36,11 +36,12 @@ export default class SchemePanel {
     this.isOpen     = false
   }
 
-  open(destinationId, onDone) {
+  open(node, onDone) {
     this._destroy()
-    this.isOpen   = true
-    this._onDone  = onDone
-    this._destId  = destinationId
+    this.isOpen    = true
+    this._onDone   = onDone
+    this._destId   = node.id ?? node
+    this._nodeName = node.name ?? null
     this._selected = TAGS[0]
     this._render()
 
@@ -61,7 +62,7 @@ export default class SchemePanel {
     this._container = scene.add.container(0, 0).setDepth(15)
     const objs = []
 
-    const PW = 460, PH = 300, cx = 480, cy = 270
+    const PW = 480, PH = 330, cx = 480, cy = 270
     const BAR_W = PW - 32
     const top = cy - PH / 2
 
@@ -71,21 +72,24 @@ export default class SchemePanel {
     // Panel
     objs.push(scene.add.rectangle(cx, cy, PW, PH, 0x150c28).setStrokeStyle(1, 0x5a3a90))
 
-    // Header
-    objs.push(scene.add.text(cx, top + 16, 'THE GANG HAS A SCHEME', {
-      fontFamily: 'monospace', fontSize: 13, color: '#ffc93b', fontStyle: 'bold'
+    // Header — location name if available
+    const locationLine = this._nodeName
+      ? `STIRRING THINGS UP AT ${this._nodeName.toUpperCase()}`
+      : 'THE GANG HAS A SCHEME'
+    objs.push(scene.add.text(cx, top + 16, locationLine, {
+      fontFamily: 'monospace', fontSize: 12, color: '#ffc93b', fontStyle: 'bold'
     }).setOrigin(0.5, 0))
 
-    objs.push(scene.add.text(cx, top + 34, 'pick one — time is running out', {
+    objs.push(scene.add.text(cx, top + 34, 'what\'s the angle?', {
       fontFamily: 'monospace', fontSize: 10, color: '#8a7aaa'
     }).setOrigin(0.5, 0))
 
-    // Tag buttons — 2 rows
-    const btnW = 128, btnH = 48, gap = 8
+    // Tag buttons — 2 rows, wider to fit quote labels
+    const btnW = 144, btnH = 60, gap = 8
     const row1 = TAGS.slice(0, 3)
     const row2 = TAGS.slice(3)
-    const rowY1 = top + 60
-    const rowY2 = top + 118
+    const rowY1 = top + 58
+    const rowY2 = top + 128
 
     const startX1 = cx - (row1.length * btnW + (row1.length - 1) * gap) / 2
     const startX2 = cx - (row2.length * btnW + (row2.length - 1) * gap) / 2
@@ -98,8 +102,9 @@ export default class SchemePanel {
     }
 
     // Description area — updates on hover
-    this._descTxt = scene.add.text(cx, top + 180, '', {
-      fontFamily: 'monospace', fontSize: 10, color: '#9a8aba'
+    this._descTxt = scene.add.text(cx, top + 204, '', {
+      fontFamily: 'monospace', fontSize: 10, color: '#9a8aba',
+      wordWrap: { width: PW - 40 }, align: 'center'
     }).setOrigin(0.5, 0)
     objs.push(this._descTxt)
 
@@ -139,7 +144,8 @@ export default class SchemePanel {
     const bg = scene.add.rectangle(x + w / 2, y + h / 2, w, h, 0x1a1035)
       .setStrokeStyle(1.5, colorN).setInteractive({ useHandCursor: true })
     const lbl = scene.add.text(x + w / 2, y + h / 2, TAG_LABELS[tag] ?? tag, {
-      fontFamily: 'monospace', fontSize: 10, color
+      fontFamily: 'monospace', fontSize: 10, color,
+      wordWrap: { width: w - 14 }, align: 'center'
     }).setOrigin(0.5)
 
     this._tagBgs[tag] = bg
