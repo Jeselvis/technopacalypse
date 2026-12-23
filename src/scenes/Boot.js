@@ -30,7 +30,8 @@ export default class Boot extends Phaser.Scene {
         if (c.staticFile) this.load.image(id + '_static', `assets/${c.staticFile}`)
         if (c.deadFile)   this.load.spritesheet(id + '_dead', `assets/${c.deadFile}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
         if (c.altFile)    this.load.spritesheet(id + '_alt',  `assets/${c.altFile}`,  { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
-        if (c.walkFile)   this.load.spritesheet(id + '_walk', `assets/${c.walkFile}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
+        if (c.walkFile)      this.load.spritesheet(id + '_walk',       `assets/${c.walkFile}`,      { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
+        if (c.walkRightFile) this.load.spritesheet(id + '_walk_right', `assets/${c.walkRightFile}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
       }
     })
     this.load.on('loaderror', f => console.warn(`Couldn't load ${f.url}. Check the file name in sprites.json.`))
@@ -102,6 +103,11 @@ export default class Boot extends Phaser.Scene {
       if (c.walkFile && this.textures.exists(id + '_walk'))
         this.anims.create({ key: `${id}:walk`, frameRate: 8,
           frames: this.anims.generateFrameNumbers(id + '_walk', { start: 0, end: (c.walkFrames ?? 8) - 1 }),
+          repeat: -1 })
+      // Walk-right anim — asymmetric mobs with dedicated right-facing walk sheet
+      if (c.walkRightFile && this.textures.exists(id + '_walk_right'))
+        this.anims.create({ key: `${id}:walk_right`, frameRate: 8,
+          frames: this.anims.generateFrameNumbers(id + '_walk_right', { start: 0, end: (c.walkFrames ?? 8) - 1 }),
           repeat: -1 })
       // Death anim — use deadFrames if set, default 8
       if (c.deadFile && this.textures.exists(id + '_dead'))

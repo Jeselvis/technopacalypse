@@ -76,7 +76,14 @@ All five active — random pick per spawn.
 - `mob_maureen` — Maureen Ponderosa. 306×412 frame, scale 0.3, 6-frame anims.
 - `mob_lepercorn` — Lepercorn. 170×292 frame, scale 0.4, 6-frame anims.
 - `mob_rickety` — Rickety Cricket. 657×735 frame, scale 0.2, 6-frame anims (attack flipped from left-facing source).
+- `mob_wayne` ✅ — Wayne (mall mini-boss, "Charlie Gets Crippled"). 320×320 frame, scale 0.5, 8-frame anims. Has `walkRightFile` — Field.js uses directional walk anims instead of flip.
+- `mob_lawyer` ✅ — The Lawyer (roaming/mall boss). 320×320 frame, scale 0.5, 8-frame anims. Has `walkRightFile` — same directional walk logic.
 - Add new mob: drop sprites in assets, add entry to sprites.json with `mob: true` + walkFile/deadFile, add ID to `MOB_TYPES`.
+
+**Scale hierarchy (JRPG convention):**
+- Trash mobs: scale 0.2–0.4 (smaller than heroes)
+- Non-trash named mobs / mini-bosses: scale 0.5 (noticeably bigger than heroes ~120px effective)
+- Bosses: scale 2–4 (much bigger, screen-dominating)
 
 ### Sprite processing scripts (`raw/`)
 - `process_margaret.py` — builds margaret sheets from 4×2 source PNGs (gray bg removal, scale to target height)
@@ -532,6 +539,8 @@ npm run dev    # Vite on :5173, proxies /api and /ws to :8787
 4. Keep prompts consistent with game tone: dark pixel art, gritty urban fantasy, absurdist Sunny energy
 5. RetroDiffusion is finicky and credits are limited — one shot at a time, confirm result before next
 
+**Spiral MCP (GPT Image 2.5 Sunburst via fal):** alternative for sprites and character art. ~$0.03–0.06/image. Use edit endpoint (`openai/gpt-image-2.5/sunburst/edit`) with uploaded reference image for continuity across sheets. Text-to-image for new characters. Tools: `mcp__spiral__discover`, `mcp__spiral__run`, `mcp__spiral__upload_file`, `mcp__spiral__inspect`.
+
 ---
 
 ## Always Sunny lens
@@ -567,6 +576,8 @@ Used verbatim in RetroDiffusion / OpenArt prompts. Keep these precise.
 | `cleric` | Street Cleric | ruined street priest, torn cassock, eyepatch, neck brace, bandaged hands, half burned, stray dog at his feet, weak hopeful smile |
 | `furlord` | The Furlord | short old goblin man, enormous closed floor-length fur coat, blue eyeshadow to the eyebrows, smeared red lipstick, heavy blush, bare ankles, regal and unashamed |
 | `kevin` | Kevin | unremarkable earnest young man, plain practical clothes, visibly unsure of himself, awkwardly holding something, slightly too far from the group |
+| `mob_wayne` | Wayne | stocky 30-something Philly man in a beat-up manual wheelchair, 76ers t-shirt under open zip hoodie, cargo shorts, beat-up New Balances, Cinnabon box wedged under right arm, Wawa coffee in cup holder. Sharp narrowed eyes, strong jaw, 3-day stubble, slightly receding hairline. Flushed with righteous indignation. Attack: Guilt Laser — points finger left, fingertip glows yellow-white, fires, recoils. Death: The Cinnabon Sacrifice — lunges for falling Cinnabon, misses, slumps. Episode ref: "Charlie Gets Crippled" S2E01 — the actual disabled guy at the mall who calls out Mac and Dennis for faking. |
+| `mob_lawyer` | The Lawyer | tall lean mid-40s man, rich medium-brown hair side-parted, prominent square chin, angular face, smug predatory smile. Dark charcoal fitted suit, white dress shirt, purple-grey diagonal striped tie. Slim leather briefcase in one hand. Posture: upright and arrogant, slightly tilted back — a man who has never lost a case. Attack: The Deposition — produces legal pad, writes furiously leaning left, tears page off, hurls it as paper shuriken. Death: Bird Law — giant origami crane of legal documents dive-bombs him, pins him to floor. Crane perches on chest. Bird law wins. |
 
 ---
 
@@ -582,6 +593,8 @@ Grouped by location. Not yet implemented — sprites needed.
 - **Jabroni** — no special abilities, just vibes, somehow keeps getting back up
 
 ### The Mall
+- **Wayne** ✅ — real wheelchair user from "Charlie Gets Crippled" S2E01. Mini-boss. Full sprite set built. Guilt Laser attack, Cinnabon Sacrifice death.
+- **The Lawyer** ✅ — roaming mini-boss. Full sprite set built. Deposition attack, Bird Law death (origami crane). Wins by litigation, drains gold every turn.
 - **Kiosk Guy** — can't be ignored, slows party with hand lotion samples, won't stop talking
 - **Mall Cop on Segway** — can't turn left, devastating if you're directly in front of him
 - **Karen** — demands to speak to your manager, stuns the whole party
@@ -629,6 +642,34 @@ Grouped by location. Not yet implemented — sprites needed.
 ```
 pixel art character spritesheet, 4 columns 2 rows, 8 frames, transparent background, attack animation sequence, dark gritty urban fantasy RPG style, earthy muted color palette, strong black outlines, semi-realistic proportions, facing right, detailed shading, 16-bit style, dark pixel art, [CHARACTER]
 ```
+
+### Spiral / GPT Image 2.5 Sunburst workflow (for named mobs/bosses)
+
+Use the structured 6-section prompt format — all sections required, only [Subject] and [Action] change per character:
+
+```
+[Subject]: [character — chibi with large naturalistic adult head, specific costume, props, expression]
+[Action]: [static front-facing idle OR facing-left 3/4 JRPG battle stance with specific animation frames]
+[Environment]: Isolated on a pure transparent background, devoid of any props or scenery.
+[Cinematography]: Full body shot, [front-facing orthographic OR classic JRPG 3/4 perspective, slightly elevated], centered.
+[Lighting/Style]: Authentic 16-bit SNES RPG pixel art style. Limited, grimy color palette, muted dingy tones. Bold dark outlines.
+[Technical]: Masterpiece pixel art, crisp pixel-perfect rendering, clean pixel clusters, no anti-aliasing on outer edges, sprite-sheet ready.
+```
+
+**Spritesheet canvas sizes:**
+- Static idle: `square` (816×816) — single frame
+- Attack / walk / dead sheets: `{"width": 1280, "height": 640}` — 4 cols × 2 rows = 8 frames at 320×320 each
+- frameWidth: 320, frameHeight: 320 in sprites.json
+
+**Enemy sprite orientation:**
+- Enemies face LEFT (toward player party on left side of screen)
+- Walk-right sheets must be genuinely redrawn facing right — NOT mirrored (breaks asymmetric prop placement)
+- Character anchored center-right of cell; action space to the left
+
+**Continuity across sheets:**
+1. Upload approved static as reference: `mcp__spiral__upload_file`
+2. Use edit endpoint with `image_urls: [uploaded_url]` for all subsequent sheets
+3. File expires 24h — re-upload if starting a new session
 
 **Mob character descriptors:**
 | Mob | Descriptor |

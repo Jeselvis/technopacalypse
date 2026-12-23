@@ -343,23 +343,28 @@ export default class Field extends Phaser.Scene {
       }
       if (!nearest) continue
 
-      // Flip: mob faces right by default → flip when mob is to the RIGHT of target
-      mob.setFlipX(mob.x > nearest.x)
+      const movingLeft       = mob.x > nearest.x
+      const hasDirectionalWalk = this.anims.exists(mob.mobType + ':walk_right')
 
       if (nearestD < MOB_ATTACK_RANGE) {
         // Switch to attack state
         if (mob.state !== 'attack') {
           mob.state = 'attack'
+          if (!hasDirectionalWalk) mob.setFlipX(!movingLeft)
           if (this.anims.exists(mob.mobType + ':attack')) mob.play(mob.mobType + ':attack')
         }
         mob.body.setAcceleration(0, 0)
         // Contact damage
         this.hurtPlayer(nearest, MOB_DAMAGE_PS * dt)
       } else {
-        // Switch to walk state
-        if (mob.state !== 'walk') {
+        // Directional walk — asymmetric mobs use dedicated sheets, others flip
+        const walkKey = hasDirectionalWalk
+          ? (movingLeft ? mob.mobType + ':walk' : mob.mobType + ':walk_right')
+          : mob.mobType + ':walk'
+        if (!hasDirectionalWalk) mob.setFlipX(!movingLeft)
+        if (mob.state !== 'walk' || (hasDirectionalWalk && mob.anims.currentAnim?.key !== walkKey)) {
           mob.state = 'walk'
-          if (this.anims.exists(mob.mobType + ':walk')) mob.play(mob.mobType + ':walk')
+          if (this.anims.exists(walkKey)) mob.play(walkKey)
         }
         // Seek toward player
         const ang = Math.atan2(nearest.y - mob.y, nearest.x - mob.x)

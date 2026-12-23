@@ -19,8 +19,8 @@
   "mob_maureen":  { "file": "mob_maureen_attack.png",  "staticFile": "mob_maureen_static.png",  "walkFile": "mob_maureen_walk.png",  "deadFile": "mob_maureen_dead.png",  "walkFrames": 6, "deadFrames": 6, "frameWidth": 306, "frameHeight": 412, "scale": 0.3, "mob": true, "anims": { "attack": [0, 6] } },
   "mob_lepercorn":{ "file": "mob_lepercorn_attack.png","staticFile": "mob_lepercorn_static.png","walkFile": "mob_lepercorn_walk.png","deadFile": "mob_lepercorn_dead.png","walkFrames": 6, "deadFrames": 6, "frameWidth": 170, "frameHeight": 292, "scale": 0.4, "mob": true, "anims": { "attack": [0, 5] } },
   "mob_rickety":  { "file": "mob_rickety_attack.png",  "staticFile": "mob_rickety_static.png",  "walkFile": "mob_rickety_walk.png",  "deadFile": "mob_rickety_dead.png",  "walkFrames": 6, "deadFrames": 6, "frameWidth": 657, "frameHeight": 735, "scale": 0.2, "mob": true, "anims": { "attack": [0, 5] } },
-  "mob_wayne":   { "file": "mob_wayne_attack.png",   "staticFile": "mob_wayne_static.png",   "walkFile": "mob_wayne_walk.png",   "deadFile": "mob_wayne_dead.png",   "frameWidth": 320, "frameHeight": 320, "scale": 0.5, "mob": true, "anims": { "attack": [0, 7] } },
-  "mob_lawyer":  { "file": "mob_lawyer_attack.png",  "staticFile": "mob_lawyer_static.png",  "walkFile": "mob_lawyer_walk.png",  "deadFile": "mob_lawyer_dead.png",  "frameWidth": 320, "frameHeight": 320, "scale": 0.5, "mob": true, "anims": { "attack": [0, 7] } },
+  "mob_wayne":   { "file": "mob_wayne_attack.png",   "staticFile": "mob_wayne_static.png",   "walkFile": "mob_wayne_walk.png",   "walkRightFile": "mob_wayne_walk_right.png",   "deadFile": "mob_wayne_dead.png",   "frameWidth": 320, "frameHeight": 320, "scale": 0.5, "mob": true, "anims": { "attack": [0, 7] } },
+  "mob_lawyer":  { "file": "mob_lawyer_attack.png",  "staticFile": "mob_lawyer_static.png",  "walkFile": "mob_lawyer_walk.png",  "walkRightFile": "mob_lawyer_walk_right.png",  "deadFile": "mob_lawyer_dead.png",  "frameWidth": 320, "frameHeight": 320, "scale": 0.5, "mob": true, "anims": { "attack": [0, 7] } },
 
   "bg_field":   { "file": "bg-field.png" },
   "bg_milk":    { "file": "bg-milk.webp" },
