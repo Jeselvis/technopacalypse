@@ -26,7 +26,7 @@
   background: var(--panel);
   border: 1px solid var(--border);
   padding: 40px 48px;
-  width: 420px;
+  width: min(420px, 94vw);
   display: flex; flex-direction: column; gap: 18px;
 }
 
@@ -337,6 +337,32 @@ input:focus { border-color: var(--green); }
 .lobby-panel {
   width: 480px;
   gap: 22px;
+}
+
+/* ── Mobile portrait ──────────────────────────────────────────────────────── */
+@media (max-width: 480px) {
+  .ui-panel {
+    width: 94vw;
+    padding: 28px 20px;
+    gap: 14px;
+    border-left: none; border-right: none;
+  }
+
+  .lobby-panel { width: 94vw; gap: 14px; }
+
+  .ui-panel h1 { font-size: 22px; letter-spacing: 2px; }
+
+  .btn { padding: 14px; font-size: 15px; }
+  .tab { padding: 12px; font-size: 13px; }
+
+  /* Prevent iOS auto-zoom on input focus (must be ≥16px) */
+  input, #chat-input { font-size: 16px !important; }
+
+  /* Bigger chat toggle tap target */
+  #chat-toggle {
+    padding: 14px 6px;
+    font-size: 13px;
+  }
 }
 
 /* ── Mobile landscape ─────────────────────────────────────────────────────── */
