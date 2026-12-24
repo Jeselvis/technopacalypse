@@ -9,6 +9,7 @@ const PH_HEADER = 48
 // options.mode:   'map' | 'battle'
 // options.nodeId: current location id (enables sell prices)
 // options.onUse(itemId, itemDef): battle callback — caller applies effect
+import { resolveItemUse, applyItemEffectsMap } from '../systems/ItemSystem.js'
 // options.onClose(): optional
 
 export default class InventoryPanel {
@@ -145,6 +146,16 @@ export default class InventoryPanel {
           this.close()
         } else {
           inventoryActions.use(item.id)
+          const { effects, notify } = resolveItemUse(item, 'map')
+          const results = applyItemEffectsMap(effects)
+          const msg = notify ?? results.join(', ')
+          if (msg) {
+            const toast = scene.add.text(480, 460, msg, {
+              fontFamily: 'monospace', fontSize: 11, color: '#b6ff3b',
+              backgroundColor: '#0d0716', padding: { x: 8, y: 6 }
+            }).setOrigin(0.5).setDepth(99)
+            scene.time.delayedCall(1800, () => toast?.destroy())
+          }
           this.close()
         }
       })

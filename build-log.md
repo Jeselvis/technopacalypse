@@ -4,6 +4,66 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-23 — Hidden hotspots: no dot, fire immediately, secrets stay secret
+
+### Hidden hotspot UX (src/lib/locationMap.js)
+
+Previous behavior: tap invisible zone → `discoverHotspot()` → refresh → visible dot appears → tap dot → fire event. Two-step, and the secret became public (visible dot).
+
+New behavior: tap invisible zone → fire `onDiscover` event immediately → no dot ever. Zone stays invisible permanently. `once: true` events (Frank's office) fire once then go silent; subsequent taps do nothing. The invisible zone is always present regardless of prior discovery.
+
+**Why:** discovery is the secret, not just the content. Players who find a hidden spot share the location in chat in their own words ("top left corner of Paddy's under the staircase"). Other players have to actually find it. Adds surprise and genuine word-of-mouth social play without any additional UX complexity.
+
+Removed `isHotspotDiscovered`/`discoverHotspot` from `_visibleHotspots` and hidden zone handler. `_hiddenHotspots` helper removed entirely — hidden hotspots now rendered directly from `node.hotspots.filter(h => h.hidden)`.
+
+---
+
+## 2026-12-23 — Social encounter UI, conditional item use, Wally + Bonnie
+
+### Social encounter system (src/lib/socialEncounter.js, src/systems/EventSystem.js, src/lib/locationMap.js)
+
+New mid-tier encounter format between auto-resolve text events and full Battle.js boss fights. When an `onExplore` event has `choices[]`, EventSystem returns a `social_encounter` scene event instead of auto-resolving. `locationMap._resolveExplore` detects it, opens `SocialEncounter` HTML overlay (portrait left, speaker + text + choice buttons right), waits for player pick, then applies the chosen choice's effects via `applyChoiceEffects` and continues normal server sync.
+
+Mobile: portrait stacks on top, buttons full-width, 44px+ touch targets, slides up from bottom. Landscape: portrait narrows to 140px, padding compressed.
+
+**Why HTML not Phaser:** same reason as shop overlay — scrollable, event-driven, easier to maintain than Phaser containers.
+
+### EventSystem weighted explore pool (src/systems/EventSystem.js)
+
+`onExplore` evaluation now splits events into two buckets: weighted (have `weight` field — compete for a single slot per explore) and scheme-specific (no `weight` — fire whenever scheme tag matches). Weighted events go through `_pickWeighted()`. This lets encounter events like Wally and Bonnie appear randomly without every explore spawning all of them at once. Scheme-specific events (alley_explore_sneaky etc.) still fire whenever their condition matches.
+
+**Why:** without the split, all matching onExplore events would fire simultaneously — Wally AND Bonnie AND the scheme outcome in one explore. Weighted pool = one surprise per explore, scheme events = always your scheme's consequence.
+
+### Conditional item use (src/systems/ItemSystem.js, src/scenes/Battle.js, src/lib/inventoryPanel.js)
+
+Items can now have `conditionalUse[]` in `items.json`. Each entry has `conditions` (nodeId, schemeTag, locationState, chaosLevel, useContext) and `effects[]` + `notify`. First matching condition wins and replaces the base effect entirely. Players don't see conditions — they discover them through play.
+
+`resolveItemUse(itemDef, useContext)` checks conditions against current GS (node, scheme, etc.) and returns `{ effects, notify, isConditional }`. Battle._applyItem now calls this and routes to `_applyBattleEffects` (handles all effect types including random_outcome, legacy conditional_effect). inventoryPanel map USE now applies effects via `applyItemEffectsMap` (GS-based) and shows a toast before closing.
+
+**Why:** some items should seem useless until you figure out the right context. Fits the Sunny formula — Charlie's mop is a weapon, Wally's lemonade is a miracle, Bonnie's casserole is dangerous unless you're at Paddy's. Discovery is the reward, not the item itself.
+
+### New sprites: Mac's Mom, Bonnie Kelly, Wally (public/assets/, public/data/sprites.json)
+
+Mac's Mom (`mob_macs_mom`): static + attack (shrug/smoke, 8 frames) + death (burns down like a cigarette, ash flies away). Suburbs location boss, scale 0.5, not in MOB_TYPES random pool.
+
+Bonnie Kelly (`portrait_bonnie`): 1024×1024 portrait, bust crop, worried/warm expression. Social encounter talking head.
+
+Wally (`portrait_wally`): 1024×1024 portrait, enormous smile, aggressively cheerful. Social encounter talking head. Generated via Spiral GPT Image 2.5 Sunburst edit with two reference photos each.
+
+### Wally + Bonnie events (public/data/events.json)
+
+`suburbs_wally` (weight 2) and `suburbs_bonnie` (weight 1) — `onExplore` social encounters at Suburbs. Both have 4 choices, scheme-required choices for sneaky/aggressive/defensive/selfish/weird. Grants encounter items: `wallys_lemonade` (Wally), `bonnies_casserole` / `kitten_mittens` (Bonnie).
+
+### New encounter items (public/data/items.json)
+
+`wallys_lemonade`: heals 5 HP base. Conditional: suburbs + defensive scheme = full party heal (999 HP). "It was incredible lemonade."
+
+`bonnies_casserole`: damages party 10 HP base. Conditional: at Paddy's = heal party 60 HP. Conditional: weird scheme = random item. "Charlie thought it was incredible."
+
+Conditional use added to existing weird items: `rat_king_crown` (alley = encounter skip), `huffing_bag` (alley+weird = +50 attack +30 speed), `dumpster_peach` (alley = heal+random_item), `charlie_work_mop` (paddy = +40 attack + party heal), `paint_thinner` (alley+aggressive = double damage).
+
+---
+
 ## 2026-12-22 — Explore system wired, multiplayer broadcast
 
 ### _resolveExplore fully wired (src/lib/locationMap.js, src/systems/EventSystem.js, src/lib/gameState.js)

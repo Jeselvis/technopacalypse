@@ -37,12 +37,17 @@ export class GameRoom {
 
     this.broadcastPresence()
 
-    // Send current inventory state to new joiner
-    const [inventory, gold, locationItems] = await Promise.all([
-      this._inv(), this._gold(), this._locItems()
+    // Send current inventory + hidden spot payloads to new joiner
+    const [inventory, gold, locationItems, hiddenSpotPayloads] = await Promise.all([
+      this._inv(), this._gold(), this._locItems(), this._hiddenSpotPayloads()
     ])
     this._knownInventory = inventory
     server.send(JSON.stringify({ type: 'inventory:sync', inventory, gold, locationItems }))
+    if (Object.keys(hiddenSpotPayloads).length > 0) {
+      for (const [spotId, payload] of Object.entries(hiddenSpotPayloads)) {
+        server.send(JSON.stringify({ type: 'hidden_spot:loaded', spotId, ...payload }))
+      }
+    }
 
     return new Response(null, { status: 101, webSocket: client })
   }
@@ -77,6 +82,22 @@ export class GameRoom {
       case 'explore:resolved':
         await this._handleExplore(msg)
         break
+
+      case 'hidden_spot:load': {
+        const payloads = await this._hiddenSpotPayloads()
+        payloads[msg.spotId] = { effects: msg.effects ?? [], notify: msg.notify ?? null }
+        await this.state.storage.put('hiddenSpotPayloads', payloads)
+        this.broadcast({ type: 'hidden_spot:loaded', spotId: msg.spotId, effects: msg.effects, notify: msg.notify })
+        break
+      }
+
+      case 'hidden_spot:clear': {
+        const payloads = await this._hiddenSpotPayloads()
+        delete payloads[msg.spotId]
+        await this.state.storage.put('hiddenSpotPayloads', payloads)
+        this.broadcast({ type: 'hidden_spot:cleared', spotId: msg.spotId })
+        break
+      }
     }
   }
 
@@ -190,9 +211,10 @@ export class GameRoom {
 
   // ── Inventory (server-authoritative) ──────────────────────────────────────
 
-  async _inv()          { return (await this.state.storage.get('inventory'))    ?? [] }
-  async _gold()         { return (await this.state.storage.get('gold'))         ?? 100 }
-  async _locItems()     { return (await this.state.storage.get('locationItems')) ?? {} }
+  async _inv()                { return (await this.state.storage.get('inventory'))          ?? [] }
+  async _gold()               { return (await this.state.storage.get('gold'))               ?? 100 }
+  async _locItems()           { return (await this.state.storage.get('locationItems'))       ?? {} }
+  async _hiddenSpotPayloads() { return (await this.state.storage.get('hiddenSpotPayloads')) ?? {} }
 
   async _syncInventory() {
     const [inventory, gold, locationItems] = await Promise.all([

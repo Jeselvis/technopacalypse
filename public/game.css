@@ -566,3 +566,85 @@ input:focus { border-color: var(--green); }
   background: var(--green);
   opacity: 0.85;
 }
+
+/* ── Social Encounter ───────────────────────────────────────────────────────── */
+
+.se-overlay {
+  position: fixed; inset: 0;
+  background: rgba(13, 7, 22, 0.88);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 35;
+  opacity: 0; transition: opacity 0.18s ease;
+  font-family: var(--font);
+  padding: 16px; box-sizing: border-box;
+}
+.se-overlay.se-visible { opacity: 1; }
+
+.se-inner {
+  display: flex; flex-direction: row;
+  background: var(--panel);
+  border: 1px solid var(--gold);
+  max-width: 620px; width: 100%;
+  overflow: hidden;
+}
+
+.se-portrait-wrap {
+  width: 200px; min-width: 200px;
+  display: flex; align-items: flex-end; justify-content: center;
+  background: #0a0514; overflow: hidden;
+}
+.se-portrait {
+  width: 100%; height: auto; display: block;
+  image-rendering: pixelated;
+}
+
+.se-content {
+  flex: 1; display: flex; flex-direction: column;
+  padding: 20px 20px 16px; gap: 10px; min-width: 0;
+}
+
+.se-speaker {
+  font-size: 11px; color: var(--gold);
+  font-weight: bold; letter-spacing: 1px; text-transform: uppercase;
+}
+
+.se-text {
+  font-size: 13px; color: #c8b8e8; line-height: 1.55;
+}
+
+.se-choices {
+  display: flex; flex-direction: column; gap: 8px;
+  margin-top: auto; padding-top: 12px;
+}
+
+.se-choice {
+  font-family: var(--font); font-size: 13px; color: var(--muted);
+  background: none; border: 1px solid var(--border);
+  padding: 10px 14px; min-height: 44px;
+  text-align: left; cursor: pointer; line-height: 1.3;
+  transition: color 0.1s, border-color 0.1s;
+}
+.se-choice:hover, .se-choice:focus {
+  color: var(--gold); border-color: var(--gold); outline: none;
+}
+
+/* Mobile portrait */
+@media (max-width: 520px) {
+  .se-overlay { padding: 0; align-items: flex-end; }
+  .se-inner {
+    flex-direction: column; width: 100%; max-height: 92vh;
+    overflow-y: auto; border-left: none; border-right: none; border-bottom: none;
+  }
+  .se-portrait-wrap { width: 100%; min-width: unset; height: 160px; }
+  .se-portrait { width: auto; height: 100%; max-width: 160px; }
+  .se-choice { font-size: 14px; min-height: 48px; }
+}
+
+/* Landscape phone */
+@media (max-height: 500px) {
+  .se-overlay { padding: 0; }
+  .se-inner { max-height: 100vh; overflow-y: auto; }
+  .se-portrait-wrap { width: 140px; min-width: 140px; }
+  .se-content { padding: 12px 14px; gap: 7px; }
+  .se-choice { min-height: 40px; padding: 8px 12px; }
+}

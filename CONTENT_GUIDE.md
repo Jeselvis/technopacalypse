@@ -176,7 +176,7 @@ No code change required. Any unknown `action` value routes through `onAction` �
 
 ### Items
 
-| id | name | effect | primary source |
+| id | name | base effect | primary source |
 |---|---|---|---|
 | `rum_ham` | Rum Ham | Heals party 180 HP | Wildwood shop |
 | `beer` | Beer | Heals one member 60 HP | Paddy's shop, bar events |
@@ -189,6 +189,52 @@ No code change required. Any unknown `action` value routes through `onAction` �
 | `mcpoyle_milk` | McPoyle Milk | Heals party 90 HP | Dairy farming (McPoyle event) |
 | `fight_milk` | Fight Milk | +25 attack AND heals 40 HP | Dairy farming |
 | `fight_milk_case` | Case of Fight Milk | Converts to $80 gold on use | Dairy farming (Fight Milk sold well) |
+| `huffing_bag` | Huffing Bag | Random: big buff OR damage party | Alley explore |
+| `rat_king_crown` | Rat King Crown | Paladin +15 attack | Alley explore |
+| `dumpster_peach` | Dumpster Peach | Heals one 50 HP | Alley explore |
+| `charlie_work_mop` | Charlie Work Mop | Paladin +20 attack (reusable) | Alley explore |
+| `paint_thinner` | Paint Thinner | -40 HP all enemies | Alley explore |
+| `wallys_lemonade` | Wally's Lemonade | Heals one 5 HP | Suburbs: Wally encounter |
+| `bonnies_casserole` | Bonnie's Casserole | Damages party 10 HP | Suburbs: Bonnie encounter |
+
+### Conditional item use
+
+Items can have a `conditionalUse[]` array in `items.json`. First matching condition wins and **replaces** the base effect. Players don't know conditions exist until they discover them through play.
+
+```ts
+{
+  id: string
+  effect: ItemEffect          // base use — fires when no condition matches
+  conditionalUse?: [
+    {
+      conditions: {
+        nodeId?: string        // must be at this location
+        schemeTag?: string     // active scheme must have this tag
+        locationState?: string // location must be in this state
+        chaosLevel?: { gte?: number, lt?: number }
+        useContext?: "battle" | "map"
+      }
+      effects: ItemEffect[]   // array of effects to apply instead
+      notify: string          // shown to player on trigger
+    }
+  ]
+}
+```
+
+**Examples in the wild:**
+
+| Item | Base | Condition | Conditional effect |
+|---|---|---|---|
+| `wallys_lemonade` | Heals 5 HP | suburbs + defensive scheme | Full party heal (999 HP) |
+| `bonnies_casserole` | Damages 10 HP | weird scheme | Random item |
+| `bonnies_casserole` | Damages 10 HP | at Paddy's | Heals party 60 HP |
+| `rat_king_crown` | Paladin +15 attack | at Alley | Skip next encounter |
+| `huffing_bag` | Random buff/damage | Alley + weird scheme | Massive buff (+50 attack, +30 speed) |
+| `dumpster_peach` | Heals 50 HP | at Alley | Heal + find random item |
+| `charlie_work_mop` | Paladin +20 attack | at Paddy's | +40 attack + party heals 30 |
+| `paint_thinner` | -40 HP enemies | Alley + aggressive scheme | -80 HP enemies |
+
+**Design rule:** base effects should be underwhelming or weird. Conditional effects reward knowing your character, your location, and your scheme. The discovery is the game.
 
 ### Multiplayer note — explore outcomes
 
@@ -274,6 +320,52 @@ wildwood_mcpoyle_sighting, wildwood_seagull_swarm
 ]
 ```
 
+### Reactive events (`reactTo`)
+
+Events with `reactTo` instead of `trigger` fire automatically when a signal is emitted anywhere in the game — no caller wiring needed. Same conditions/effects/once semantics as regular events.
+
+**Available signals:**
+
+| signal | when | context fields |
+|---|---|---|
+| `locationCleared` | boss beaten / location state → cleared | `nodeId` |
+| `locationControlled` | location state → controlled | `nodeId` |
+| `chaosTick` | `tick_chaos` effect fires | `nodeId`, `level` |
+| `bossDefeated` | Battle won | `bossId`, `nodeId` |
+
+**Use case — hidden spot payload:**
+```json
+{
+  "id": "alley_cleared_loads_frank_room",
+  "reactTo": "locationCleared",
+  "once": true,
+  "conditions": { "nodeId": "alley" },
+  "effects": [
+    { "type": "load_hidden_spot", "spotId": "paddys_back_office",
+      "effects": [{ "type": "gold_gain", "amount": 50 }],
+      "notify": "Frank celebrated. Something's in his back room." }
+  ]
+}
+```
+
+When alley clears → Frank's office silently gets a payload. Next time any player taps the invisible corner at Paddy's → they get the bonus. Players who don't know about the spot miss it entirely.
+
+**Use case — chaos escalation:**
+```json
+{
+  "id": "suburbs_chaos_loads_mac_note",
+  "reactTo": "chaosTick",
+  "conditions": { "nodeId": "suburbs", "chaosLevel": { "gte": 2 } },
+  "effects": [
+    { "type": "load_hidden_spot", "spotId": "suburbs_dumpster",
+      "effects": [{ "type": "dialog", "speaker": "deacon", "text": "mac was here. he left a note. it's mostly karate." }],
+      "notify": "Found something in the dumpster." }
+  ]
+}
+```
+
+**Rule:** `reactTo` events apply effects silently — no result modal shown to players. They only see the effect when they encounter it (tap a hidden spot, receive a loaded item, etc.).
+
 ### Generation prompt template
 
 > Generate N new events for Technopacalypse following the schema above. Each event must:
@@ -346,7 +438,7 @@ Complications must have matching events in `events.json` with `"trigger": "onArr
 
 ## Scheme Tags Reference
 
-Schemes are picked by players before travel. The active scheme's tags are checked on arrival. One tag per scheme (for now). Tags have loose personality alignments:
+Schemes are picked at explore time — when a player hits "Stir Things Up" at a location (not before travel). The active scheme's tag colors which `onExplore` event choices appear. One tag per scheme (for now). Tags have loose personality alignments:
 
 | tag | gang energy |
 |---|---|

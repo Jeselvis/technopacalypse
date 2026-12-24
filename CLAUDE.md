@@ -78,6 +78,7 @@ All five active — random pick per spawn.
 - `mob_rickety` — Rickety Cricket. 657×735 frame, scale 0.2, 6-frame anims (attack flipped from left-facing source).
 - `mob_wayne` ✅ — Wayne (mall mini-boss, "Charlie Gets Crippled"). 320×320 frame, scale 0.5, 8-frame anims. Has `walkRightFile` — Field.js uses directional walk anims instead of flip.
 - `mob_lawyer` ✅ — The Lawyer (roaming/mall boss). 320×320 frame, scale 0.5, 8-frame anims. Has `walkRightFile` — same directional walk logic.
+- `mob_macs_mom` ✅ — Mac's Mom (Suburbs location boss). 320×320 frame, scale 0.5. Static + attack only (no walk, no dead). Attack = does nothing (shrug/smoke, 8 frames). Location boss only — not in MOB_TYPES random pool.
 - Add new mob: drop sprites in assets, add entry to sprites.json with `mob: true` + walkFile/deadFile, add ID to `MOB_TYPES`.
 
 **Scale hierarchy (JRPG convention):**
@@ -151,9 +152,7 @@ All five active — random pick per spawn.
 
 ---
 
-## Planned scenes (not yet built)
-
-### Scenes — current status
+## Scenes — current status
 All core scenes exist. Key ones:
 - `Login.js` / `Lobby.js` / `Select.js` — auth + hero pick flow
 - `Map.js` — world map, travel, encounters, vote system, node visual states (glow/pulse/dim), scheme panel, party sprites (hero + kevin_static at 0.16 scale, solo = hero only)
@@ -170,22 +169,15 @@ Spatial hotspot UI triggered when clicking current node. Shows top-down location
 `collect` → collect earnings + roll return event (no confirm, fires modal with result)
 `shop` → opens shop sub-panel
 `rest` → heals party for gold (confirm required)
+`explore` → opens scheme panel → `onExplore` EventSystem evaluation ("Stir Things Up")
+`discover` → fires `onDiscover` EventSystem event for this `hotspotId` — hidden hotspot, reveals on first tap, shows result modal
+_(any other string)_ → fires `onAction` EventSystem event with `{ action, hotspotId, nodeId }` — fully config-driven, no code needed
 
 Conditions: `hasInstallation` (shows collect instead of install), `locationCleared` (unlocks post-boss actions).
+Hidden hotspots: `hidden: true` on a hotspot is **always invisible — no dot ever appears.** Tapping the zone fires the `onDiscover` event immediately. `once: true` events fire once then go silent; the zone stays invisible. Players share secret locations in chat. Discovery is word-of-mouth only. See CONTENT_GUIDE.md for full schema.
 
-### Map data (`public/data/map.json`) — not yet created
-```json
-{
-  "nodes": [
-    { "id": "town_start", "name": "Cowburb", "x": 120, "y": 300, "type": "town" },
-    { "id": "milk_lair", "name": "The Dairy", "x": 700, "y": 180, "type": "boss", "bossId": "milk" }
-  ],
-  "edges": [
-    { "from": "town_start", "to": "milk_lair", "encounterRate": 0.3,
-      "waypoints": [[200,310],[340,280],[480,250],[600,210]] }
-  ]
-}
-```
+### Map data (`public/data/map.json`)
+Exists. Nodes: `paddy`, `wildwood`, `alley`, `mall`, `suburbs`, `dairy`. Each node has `hotspots` array (hx/hy normalized, action type). Edges have waypoints + encounterRate. See CONTENT_GUIDE.md for full hotspot schema.
 
 ---
 
@@ -218,8 +210,8 @@ Five tags: `weird` `sneaky` `aggressive` `defensive` `selfish`
 
 **Why moved from travel:** picking a scheme before you know what you'll find is backwards. Sunny formula: show up, see the situation, then decide your angle. Scheme at explore = motivated choice that colors what options appear in the encounter.
 
-### Explore system (src/lib/locationMap.js, public/data/map.json)
-`action: "explore"` hotspot ("Stir Things Up") at: Alley, Mall, Suburbs, Ocean Shore.
+### Explore system (src/lib/locationMap.js, public/data/map.json) ✅ wired
+`action: "explore"` hotspot ("Stir Things Up") at: Alley, Mall, Suburbs, Ocean Shore (`wildwood`).
 
 Click → location panel closes → scheme panel → `_resolveExplore(node, schemePicked)`:
 - Snapshots GS state, calls `EventSystem.evaluate('onExplore', { nodeId, schemeTag })`, diffs state
@@ -234,13 +226,13 @@ Each location has a field boss — Sunny recurring character who shows up after 
 |---|---|---|
 | The Alley | Rickety Cricket | desperate, keeps getting worse mid-fight |
 | The Mall | The Lawyer | wins by litigation, drains gold every turn |
-| The Suburbs | Mac's Mom | barely moves, smoking, immune to half your attacks |
-| Ocean Shore | Da' Maniac | wrestling energy, unpredictable |
+| The Suburbs | Mac's Mom ✅ | barely moves, smoking, immune to half your attacks. Sprites done: static + attack. |
+| Ocean Shore (`wildwood`) | Da' Maniac | wrestling energy, unpredictable |
 | The Dairy | Milk Brothers | already built |
 
 ### Node types on arrival
 - **Field node** (Alley, Mall, Suburbs): explore hotspot + travel options. Explore → scheme → encounter.
-- **Town node** (Wildwood): rest + shop + explore hotspot
+- **Town node** (Ocean Shore / `wildwood`): rest + shop + explore hotspot
 - **Boss node** (The Dairy): arrival beat → boss fight starts
 - **Post-boss**: dot stays, location state flips to `cleared`/`controlled`
 
@@ -282,8 +274,9 @@ undiscovered → active → cleared → controlled
 ### The Suburbs (field → cleared)
 - After clearing: Mac's mom lives here. Special Mac event unlocks.
 
-### Wildwood (town, recurring)
+### Ocean Shore / Wildwood (`wildwood`, town, recurring)
 - GTL system: Gym (+attack), Tan (+speed), Laundry (cleanse debuffs) — costs gold
+- "Wildwood" is the old internal name — id is `wildwood`, display name is "Ocean Shore"
 
 ### The Mall (field → cleared)
 - After clearing: Therapist's office unlocks. "The Gang Gets Analyzed."
@@ -300,7 +293,7 @@ undiscovered → active → cleared → controlled
 
 ## Scheme outcomes (non-combat)
 
-Scheme tags picked during travel → resolve on arrival. No separate success roll — tag + location state = event.
+Scheme tags picked at explore time (not travel) → resolve on that explore. No separate success roll — tag + location state = event.
 
 | Location | Scheme tags | Outcome |
 |---|---|---|
@@ -311,8 +304,8 @@ Scheme tags picked during travel → resolve on arrival. No separate success rol
 | Mall | defensive | "The Gang Gets Analyzed" — each character gets stat buff based on their damage type |
 | Suburbs | defensive | "Normal Life" — full party heal, encounter rate 0 for next trip, crushing ennui |
 | Suburbs | selfish | Dennis's childhood home — Dennis gets massive attack buff, everyone else gets nothing |
-| Wildwood | aggressive | Frank challenges someone. 50/50: rum ham found (big heal) OR Frank gets dunked |
-| Wildwood | weird | Charlie tries to eat something from the ocean. Random effect. |
+| Ocean Shore | aggressive | Frank challenges someone. 50/50: rum ham found (big heal) OR Frank gets dunked |
+| Ocean Shore | weird | Charlie tries to eat something from the ocean. Random effect. |
 | Dairy (cleared) | selfish | "Frank's Expansion Plan" — pay 100 gold, passive income doubles |
 | Dairy (cleared) | weird | Kevin adopts a cow. Cow joins party temporarily. |
 
@@ -337,7 +330,7 @@ Locations that reach `controlled` state can have **ongoing things you set and ch
 Examples:
 - Frank's Dairy passive income: accrues gold between sessions, shown on arrival ("The dairy made $240 while you were gone.")
 - Paddy's bar mini-game: start a "shift" (costs Charlie), collect earnings next visit
-- GTL at Wildwood: pay for training → stat buff activates next session, not instant
+- GTL at Ocean Shore: pay for training → stat buff activates next session, not instant
 - Alley racket: set up a scheme, return to collect the take
 
 **Design principle:** these are "set and forget" — you trigger them, leave, come back later. Reward checking in. Gate bigger rewards behind longer waits (real time or in-game travel time). Keep it light — this isn't the main loop, just texture.

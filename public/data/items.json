@@ -5,14 +5,17 @@
     "cost": 80,
     "description": "A whole ham soaked in rum. Heals the party. Smells incredible.",
     "flavor": "Frank floated one of these out to sea. Best day of his life.",
-    "effect": { "type": "heal_party", "amount": 180 },
+    "effect": {
+      "type": "heal_party",
+      "amount": 180
+    },
     "consumable": true,
     "returnChance": 0.35,
     "sellPrices": {
-      "paddy":    35,
+      "paddy": 35,
       "wildwood": 65,
-      "alley":    20,
-      "mall":     30
+      "alley": 20,
+      "mall": 30
     }
   },
   "spray_tan": {
@@ -21,13 +24,17 @@
     "cost": 30,
     "description": "Looks ridiculous. +15 attack for one battle. Confidence is a hell of a drug.",
     "flavor": "GTL. You've done the G and the L. Now you're doing the T.",
-    "effect": { "type": "buff_attack", "amount": 15, "duration": "battle" },
+    "effect": {
+      "type": "buff_attack",
+      "amount": 15,
+      "duration": "battle"
+    },
     "consumable": true,
     "returnChance": 0.5,
     "sellPrices": {
       "wildwood": 20,
-      "mall":     18,
-      "suburbs":  12
+      "mall": 18,
+      "suburbs": 12
     }
   },
   "blowout": {
@@ -36,13 +43,17 @@
     "cost": 25,
     "description": "+20 speed for one battle. Hair is magnificent.",
     "flavor": "Pauly D energy.",
-    "effect": { "type": "buff_speed", "amount": 20, "duration": "battle" },
+    "effect": {
+      "type": "buff_speed",
+      "amount": 20,
+      "duration": "battle"
+    },
     "consumable": true,
     "returnChance": 0.5,
     "sellPrices": {
       "wildwood": 18,
-      "mall":     15,
-      "suburbs":  10
+      "mall": 15,
+      "suburbs": 10
     }
   },
   "beer": {
@@ -51,13 +62,16 @@
     "cost": 10,
     "description": "Heals one party member for 60 HP.",
     "flavor": "It's not a good beer but it's cold.",
-    "effect": { "type": "heal_one", "amount": 60 },
+    "effect": {
+      "type": "heal_one",
+      "amount": 60
+    },
     "consumable": true,
     "returnChance": 0.6,
     "sellPrices": {
-      "paddy":   6,
-      "alley":   5,
-      "mall":    4,
+      "paddy": 6,
+      "alley": 5,
+      "mall": 4,
       "suburbs": 3
     }
   },
@@ -67,13 +81,17 @@
     "cost": 0,
     "description": "Frank's cola. Gives +10 attack and a stomachache. Probably fine.",
     "flavor": "Wolf Cola. The official cola of the Wolfpack. Frank drinks several a day.",
-    "effect": { "type": "buff_attack", "amount": 10, "duration": "battle" },
+    "effect": {
+      "type": "buff_attack",
+      "amount": 10,
+      "duration": "battle"
+    },
     "consumable": true,
     "returnChance": 0.55,
     "sellPrices": {
       "paddy": 8,
       "alley": 6,
-      "mall":  10
+      "mall": 10
     }
   },
   "green_man_suit": {
@@ -82,7 +100,11 @@
     "cost": 0,
     "description": "+20 speed for one battle. Nobody sees you coming. You are the Green Man.",
     "flavor": "Charlie wears this to Eagles games. He also wears it other places.",
-    "effect": { "type": "buff_speed", "amount": 20, "duration": "battle" },
+    "effect": {
+      "type": "buff_speed",
+      "amount": 20,
+      "duration": "battle"
+    },
     "consumable": false,
     "returnChance": 0.4,
     "sellPrices": {
@@ -96,7 +118,9 @@
     "cost": 0,
     "description": "Mittens. For cats. Skip one enemy attack this battle. That's the whole product.",
     "flavor": "No more mittens on kittens. No more problems.",
-    "effect": { "type": "dodge_once" },
+    "effect": {
+      "type": "dodge_once"
+    },
     "consumable": true,
     "returnChance": 0.5,
     "sellPrices": {
@@ -110,7 +134,10 @@
     "cost": 0,
     "description": "Warm. Very warm. Heals 90 HP but everyone feels watched.",
     "flavor": "The McPoyles only drink milk. Warm milk. They are always watching.",
-    "effect": { "type": "heal_party", "amount": 90 },
+    "effect": {
+      "type": "heal_party",
+      "amount": 90
+    },
     "consumable": true,
     "returnChance": 0.35,
     "sellPrices": {
@@ -124,13 +151,15 @@
     "cost": 0,
     "description": "By crows, for crows. +25 attack AND heals 40 HP. Tastes like a fist.",
     "flavor": "Charlie and Mac made this. That's all we know.",
-    "effect": { "type": "fight_milk" },
+    "effect": {
+      "type": "fight_milk"
+    },
     "consumable": true,
     "returnChance": 0.5,
     "sellPrices": {
       "paddy": 15,
       "alley": 20,
-      "mall":  12
+      "mall": 12
     }
   },
   "fight_milk_case": {
@@ -139,95 +168,334 @@
     "cost": 0,
     "description": "A whole case. Sells well. Frank will want a cut.",
     "flavor": "There are twelve bottles. Charlie drank two of them already.",
-    "effect": { "type": "gold_gain", "amount": 80 },
+    "effect": {
+      "type": "gold_gain",
+      "amount": 80
+    },
     "consumable": true,
     "returnChance": 0.3,
     "sellPrices": {
       "paddy": 80,
       "alley": 60,
-      "mall":  70
+      "mall": 70
     }
   },
   "huffing_bag": {
     "name": "Huffing Bag",
-    "icon": "icon_trash_bag",
+    "icon": "icon_huffing_bag",
     "cost": 0,
     "description": "Random outcome. 50%: massive attack + speed buff. 50%: party loses 25 HP and sees something.",
     "flavor": "It smells like paint. And something else underneath the paint. Charlie says the something else is the good part.",
-    "effect": { "type": "random_outcome", "outcomes": [
-      { "weight": 0.5, "effects": [
-        { "type": "buff_attack", "amount": 30, "duration": "battle" },
-        { "type": "buff_speed", "amount": 25, "duration": "battle" }
-      ]},
-      { "weight": 0.5, "effects": [
-        { "type": "damage_party", "amount": 25 },
-        { "type": "buff_attack", "amount": 10, "duration": "battle" }
-      ]}
-    ]},
-    "consumable": true,
-    "returnChance": 0.0,
-    "sellPrices": { "paddy": 5, "alley": 12 }
-  },
-  "rat_king_crown": {
-    "name": "Rat King Crown",
-    "icon": "icon_trash_bag",
-    "cost": 0,
-    "description": "Charlie's rats fight for the party. Skip one random encounter in the alley. Anywhere else: +15 attack for Charlie for one battle.",
-    "flavor": "He is their king. This is not a metaphor. The rats understand something about Charlie that the rest of us do not.",
-    "effect": { "type": "conditional_effect",
-      "ifNode": "alley", "then": { "type": "encounter_skip", "count": 1 },
-      "else": { "type": "stat_buff", "target": "paladin", "stat": "attack", "amount": 15, "expires": "next_battle" }
+    "effect": {
+      "type": "random_outcome",
+      "outcomes": [
+        {
+          "weight": 0.5,
+          "effects": [
+            {
+              "type": "buff_attack",
+              "amount": 30,
+              "duration": "battle"
+            },
+            {
+              "type": "buff_speed",
+              "amount": 25,
+              "duration": "battle"
+            }
+          ]
+        },
+        {
+          "weight": 0.5,
+          "effects": [
+            {
+              "type": "damage_party",
+              "amount": 25
+            },
+            {
+              "type": "buff_attack",
+              "amount": 10,
+              "duration": "battle"
+            }
+          ]
+        }
+      ]
     },
     "consumable": true,
     "returnChance": 0.0,
-    "sellPrices": { "paddy": 8 }
+    "sellPrices": {
+      "paddy": 5,
+      "alley": 12
+    },
+    "conditionalUse": [
+      {
+        "conditions": {
+          "nodeId": "alley",
+          "schemeTag": "weird"
+        },
+        "effects": [
+          {
+            "type": "buff_attack",
+            "amount": 50
+          },
+          {
+            "type": "buff_speed",
+            "amount": 30
+          }
+        ],
+        "notify": "In the alley, with the right mindset, this hits different. +50 attack, +30 speed."
+      }
+    ]
+  },
+  "rat_king_crown": {
+    "name": "Rat King Crown",
+    "icon": "icon_rat_king_crown",
+    "cost": 0,
+    "description": "Charlie's rats fight for the party. Skip one random encounter in the alley. Anywhere else: +15 attack for Charlie for one battle.",
+    "flavor": "He is their king. This is not a metaphor. The rats understand something about Charlie that the rest of us do not.",
+    "effect": {
+      "type": "conditional_effect",
+      "ifNode": "alley",
+      "then": {
+        "type": "encounter_skip",
+        "count": 1
+      },
+      "else": {
+        "type": "stat_buff",
+        "target": "paladin",
+        "stat": "attack",
+        "amount": 15,
+        "expires": "next_battle"
+      }
+    },
+    "consumable": true,
+    "returnChance": 0.0,
+    "sellPrices": {
+      "paddy": 8
+    },
+    "conditionalUse": [
+      {
+        "conditions": {
+          "nodeId": "alley"
+        },
+        "effects": [
+          {
+            "type": "encounter_skip",
+            "count": 1
+          }
+        ],
+        "notify": "The rats know their king. Encounter avoided."
+      }
+    ]
   },
   "dumpster_peach": {
     "name": "Dumpster Peach",
-    "icon": "icon_trash_bag",
+    "icon": "icon_dumpster_peach",
     "cost": 0,
     "description": "Heals one party member for 50 HP. Probably fine.",
     "flavor": "Found in a dumpster. Charlie ate three before anyone could stop him. He said they were delicious. He seemed fine.",
-    "effect": { "type": "heal_one", "amount": 50 },
+    "effect": {
+      "type": "heal_one",
+      "amount": 50
+    },
     "consumable": true,
     "returnChance": 0.5,
-    "sellPrices": { "paddy": 4, "alley": 6 }
+    "sellPrices": {
+      "paddy": 4,
+      "alley": 6
+    },
+    "conditionalUse": [
+      {
+        "conditions": {
+          "nodeId": "alley"
+        },
+        "effects": [
+          {
+            "type": "heal_one",
+            "amount": 50
+          },
+          {
+            "type": "random_item"
+          }
+        ],
+        "notify": "Still good. Charlie finds something else in there too."
+      }
+    ]
   },
   "charlie_work_mop": {
     "name": "The Mop",
-    "icon": "icon_trash_bag",
+    "icon": "icon_charlie_work_mop",
     "cost": 0,
     "description": "+20 attack for Charlie for one battle. Hits all enemies.",
     "flavor": "It's not a weapon. Charlie insists it is not a weapon. He is using it as a weapon.",
-    "effect": { "type": "buff_attack", "target": "paladin", "amount": 20, "duration": "battle", "aoe": true },
+    "effect": {
+      "type": "buff_attack",
+      "target": "paladin",
+      "amount": 20,
+      "duration": "battle",
+      "aoe": true
+    },
     "consumable": false,
     "returnChance": 0.3,
-    "sellPrices": { "paddy": 6, "alley": 10 }
+    "sellPrices": {
+      "paddy": 6,
+      "alley": 10
+    },
+    "conditionalUse": [
+      {
+        "conditions": {
+          "nodeId": "paddy"
+        },
+        "effects": [
+          {
+            "type": "buff_attack",
+            "amount": 40
+          },
+          {
+            "type": "heal_party",
+            "amount": 30
+          }
+        ],
+        "notify": "He is in his element. +40 attack, party heals 30."
+      }
+    ]
   },
   "paint_thinner": {
     "name": "Paint Thinner",
-    "icon": "icon_trash_bag",
+    "icon": "icon_paint_thinner",
     "cost": 0,
     "description": "Deals 40 damage to all enemies. It is not meant to go on people.",
     "flavor": "It went on people.",
-    "effect": { "type": "damage_all_enemies", "amount": 40 },
+    "effect": {
+      "type": "damage_all_enemies",
+      "amount": 40
+    },
     "consumable": true,
     "returnChance": 0.0,
-    "sellPrices": { "alley": 8 }
+    "sellPrices": {
+      "alley": 8
+    },
+    "conditionalUse": [
+      {
+        "conditions": {
+          "nodeId": "alley",
+          "schemeTag": "aggressive"
+        },
+        "effects": [
+          {
+            "type": "damage_all_enemies",
+            "amount": 80
+          }
+        ],
+        "notify": "Home turf advantage. Full can, right in the face. -80 HP enemy."
+      }
+    ]
   },
-
   "trash_bag": {
     "name": "Trash Bag",
     "icon": "icon_trash_bag",
     "cost": 15,
     "description": "Charlie's thing. +20 HP, removes one status effect.",
     "flavor": "Charlie keeps several on his person at all times.",
-    "effect": { "type": "heal_one", "amount": 20, "cleanse": true },
+    "effect": {
+      "type": "heal_one",
+      "amount": 20,
+      "cleanse": true
+    },
     "consumable": true,
     "returnChance": 0.7,
     "sellPrices": {
       "paddy": 5,
       "alley": 8
+    }
+  },
+  "wallys_lemonade": {
+    "name": "Wally's Lemonade",
+    "icon": "icon_wallys_lemonade",
+    "cost": 0,
+    "description": "Warm lemonade from Wally. Probably fine.",
+    "flavor": "He made it himself. He always makes it himself.",
+    "effect": {
+      "type": "heal_one",
+      "amount": 5
+    },
+    "consumable": true,
+    "returnChance": 0.1,
+    "sellPrices": {
+      "paddy": 3
+    },
+    "conditionalUse": [
+      {
+        "conditions": {
+          "nodeId": "suburbs",
+          "schemeTag": "defensive"
+        },
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 999
+          }
+        ],
+        "notify": "It was incredible lemonade. Full party heal."
+      }
+    ]
+  },
+  "bonnies_casserole": {
+    "name": "Bonnie's Casserole",
+    "icon": "icon_bonnies_casserole",
+    "cost": 0,
+    "description": "She made it herself. It smells like effort.",
+    "flavor": "Charlie loves it. Everyone else has concerns.",
+    "effect": {
+      "type": "damage_party",
+      "amount": 10
+    },
+    "consumable": true,
+    "returnChance": 0.0,
+    "sellPrices": {},
+    "conditionalUse": [
+      {
+        "conditions": {
+          "nodeId": "paddy"
+        },
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 60
+          }
+        ],
+        "notify": "Actually pretty good in the Paddy's kitchen. Party heals 60."
+      },
+      {
+        "conditions": {
+          "schemeTag": "weird"
+        },
+        "effects": [
+          {
+            "type": "random_item"
+          }
+        ],
+        "notify": "Charlie thought it was incredible. Something happened."
+      }
+    ]
+  },
+  "poppins": {
+    "name": "Poppins",
+    "icon": "icon_poppins",
+    "cost": 0,
+    "description": "Mac's dog. Alive. Doing his own thing. He will cause problems.",
+    "flavor": "He ran away. He came back. He'll probably run away again.",
+    "effect": {
+      "type": "nothing"
+    },
+    "consumable": false,
+    "returnChance": 1.0,
+    "sellPrices": {
+      "paddy": 15,
+      "alley": 5,
+      "mall": 8,
+      "wildwood": 20,
+      "suburbs": 12,
+      "dairy": 10
     }
   }
 }

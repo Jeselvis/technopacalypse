@@ -40,6 +40,7 @@ export function init(registry, heroId, heroesData) {
     discoveredHotspots: [], // ids of hidden hotspots found by tapping blind
     itemLog: [],             // silent audit trail [{ action, itemId, actor, tick, ts }]
     chaosCounts: {},         // nodeId → number of explore actions taken there
+    hiddenSpotPayloads: {}, // spotId → { effects, notify } — loaded by events, cleared on find
   })
 }
 
@@ -228,6 +229,21 @@ export function markEventTriggered(id)  { set({ triggeredEvents: [...(get()?.tri
 
 export function isHotspotDiscovered(id) { return (get()?.discoveredHotspots ?? []).includes(id) }
 export function discoverHotspot(id)     { set({ discoveredHotspots: [...(get()?.discoveredHotspots ?? []), id] }) }
+
+// ── Hidden spot payloads ───────────────────────────────────────────────────
+// Any event can load a hidden spot with a surprise. Player finds it next visit.
+
+export function loadHiddenSpot(spotId, effects, notify = null) {
+  set({ hiddenSpotPayloads: { ...(get()?.hiddenSpotPayloads ?? {}), [spotId]: { effects, notify } } })
+}
+export function getHiddenSpotPayload(spotId) {
+  return (get()?.hiddenSpotPayloads ?? {})[spotId] ?? null
+}
+export function clearHiddenSpotPayload(spotId) {
+  const payloads = { ...(get()?.hiddenSpotPayloads ?? {}) }
+  delete payloads[spotId]
+  set({ hiddenSpotPayloads: payloads })
+}
 
 // ── Chaos ─────────────────────────────────────────────────────────────────
 

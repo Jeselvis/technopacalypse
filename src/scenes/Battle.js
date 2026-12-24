@@ -1,7 +1,9 @@
 // Final Fantasy style: you pick, the bots pick in secret, everything resolves.
 import Phaser from 'phaser'
 import { makeActor, play, background } from '../actors.js'
-import { addGold, updateMember, getParty } from '../lib/gameState.js'
+import { addGold, updateMember, getParty, getCurrentNode } from '../lib/gameState.js'
+import { resolveItemUse } from '../systems/ItemSystem.js'
+import { emit as busEmit } from '../systems/EventBus.js'
 import { checkTransition } from '../systems/LocationSystem.js'
 const R = Phaser.Math.Between
 const pick = a => a[R(0, a.length - 1)]
@@ -91,30 +93,65 @@ export default class Battle extends Phaser.Scene {
     })
   }
   _applyItem(itemDef) {
-    if (!itemDef?.effect) return
-    const { type, amount } = itemDef.effect
+    if (!itemDef) return
     const alive = this.party.filter(h => h.hp > 0)
     if (!alive.length) return
-
-    if (type === 'heal_party') {
-      alive.forEach(h => { h.hp = Math.min(h.max, h.hp + amount) })
-      this.log.setText(`Used ${itemDef.name}. Party heals ${amount}.`)
-    } else if (type === 'heal_one') {
-      const target = alive[0]
-      target.hp = Math.min(target.max, target.hp + amount)
-      this.log.setText(`Used ${itemDef.name}. ${target.name} heals ${amount}.`)
-    } else if (type === 'buff_attack') {
-      alive[0].attack = (alive[0].attack ?? 0) + amount
-      this.log.setText(`Used ${itemDef.name}. ${alive[0].name} +${amount} attack.`)
-    } else if (type === 'buff_speed') {
-      this.log.setText(`Used ${itemDef.name}. ${alive[0].name} moves first.`)
-    }
+    const { effects, notify } = resolveItemUse(itemDef, 'battle')
+    if (!effects.length) return
+    const log = this._applyBattleEffects(effects, alive)
+    this.log.setText(notify ?? (itemDef.name ? `Used ${itemDef.name}. ${log ?? ''}`.trim() : (log ?? '')))
     this.refresh()
   }
 
+  _applyBattleEffects(effects, alive) {
+    let log = null
+    for (const fx of effects) {
+      switch (fx.type) {
+        case 'heal_party':
+          alive.forEach(h => { h.hp = Math.min(h.max, h.hp + fx.amount) })
+          log = `Party heals ${fx.amount}.`; break
+        case 'heal_one':
+          if (alive[0]) { alive[0].hp = Math.min(alive[0].max, alive[0].hp + fx.amount); log = `${alive[0].name} heals ${fx.amount}.` }; break
+        case 'buff_attack':
+          if (alive[0]) { alive[0].attack = (alive[0].attack ?? 0) + fx.amount; log = `${alive[0].name} +${fx.amount} attack.` }; break
+        case 'buff_speed':
+          log = `${alive[0]?.name} moves first.`; break
+        case 'fight_milk':
+          alive.forEach(h => { h.hp = Math.min(h.max, h.hp + 40); h.attack = (h.attack ?? 0) + 25 })
+          log = `Fight Milk. +40 HP, +25 attack.`; break
+        case 'dodge_once':
+          if (alive[0]) { alive[0]._dodge = true; log = `${alive[0].name} will dodge next attack.` }; break
+        case 'damage_party':
+          this.party.forEach(h => { h.hp = Math.max(0, h.hp - fx.amount) })
+          log = `-${fx.amount} HP party.`; break
+        case 'damage_all_enemies':
+          if (this.boss) { this.boss.hp = Math.max(0, this.boss.hp - fx.amount); log = `-${fx.amount} HP enemy.` }; break
+        case 'gold_gain':
+          addGold(fx.amount); log = `+$${fx.amount}.`; break
+        case 'random_outcome': {
+          const roll = Math.random(); let cum = 0
+          for (const o of (fx.outcomes ?? [])) {
+            cum += o.weight
+            if (roll < cum) { log = this._applyBattleEffects(o.effects, alive); break }
+          }
+          break
+        }
+        case 'conditional_effect': {
+          // Legacy: ifNode/then/else — migrate items to conditionalUse[] when convenient
+          const matched = !fx.ifNode || getCurrentNode() === fx.ifNode
+          const target  = matched ? fx.then : fx.else
+          if (target) log = this._applyBattleEffects([target], alive)
+          break
+        }
+        default: break
+      }
+    }
+    return log
+  }
+
   finish(msg, won) {
-    // Sync HP back to gameState
     this.party.forEach(h => updateMember(h.id, { hp: h.hp, alive: h.hp > 0 }))
+    if (won) busEmit('bossDefeated', { bossId: this.bossId, nodeId: getCurrentNode() })
     this.refresh()
     this.log.setText(msg + '\n\n(tap to continue)')
     this.time.delayedCall(1200, () => this.input.once('pointerdown', () => {

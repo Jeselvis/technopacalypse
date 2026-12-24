@@ -1,7 +1,8 @@
 import * as GS from './gameState.js'
-import { isHotspotDiscovered, discoverHotspot } from './gameState.js'
 import { collect as collectInstallation, setup as setupInstallation } from '../systems/InstallationSystem.js'
-import { evaluate as evalEvents } from '../systems/EventSystem.js'
+import { evaluate as evalEvents, applyChoiceEffects } from '../systems/EventSystem.js'
+import SocialEncounter from './socialEncounter.js'
+import { hiddenSpotActions } from './socket.js'
 import { inventoryActions, exploreActions } from './socket.js'
 import ShopOverlay from './shopOverlay.js'
 
@@ -17,8 +18,9 @@ export default class LocationMap {
     this._container = null
     this._shopPanel = null
     this._confirmModal = null
-    this._shopOverlay = new ShopOverlay(scene)
-    this.isOpen     = false
+    this._shopOverlay      = new ShopOverlay(scene)
+    this._socialEncounter  = new SocialEncounter()
+    this.isOpen            = false
   }
 
   open(node) {
@@ -83,15 +85,16 @@ export default class LocationMap {
       objs.push(...this._buildHotspot(hs, node))
     }
 
-    // Secret hotspot zones — invisible, but tapping reveals them permanently
-    for (const hs of this._hiddenHotspots(node)) {
+    // Secret hotspot zones — always invisible, never become visible dots.
+    // Tap fires the event immediately. No dot is ever shown.
+    // Players share the location in chat. The secret is the spot, not just the content.
+    for (const hs of node.hotspots?.filter(h => h.hidden) ?? []) {
       const hx = IMG_X + hs.hx * IMG_W
       const hy = IMG_Y + hs.hy * IMG_H
       const zone = scene.add.zone(hx, hy, 56, 56).setInteractive()
       zone.on('pointerdown', (p) => {
         p.event.stopPropagation()
-        discoverHotspot(hs.id)
-        this.refresh()
+        this._doDiscover(hs, node)
       })
       objs.push(zone)
     }
@@ -121,17 +124,12 @@ export default class LocationMap {
     const hasInstall  = !!install
 
     return hotspots.filter(hs => {
-      // Hidden hotspots only appear once discovered
-      if (hs.hidden) return isHotspotDiscovered(hs.id)
+      if (hs.hidden) return false  // hidden hotspots never become visible dots
       if (hs.condition === 'hasInstallation'  && !hasInstall)  return false
       if (hs.condition === 'locationCleared'  && !isCleared)   return false
       if (hs.action === 'install' && hasInstall) return false
       return true
     })
-  }
-
-  _hiddenHotspots(node) {
-    return (node.hotspots ?? []).filter(hs => hs.hidden && !isHotspotDiscovered(hs.id))
   }
 
   // ── Hotspot rendering ────────────────────────────────────────────────────────
@@ -189,18 +187,26 @@ export default class LocationMap {
   async _resolveExplore(node, schemePicked) {
     GS.setActiveScheme({ tags: [schemePicked], resolveAt: node.id })
 
-    // Snapshot before evaluate — EventSystem applies effects optimistically to local GS
     const goldBefore  = GS.getGold()
     const chaosBefore = GS.getChaosLevel(node.id)
     const invBefore   = new Map(GS.getInventory().map(i => [i.id, i.qty]))
+    const context     = { nodeId: node.id, schemeTag: schemePicked, heroId: this.scene.registry.get('heroId') }
 
-    const sceneEvents = await evalEvents('onExplore', {
-      nodeId:    node.id,
-      schemeTag: schemePicked,
-      heroId:    this.scene.registry.get('heroId'),
-    })
+    const sceneEvents = await evalEvents('onExplore', context)
 
-    // Diff to find what changed — server applies authoritatively + broadcasts to all
+    const socialEvent = sceneEvents.find(e => e.type === 'social_encounter')
+    if (socialEvent) {
+      this._socialEncounter.open(socialEvent, (choiceEffects) => {
+        const choiceResults = applyChoiceEffects(choiceEffects, context)
+        this._finishExplore(node, schemePicked, goldBefore, chaosBefore, invBefore, choiceResults)
+      })
+      return
+    }
+
+    this._finishExplore(node, schemePicked, goldBefore, chaosBefore, invBefore, sceneEvents)
+  }
+
+  _finishExplore(node, schemePicked, goldBefore, chaosBefore, invBefore, sceneEvents) {
     const goldDelta   = GS.getGold() - goldBefore
     const chaosTicked = GS.getChaosLevel(node.id) > chaosBefore
 
@@ -214,18 +220,16 @@ export default class LocationMap {
       .filter(e => e.type === 'dialog')
       .map(e => ({ speaker: e.speaker, text: e.text }))
 
-    // Server applies gold/items, broadcasts dialogs to chat + inventory:sync to all players
     exploreActions.resolved({
-      nodeId:      node.id,
-      schemeTag:   schemePicked,
+      nodeId:    node.id,
+      schemeTag: schemePicked,
       goldDelta,
       itemGrants,
       dialogs,
       chaosTicked,
-      encounter:   sceneEvents.some(e => e.type === 'encounter'),
+      encounter: sceneEvents.some(e => e.type === 'encounter'),
     })
 
-    // Local: re-open panel as base layer, show result modal on top
     this.open(node)
     const displayEvents = sceneEvents.filter(e => e.type !== 'trigger_boss')
     if (displayEvents.length) this._showEventResult(displayEvents)
@@ -307,13 +311,22 @@ export default class LocationMap {
   }
 
   async _doDiscover(hs, node) {
-    const sceneEvents = await evalEvents('onDiscover', { nodeId: node.id, hotspotId: hs.id })
-    if (sceneEvents.length) {
-      this._showEventResult(sceneEvents)
-    } else {
-      // No event defined — just refresh so the revealed hotspot shows with normal state
-      this.refresh()
+    const context     = { nodeId: node.id, hotspotId: hs.id }
+    const baseEvents  = await evalEvents('onDiscover', context)
+
+    // Drain any payload loaded by other events (load_hidden_spot effect)
+    const payload = GS.getHiddenSpotPayload(hs.id)
+    let payloadEvents = []
+    if (payload) {
+      GS.clearHiddenSpotPayload(hs.id)
+      hiddenSpotActions.clear(hs.id)   // tell server + broadcast clear to all clients
+      payloadEvents = applyChoiceEffects(payload.effects, context)
+      if (payload.notify) payloadEvents.unshift({ type: 'notify', text: payload.notify })
     }
+
+    const all = [...payloadEvents, ...baseEvents]
+    if (all.length) this._showEventResult(all)
+    else this.refresh()
   }
 
   _showEventResult(sceneEvents) {

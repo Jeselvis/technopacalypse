@@ -1,4 +1,5 @@
 import * as GS from '../lib/gameState.js'
+import { emit } from './EventBus.js'
 
 let _mapCache = null
 
@@ -35,10 +36,12 @@ export function checkTransition(nodeId, trigger) {
 
   if (trigger === 'boss_cleared' && current === 'active') {
     setState(nodeId, 'cleared')
+    emit('locationCleared', { nodeId })
     return 'cleared'
   }
   if (trigger === 'gang_controls' && current === 'cleared') {
     setState(nodeId, 'controlled')
+    emit('locationControlled', { nodeId })
     return 'controlled'
   }
   return current

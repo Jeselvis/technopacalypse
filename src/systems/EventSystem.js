@@ -1,6 +1,8 @@
 import * as GS from '../lib/gameState.js'
 import { getChaosLevel, tickChaos } from '../lib/gameState.js'
 import { collect as collectInstallation } from './InstallationSystem.js'
+import { emit as busEmit } from './EventBus.js'
+import { hiddenSpotActions } from '../lib/socket.js'
 
 let _cache = null
 
@@ -18,15 +20,38 @@ export async function evaluate(trigger, context = {}) {
   const events = await loadEvents()
   const sceneEvents = []
 
+  // onExplore: weighted events compete for a single slot; scheme-specific events always fire
+  if (trigger === 'onExplore') {
+    const weighted = events.filter(e =>
+      e.trigger === trigger && e.weight != null &&
+      !GS.hasTriggeredEvent(e.id) &&
+      matchesConditions(e.conditions ?? {}, context)
+    )
+    const schemeSpecific = events.filter(e =>
+      e.trigger === trigger && e.weight == null &&
+      !GS.hasTriggeredEvent(e.id) &&
+      matchesConditions(e.conditions ?? {}, context)
+    )
+
+    if (weighted.length) {
+      const picked = _pickWeighted(weighted)
+      sceneEvents.push(..._processEvent(picked, context))
+    }
+    for (const event of schemeSpecific) {
+      sceneEvents.push(..._processEvent(event, context))
+    }
+    if (sceneEvents.length > 0 && GS.getActiveScheme()?.resolveAt === context.nodeId) {
+      GS.setActiveScheme(null)
+    }
+    return sceneEvents
+  }
+
   for (const event of events) {
     if (event.trigger !== trigger) continue
     if (event.once && GS.hasTriggeredEvent(event.id)) continue
     if (!matchesConditions(event.conditions ?? {}, context)) continue
 
-    const results = applyEffects(event.effects, context)
-    sceneEvents.push(...results)
-
-    if (event.once) GS.markEventTriggered(event.id)
+    sceneEvents.push(..._processEvent(event, context))
   }
 
   // Scheme consumed on first matching event
@@ -69,8 +94,53 @@ function matchesConditions(conditions, context) {
 
   if (conditions.hotspotId && context.hotspotId !== conditions.hotspotId) return false
   if (conditions.action    && context.action    !== conditions.action)    return false
+  if (conditions.hasItem   && !GS.hasItem(conditions.hasItem))            return false
 
   return true
+}
+
+export function applyChoiceEffects(effects, context = {}) {
+  return applyEffects(effects, context)
+}
+
+export function applyEffectsRaw(effects, context = {}) {
+  return applyEffects(effects, context)
+}
+
+export function matchConditions(conditions, context) {
+  return matchesConditions(conditions, context)
+}
+
+function _processEvent(event, context) {
+  const results = []
+  if (event.choices?.length) {
+    const scheme = GS.getActiveScheme()
+    const validChoices = event.choices.filter(c =>
+      !c.schemeRequired || scheme?.tags.includes(c.schemeRequired)
+    )
+    if (event.once) GS.markEventTriggered(event.id)
+    results.push({
+      type:        'social_encounter',
+      portrait:    event.portrait   ?? null,
+      speakerName: event.speaker    ?? null,
+      text:        event.flavor     ?? '',
+      choices:     validChoices,
+    })
+  } else {
+    results.push(...applyEffects(event.effects ?? [], context))
+    if (event.once) GS.markEventTriggered(event.id)
+  }
+  return results
+}
+
+function _pickWeighted(events) {
+  const total = events.reduce((sum, e) => sum + (e.weight ?? 1), 0)
+  let roll = Math.random() * total
+  for (const e of events) {
+    roll -= (e.weight ?? 1)
+    if (roll <= 0) return e
+  }
+  return events[events.length - 1]
 }
 
 function applyEffects(effects, context) {
@@ -184,12 +254,25 @@ const EFFECTS = {
   },
 
   tick_chaos: (fx, context) => {
-    tickChaos(fx.nodeId ?? context.nodeId)
+    const nodeId = fx.nodeId ?? context.nodeId
+    tickChaos(nodeId)
+    busEmit('chaosTick', { nodeId, level: getChaosLevel(nodeId) })
     return null
   },
 
   trigger_boss: (fx) => {
     return { type: 'trigger_boss', bossId: fx.bossId }
+  },
+
+  remove_item: (fx) => {
+    GS.useItem(fx.itemId)
+    return null
+  },
+
+  load_hidden_spot: (fx) => {
+    GS.loadHiddenSpot(fx.spotId, fx.effects ?? [], fx.notify ?? null)
+    hiddenSpotActions.load(fx.spotId, fx.effects ?? [], fx.notify ?? null)
+    return null
   },
 
   random_outcome: (fx) => {

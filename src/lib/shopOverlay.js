@@ -148,15 +148,19 @@ export default class ShopOverlay {
 
   async _confirmSell(item, node) {
     const price = item.sellPrices?.[node.id] ?? Math.floor((item.cost ?? 20) * 0.5)
+    const isPoppins = item.id === 'poppins'
 
     const modal = document.createElement('div')
     modal.className = 'shop-modal'
     modal.innerHTML = `
       <div class="shop-modal-box">
-        <div class="shop-modal-title">Sell ${item.name ?? item.id}?</div>
-        <div class="shop-modal-body">Get $${price} for it.<br><span style="color:var(--muted);font-size:11px">somebody might've grabbed it already. checking first.</span></div>
+        <div class="shop-modal-title">${isPoppins ? "Sell Mac's dog?" : `Sell ${item.name ?? item.id}?`}</div>
+        <div class="shop-modal-body">${isPoppins
+          ? `Get $${price} for him.<br><span style="color:var(--muted);font-size:11px">he will escape. frank will be thrilled. mac will find out.</span>`
+          : `Get $${price} for it.<br><span style="color:var(--muted);font-size:11px">somebody might've grabbed it already. checking first.</span>`
+        }</div>
         <div class="shop-modal-btns">
-          <button class="shop-btn shop-btn-sell" id="sell-confirm">Yeah, sell it.</button>
+          <button class="shop-btn shop-btn-sell" id="sell-confirm">${isPoppins ? 'Frank will buy him.' : 'Yeah, sell it.'}</button>
           <button class="shop-btn shop-btn-cancel" id="sell-cancel">Never mind.</button>
         </div>
       </div>

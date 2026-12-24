@@ -72,6 +72,13 @@ export const exploreActions = {
   resolved: (payload) => send('explore:resolved', payload),
 }
 
+export const hiddenSpotActions = {
+  load:    (spotId, effects, notify) => send('hidden_spot:load',  { spotId, effects, notify }),
+  clear:   (spotId)                  => send('hidden_spot:clear', { spotId }),
+  onLoad:  fn => on('hidden_spot:loaded',  fn),
+  onClear: fn => on('hidden_spot:cleared', fn),
+}
+
 export const gameEvents = {
   onField: fn => on('game:field', fn),
   onChaos: fn => on('chaos:update', fn),

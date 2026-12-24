@@ -6,6 +6,8 @@ import LocationMap from '../lib/locationMap.js'
 import InventoryPanel from '../lib/inventoryPanel.js'
 import SchemePanel from '../lib/schemePanel.js'
 import { evaluate as evalEvents } from '../systems/EventSystem.js'
+import { initReactiveEvents } from '../systems/EventBus.js'
+import { hiddenSpotActions } from '../lib/socket.js'
 import { tick as installTick } from '../systems/InstallationSystem.js'
 import * as GS from '../lib/gameState.js'
 
@@ -17,6 +19,9 @@ export default class Map extends Phaser.Scene {
   constructor() { super('Map') }
 
   create({ heroId } = {}) {
+    initReactiveEvents()
+    hiddenSpotActions.onLoad(({ spotId, effects, notify }) => GS.loadHiddenSpot(spotId, effects ?? [], notify ?? null))
+    hiddenSpotActions.onClear(({ spotId }) => GS.clearHiddenSpotPayload(spotId))
     if (heroId) this.registry.set('heroId', heroId)
     const resolvedHero = heroId ?? this.registry.get('heroId')
     setChatHero(resolvedHero)
