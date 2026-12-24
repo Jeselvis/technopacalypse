@@ -1,4 +1,5 @@
 import * as GS from '../lib/gameState.js'
+import { emit as busEmit } from './EventBus.js'
 
 // Resolve what happens when an item is used.
 // Checks conditionalUse[] first (first match wins), falls back to base effect.
@@ -11,6 +12,8 @@ export function resolveItemUse(itemDef, useContext = 'map') {
   const chaosLevel    = GS.getChaosLevel(nodeId)
 
   const ctx = { nodeId, schemeTag, locationState, chaosLevel, useContext }
+
+  busEmit('itemUsed', { itemId: itemDef.id, nodeId, useContext })
 
   for (const cond of (itemDef.conditionalUse ?? [])) {
     if (_matches(cond.conditions ?? {}, ctx)) {

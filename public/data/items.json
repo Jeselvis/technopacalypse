@@ -497,5 +497,127 @@
       "suburbs": 12,
       "dairy": 10
     }
+  },
+  "dees_braid": {
+    "name": "Dee's Braid",
+    "icon": "icon_dees_braid",
+    "cost": 0,
+    "description": "Still has scalp attached. She doesn't know it's here.",
+    "flavor": "Ripped clean off on the drop tower at the boardwalk. Dennis threw up.",
+    "effect": {
+      "type": "nothing"
+    },
+    "consumable": true,
+    "returnChance": 0.0,
+    "sellPrices": {
+      "paddy": 2
+    },
+    "conditionalUse": [
+      {
+        "conditions": {
+          "useContext": "battle",
+          "schemeTag": "aggressive"
+        },
+        "effects": [
+          {
+            "type": "damage_all_enemies",
+            "amount": 25
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "mac threw it. it worked. nobody is more surprised than mac."
+          }
+        ],
+        "notify": "Mac threw Dee's braid. -25 HP enemy."
+      },
+      {
+        "conditions": {
+          "schemeTag": "weird"
+        },
+        "effects": [
+          {
+            "type": "random_item"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "there was something in the pocket. i'm keeping it."
+          }
+        ],
+        "notify": "Charlie found something in the pocket."
+      },
+      {
+        "conditions": {
+          "nodeId": "wildwood"
+        },
+        "effects": [
+          {
+            "type": "heal_one",
+            "amount": 60
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "i feel lighter. i feel free. i feel like this was supposed to happen."
+          }
+        ],
+        "notify": "Dee feels liberated. +60 HP."
+      }
+    ]
+  },
+  "beach_treasure": {
+    "name": "Beach Treasure",
+    "icon": "icon_beach_treasure",
+    "cost": 0,
+    "description": "Something found on the beach at night. Could be anything.",
+    "flavor": "Charlie found this. He was very excited about it. Nobody else was.",
+    "effect": {
+      "type": "nothing"
+    },
+    "consumable": true,
+    "returnChance": 0.2,
+    "sellPrices": {
+      "paddy": 10,
+      "alley": 20,
+      "mall": 8,
+      "wildwood": 5
+    },
+    "conditionalUse": [
+      {
+        "conditions": {
+          "nodeId": "paddy",
+          "schemeTag": "weird"
+        },
+        "effects": [
+          {
+            "type": "random_item"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "charlie identified it. he was right. i don't know how."
+          }
+        ],
+        "notify": "Charlie knew exactly what it was."
+      },
+      {
+        "conditions": {
+          "nodeId": "alley"
+        },
+        "effects": [
+          {
+            "type": "gold_gain",
+            "amount": 25
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "i know a guy. don't ask questions."
+          }
+        ],
+        "notify": "Frank sold it for $25. No questions asked."
+      }
+    ]
   }
 }

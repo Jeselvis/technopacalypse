@@ -32,6 +32,8 @@ export default class Boot extends Phaser.Scene {
         if (c.altFile)    this.load.spritesheet(id + '_alt',  `assets/${c.altFile}`,  { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
         if (c.walkFile)      this.load.spritesheet(id + '_walk',       `assets/${c.walkFile}`,      { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
         if (c.walkRightFile) this.load.spritesheet(id + '_walk_right', `assets/${c.walkRightFile}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
+        if (c.moves) for (const mv of c.moves)
+          this.load.spritesheet(id + '_' + mv.id, `assets/${mv.file}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
       }
     })
     this.load.on('loaderror', f => console.warn(`Couldn't load ${f.url}. Check the file name in sprites.json.`))
@@ -49,7 +51,7 @@ export default class Boot extends Phaser.Scene {
     }).setOrigin(0.5)
 
     this.add.text(cx, cy - 54, 'Doing a bit.', {
-      fontFamily: 'monospace', fontSize: 14, color: '#3a2060'
+      fontFamily: 'monospace', fontSize: 14, color: '#7a6a9a'
     }).setOrigin(0.5)
 
     // Progress bar track
@@ -59,7 +61,7 @@ export default class Boot extends Phaser.Scene {
 
     // Cycling message text
     const msgText = this.add.text(cx, cy + 36, '', {
-      fontFamily: 'monospace', fontSize: 12, color: '#7a6a9a'
+      fontFamily: 'monospace', fontSize: 12, color: '#c8b8e8'
     }).setOrigin(0.5)
 
     // Kevin line — hidden until done
@@ -119,6 +121,13 @@ export default class Boot extends Phaser.Scene {
         this.anims.create({ key: `${id}:attack2`, frameRate: 6,
           frames: this.anims.generateFrameNumbers(id + '_alt', { start: 0, end: 7 }),
           repeat: 0 })
+      // Multi-move boss attack sheets
+      if (c.moves) for (const mv of c.moves) {
+        if (!this.textures.exists(id + '_' + mv.id)) continue
+        this.anims.create({ key: `${id}:${mv.id}`, frameRate: 6,
+          frames: this.anims.generateFrameNumbers(id + '_' + mv.id, { start: 0, end: 7 }),
+          repeat: 0 })
+      }
     }
     this.scene.start('Login')
   }

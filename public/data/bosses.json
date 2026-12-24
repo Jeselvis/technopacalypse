@@ -8,13 +8,44 @@
     "winText": "Cricket is down. He's moving though. He says he's fine.\n\n[kevin] is he okay\n[cleric] i'm fine. this is fine. i've had worse.",
     "loseText": "The gang has been beaten by a street priest.\n\nThis stays between us.",
     "moves": [
-      { "name": "Desperate Flail",   "anim": "attack", "damage": [70, 130],  "line": "Cricket flails wildly at {target}. The form is bad but the commitment is real." },
-      { "name": "Street Priest Howl","anim": "attack", "damage": [50, 90],   "line": "Cricket emits a sound at {target}. It shouldn't come from a person." },
-      { "name": "The Dive",          "anim": "attack", "damage": [90, 160],  "line": "Cricket throws himself completely at {target}. This is all he has." },
-      { "name": "Rock Bottom",       "anim": "attack", "damage": [0, 0],     "line": "Cricket takes a moment to describe how low things have gotten. Everyone is briefly unable to act." }
+      {
+        "name": "Desperate Flail",
+        "anim": "attack",
+        "damage": [
+          70,
+          130
+        ],
+        "line": "Cricket flails wildly at {target}. The form is bad but the commitment is real."
+      },
+      {
+        "name": "Street Priest Howl",
+        "anim": "attack",
+        "damage": [
+          50,
+          90
+        ],
+        "line": "Cricket emits a sound at {target}. It shouldn't come from a person."
+      },
+      {
+        "name": "The Dive",
+        "anim": "attack",
+        "damage": [
+          90,
+          160
+        ],
+        "line": "Cricket throws himself completely at {target}. This is all he has."
+      },
+      {
+        "name": "Rock Bottom",
+        "anim": "attack",
+        "damage": [
+          0,
+          0
+        ],
+        "line": "Cricket takes a moment to describe how low things have gotten. Everyone is briefly unable to act."
+      }
     ]
   },
-
   "milk": {
     "name": "The Milk Brothers",
     "hp": 3200,
@@ -23,9 +54,75 @@
     "loseText": "The party has been curdled.",
     "goldReward": 400,
     "moves": [
-      { "name": "Jug Swing", "anim": "attack", "damage": [110, 190], "line": "The Milk Brothers swing the jug at {target}." },
-      { "name": "Milk Jet", "anim": "attack", "damage": [80, 240], "line": "A jet of warm milk finds {target}." },
-      { "name": "Lactose Communion", "anim": "special", "damage": [0, 0], "line": "Lactose Communion. No damage. Everyone has to think about it." }
+      {
+        "name": "Jug Swing",
+        "anim": "attack",
+        "damage": [
+          110,
+          190
+        ],
+        "line": "The Milk Brothers swing the jug at {target}."
+      },
+      {
+        "name": "Milk Jet",
+        "anim": "attack",
+        "damage": [
+          80,
+          240
+        ],
+        "line": "A jet of warm milk finds {target}."
+      },
+      {
+        "name": "Lactose Communion",
+        "anim": "special",
+        "damage": [
+          0,
+          0
+        ],
+        "line": "Lactose Communion. No damage. Everyone has to think about it."
+      }
+    ]
+  },
+  "da_maniac": {
+    "name": "Da' Maniac",
+    "hp": 1200,
+    "bgId": "bg_wildwood",
+    "bossY": 200,
+    "goldReward": 180,
+    "winText": "Da' Maniac is down. He gives a thumbs up from the ground.\n\n[kevin] wait is he selling invigaron right now\n[baron] ...yes. he is.",
+    "loseText": "The gang has been defeated by a brain-damaged steroid enthusiast.\n\nFrank is trying to sign up for Invigaron.",
+    "moves": [
+      {
+        "name": "Invigaron Throw",
+        "anim": "invigaron",
+        "weight": 3,
+        "damage": [
+          25,
+          45
+        ],
+        "line": "Da' Maniac hurls an Invigaron bottle at {target}. Have you heard about this product?"
+      },
+      {
+        "name": "The Lamp",
+        "anim": "lamp",
+        "weight": 2,
+        "damage": [
+          40,
+          65
+        ],
+        "aoe": true,
+        "line": "Da' Maniac grabs something and smashes it. Everyone gets some."
+      },
+      {
+        "name": "Demons",
+        "anim": "demons",
+        "weight": 1,
+        "damage": [
+          0,
+          90
+        ],
+        "line": "Demons in Da' Maniac's head. {target} gets caught in whatever comes out."
+      }
     ]
   }
 }

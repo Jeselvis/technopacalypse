@@ -482,7 +482,7 @@
   },
   {
     "id": "wildwood_aggressive",
-    "trigger": "onArrive",
+    "trigger": "onExplore",
     "conditions": {
       "nodeId": "wildwood",
       "schemeTag": "aggressive"
@@ -522,11 +522,12 @@
           }
         ]
       }
-    ]
+    ],
+    "weight": 2
   },
   {
     "id": "wildwood_weird",
-    "trigger": "onArrive",
+    "trigger": "onExplore",
     "conditions": {
       "nodeId": "wildwood",
       "schemeTag": "weird"
@@ -540,7 +541,8 @@
         "speaker": "paladin",
         "text": "It tasted like the ocean but wrong. I feel different. Good different? Hard to say."
       }
-    ]
+    ],
+    "weight": 1
   },
   {
     "id": "wildwood_sneaky",
@@ -1011,6 +1013,111 @@
                 "text": "poppins is gone. i don't know when it happened. i'm sorry."
               }
             ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "wildwood_drop_tower_discover",
+    "trigger": "onDiscover",
+    "once": true,
+    "conditions": {
+      "nodeId": "wildwood",
+      "hotspotId": "wildwood_drop_tower"
+    },
+    "effects": [
+      {
+        "type": "dialog",
+        "speaker": "baron",
+        "text": "it was stuck in the mechanism. i recognized it immediately. i said nothing."
+      },
+      {
+        "type": "item_grant",
+        "itemId": "dees_braid"
+      },
+      {
+        "type": "notify",
+        "text": "found something caught in the drop tower"
+      }
+    ]
+  },
+  {
+    "id": "wildwood_waitress_night",
+    "trigger": "onExplore",
+    "weight": 1,
+    "conditions": {
+      "nodeId": "wildwood"
+    },
+    "portrait": "portrait_waitress",
+    "speaker": "The Waitress",
+    "flavor": "She's sitting on the beach alone. She looks like she's had a day.",
+    "choices": [
+      {
+        "label": "Sit with her.",
+        "effects": [
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "i sat next to her. she didn't leave. that's something. we watched the fireworks."
+          },
+          {
+            "type": "item_grant",
+            "itemId": "beach_treasure"
+          },
+          {
+            "type": "heal_party",
+            "amount": 40
+          }
+        ]
+      },
+      {
+        "label": "Offer her a drink.",
+        "schemeRequired": "defensive",
+        "effects": [
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "dee offered her something. they talked for a while. dee was almost normal about it."
+          },
+          {
+            "type": "item_grant",
+            "itemId": "beach_treasure"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "beer"
+          }
+        ]
+      },
+      {
+        "label": "Tell her about Charlie.",
+        "schemeRequired": "weird",
+        "effects": [
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "i mentioned charlie. she went very quiet for a long time. i don't think that helped."
+          },
+          {
+            "type": "damage_member",
+            "target": "kevin",
+            "amount": 15
+          }
+        ]
+      },
+      {
+        "label": "Walk past. We have places to be.",
+        "schemeRequired": "selfish",
+        "effects": [
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "she doesn't even register us. perfect. we're on a schedule."
+          },
+          {
+            "type": "encounter_skip",
+            "count": 1
           }
         ]
       }

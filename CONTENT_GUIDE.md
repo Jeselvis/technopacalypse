@@ -332,6 +332,7 @@ Events with `reactTo` instead of `trigger` fire automatically when a signal is e
 | `locationControlled` | location state → controlled | `nodeId` |
 | `chaosTick` | `tick_chaos` effect fires | `nodeId`, `level` |
 | `bossDefeated` | Battle won | `bossId`, `nodeId` |
+| `itemUsed` | Any item used (map or battle) | `itemId`, `nodeId`, `useContext` |
 
 **Use case — hidden spot payload:**
 ```json

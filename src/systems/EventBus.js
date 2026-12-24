@@ -5,10 +5,11 @@
  * that signal fires automatically, no caller wiring needed.
  *
  * Supported signals:
- *   locationCleared   { nodeId }
+ *   locationCleared    { nodeId }
  *   locationControlled { nodeId }
- *   chaosTick         { nodeId, level }
- *   bossDefeated      { bossId, nodeId }
+ *   chaosTick          { nodeId, level }
+ *   bossDefeated       { bossId, nodeId }
+ *   itemUsed           { itemId, nodeId, useContext: 'battle'|'map' }
  *
  * To add a reactive event: add `"reactTo": "<signal>"` to any event in
  * events.json instead of `"trigger"`. Same conditions/effects/once semantics.

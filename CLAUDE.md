@@ -350,10 +350,24 @@ public/data/
 src/
   systems/
     EventSystem.js      — condition matching, effect dispatch (the hub)
+    EventBus.js         — reactive push layer: emit signals, reactTo in events.json
     LocationSystem.js   — state transitions, what's unlocked here
     InstallationSystem.js — tick income, roll complications, collect
     SchemeSystem.js     — tag accumulation, resolveAt tracking
+    ItemSystem.js       — resolveItemUse: conditionalUse[] + itemUsed signal
 ```
+
+### EventBus signals
+
+Emitted automatically — handlers registered via `reactTo` in events.json.
+
+| Signal | Context | Emitted from |
+|---|---|---|
+| `locationCleared` | `{ nodeId }` | LocationSystem.checkTransition |
+| `locationControlled` | `{ nodeId }` | LocationSystem.checkTransition |
+| `chaosTick` | `{ nodeId, level }` | EventSystem EFFECTS.tick_chaos |
+| `bossDefeated` | `{ bossId, nodeId }` | Battle.finish |
+| `itemUsed` | `{ itemId, nodeId, useContext }` | ItemSystem.resolveItemUse |
 
 ### gameState shape
 

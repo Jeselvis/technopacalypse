@@ -4,6 +4,28 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-23 — EventBus, hidden spot payloads, itemUsed signal
+
+### EventBus reactive layer (src/systems/EventBus.js)
+
+Push-based signal/listener layer alongside EventSystem's pull model. Events in events.json with `reactTo` instead of `trigger` fire automatically when signals are emitted — no manual wiring. Initialized in Map.create() via `initReactiveEvents()` which loads events.json and registers handlers for every `reactTo` event.
+
+Active signals: `locationCleared`, `locationControlled` (LocationSystem.checkTransition), `chaosTick` (EventSystem EFFECTS.tick_chaos), `bossDefeated` (Battle.finish), `itemUsed` (ItemSystem.resolveItemUse — itemId, nodeId, useContext).
+
+**Why:** "when alley clears → load Frank's office with surprise" should be one event row, not code. Data-driven reactive chains, no plumbing required for each new consequence.
+
+### Hidden spot payload system (src/lib/gameState.js, worker/src/gameRoom.js)
+
+`load_hidden_spot` effect type: stashes `{ effects, notify }` keyed by spotId in GS. `_doDiscover` drains payload + fires normal `onDiscover` events. Any event can silently pre-load a hidden spot; player finds it next visit with no indication anything changed.
+
+**Multiplayer broadcast:** fully server-authoritative. `load_hidden_spot` → GS locally + `hidden_spot:load` to server → DO stores + broadcasts `hidden_spot:loaded` to ALL clients. Consume → `hidden_spot:clear` → DO removes + broadcasts `hidden_spot:cleared`. New joiners receive all active payloads on connect.
+
+### itemUsed signal (src/systems/ItemSystem.js)
+
+`resolveItemUse` emits `itemUsed` on the EventBus before returning resolved effects. Context: `{ itemId, nodeId, useContext }`. Enables `reactTo: "itemUsed"` events that fire unseen consequences when specific items are used at specific locations — emergent, discoverable through play.
+
+---
+
 ## 2026-12-23 — Hidden hotspots: no dot, fire immediately, secrets stay secret
 
 ### Hidden hotspot UX (src/lib/locationMap.js)

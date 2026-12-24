@@ -7,6 +7,12 @@ import { emit as busEmit } from '../systems/EventBus.js'
 import { checkTransition } from '../systems/LocationSystem.js'
 const R = Phaser.Math.Between
 const pick = a => a[R(0, a.length - 1)]
+const _pickWeighted = moves => {
+  const total = moves.reduce((s, m) => s + (m.weight ?? 1), 0)
+  let roll = Math.random() * total
+  for (const m of moves) { roll -= (m.weight ?? 1); if (roll <= 0) return m }
+  return moves[moves.length - 1]
+}
 const KEVIN = ['why is it looking at me', 'guys should we stick together', 'brb dog ate a sock', 'haha nice one', 'i took off work for this']
 export default class Battle extends Phaser.Scene {
   constructor() { super('Battle') }
@@ -73,11 +79,17 @@ export default class Battle extends Phaser.Scene {
     }
     const alive = this.party.filter(h => h.hp > 0)
     if (alive.length) {
-      const m = pick(this.boss.moves), t = pick(alive)
-      let d = R(...m.damage); if (t.guard) d = Math.round(d / 2)
-      t.hp -= d
+      const moves = this.boss.moves
+      const m = moves.some(x => x.weight != null) ? _pickWeighted(moves) : pick(moves)
+      const targets = m.aoe ? alive : [pick(alive)]
+      let totalDmg = 0
+      for (const t of targets) {
+        let d = R(...m.damage); if (t.guard) d = Math.round(d / 2)
+        t.hp -= d; totalDmg += d
+      }
       play(this.boss.s, this.bossId, m.anim)
-      out.push('', m.line.replace('{target}', t.name) + (d ? ` ${d}.` : ''))
+      const targetName = m.aoe ? 'everyone' : targets[0].name
+      out.push('', m.line.replace('{target}', targetName) + (totalDmg ? ` ${totalDmg}.` : ''))
       this.cameras.main.shake(180, .006)
     }
     const k = this.party.find(h => h.id === 'kevin')

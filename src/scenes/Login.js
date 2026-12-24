@@ -22,16 +22,16 @@ export default class Login extends Phaser.Scene {
 
         <div id="tab-login">
           <div style="display:flex;flex-direction:column;gap:12px">
-            <input id="login-user" placeholder="who are you" autocomplete="username" />
-            <input id="login-pass" type="password" placeholder="it's always sunny..." autocomplete="current-password" />
+            <input id="login-user" placeholder="username" autocomplete="username" />
+            <input id="login-pass" type="password" placeholder="password" autocomplete="current-password" />
             <button class="btn" id="login-btn">let me in</button>
           </div>
         </div>
 
         <div id="tab-register" style="display:none">
           <div style="display:flex;flex-direction:column;gap:12px">
-            <input id="reg-user" placeholder="pick a name (choose wisely)" autocomplete="username" />
-            <input id="reg-pass" type="password" placeholder="something only you know" autocomplete="new-password" />
+            <input id="reg-user" placeholder="username" autocomplete="username" />
+            <input id="reg-pass" type="password" placeholder="password" autocomplete="new-password" />
             <button class="btn" id="reg-btn">I'm in</button>
           </div>
         </div>

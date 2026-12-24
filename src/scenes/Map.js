@@ -365,7 +365,7 @@ export default class Map extends Phaser.Scene {
       const heroId = this.registry.get('heroId')
       this.hintText.setText('the gang is stirring things up...')
       this.time.delayedCall(600, () => {
-        this.scene.launch('Field', { heroId, returnTo: 'Map', resumePath: null })
+        this.scene.launch('Field', { heroId, returnTo: 'Map', resumePath: null, nodeId: this.currentNode })
         this.scene.sleep('Map')
       })
     })
@@ -546,7 +546,7 @@ export default class Map extends Phaser.Scene {
     const heroId = this.registry.get('heroId')
     this.hintText.setText('random encounter!')
     // Launch Field on top — Map sleeps, Field will wake us on completion
-    this.scene.launch('Field', { heroId, returnTo: 'Map', resumePath: { path, idx, targetId } })
+    this.scene.launch('Field', { heroId, returnTo: 'Map', resumePath: { path, idx, targetId }, nodeId: this.currentNode })
     this.scene.sleep('Map')
   }
 
