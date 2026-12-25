@@ -54,8 +54,8 @@ async function handleRequest(request, env) {
       if (!roomCode) return json({ error: 'Missing room' }, 400)
 
       const [keyName, keySecret] = env.ABLY_KEY.split(':')
-      const tokenRequest = await makeAblyTokenRequest(keyName, keySecret, payload.sub, roomCode)
-      return json(tokenRequest)
+      const token = await makeAblyToken(keyName, keySecret, payload.sub, roomCode)
+      return json(token)
     }
 
     // POST /api/vote — record vote, check consensus, publish if resolved
@@ -121,20 +121,21 @@ function json(data, status = 200) {
   })
 }
 
-async function makeAblyTokenRequest(keyName, keySecret, clientId, roomCode) {
-  const ttl        = 3_600_000
-  const timestamp  = Date.now()
-  const nonce      = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')
+async function makeAblyToken(keyName, keySecret, clientId, roomCode) {
   const capability = JSON.stringify({ [`room:${roomCode}`]: ['subscribe', 'publish', 'presence'] })
-
-  // Ably signing string: fields joined by newlines, trailing newline required
-  const toSign = [keyName, ttl, capability, clientId, timestamp, nonce].join('\n') + '\n'
-  const key    = await crypto.subtle.importKey('raw', new TextEncoder().encode(keySecret),
-    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-  const sig    = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(toSign))
-  const mac    = btoa(String.fromCharCode(...new Uint8Array(sig)))
-
-  return { keyName, ttl, capability, clientId, timestamp, nonce, mac }
+  const res = await fetch(
+    `https://rest.ably.io/keys/${keyName}/requestToken`,
+    {
+      method:  'POST',
+      headers: {
+        'Content-Type':  'application/json',
+        'Authorization': `Basic ${btoa(`${keyName}:${keySecret}`)}`
+      },
+      body: JSON.stringify({ clientId, capability, ttl: 3_600_000 })
+    }
+  )
+  if (!res.ok) throw new Error(`Ably token request failed: ${res.status}`)
+  return res.json()
 }
 
 function cors() {

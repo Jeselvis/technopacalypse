@@ -15,17 +15,22 @@ export async function connect(userId, username, roomCode) {
   _userId    = userId
   _username  = username
 
-  const tokenRes = await fetch(`/api/ably-token?room=${roomCode}`, {
-    headers: { Authorization: `Bearer ${localStorage.getItem('tp_token')}` }
-  })
-  if (!tokenRes.ok) {
-    const err = await tokenRes.json().catch(() => ({}))
-    throw new Error(err.error ?? `Ably token request failed (${tokenRes.status})`)
+  const fetchToken = async () => {
+    const res = await fetch(`/api/ably-token?room=${roomCode}`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('tp_token')}` }
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err.error ?? `Ably token request failed (${res.status})`)
+    }
+    return res.json()
   }
-  const tokenRequest = await tokenRes.json()
+
+  // Verify endpoint reachable before creating client
+  await fetchToken()
 
   client = createClient({
-    authCallback: (_params, callback) => callback(null, tokenRequest),
+    authCallback: (_params, callback) => fetchToken().then(t => callback(null, t)).catch(e => callback(e, null)),
     clientId: userId
   })
   channel = client.channels.get(`room:${roomCode}`)
