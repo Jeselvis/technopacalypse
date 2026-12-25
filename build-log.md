@@ -4,6 +4,34 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-25 — The Snail boss, salt item, ItemSystem rich useContext
+
+### The Snail — chaos-triggered roaming boss (`mob_snail`)
+
+Godling + Bard's cousin. Not a trash mob — chaos boss that escalates into any location. Suburbs at chaos ≥ 3, all others (mall, alley, wildwood) at chaos ≥ 4. `once: false` on all arrival events so she keeps coming back after each defeat.
+
+**Sprites** (5 files, 320×320, scale 0.5): static (photo ref: `gail the snail.png`), attack (drool flick), walk-L, walk-R, dead. Added to sprites.json as `mob_snail`.
+
+**Boss entry** (`bosses.json`): 900 HP, bgId `bg_suburbs`, 4 moves — Drool Flick (3×), She Asks How You're Doing (0 dmg stun energy, 2×), Unsolicited Hug (AoE, 2×), She Doesn't Get The Hint (1×). Win text: Godling disavows her, Bard conflicted, Kevin concerned.
+
+**4 chaos arrival events** appended to `events.json`. All `trigger_boss: "mob_snail"`.
+
+**Suburbs Corner Store** added to `map.json` — shop hotspot at hx:0.75 hy:0.4, sells `salt`, `beer`, `kitten_mittens`.
+
+### Salt item + ItemSystem `bossId` condition
+
+**Salt** (`items.json`): $8, base +5 attack (useless). Conditional: `useContext: "battle" + bossId: "mob_snail"` → 999 damage + Godling line "i've been waiting to do this since the third grade."
+
+**Why 999:** salt is the only counter to The Snail. Finding it, holding it, using it in the right fight is the entire payoff. It should end the encounter.
+
+**ItemSystem rich useContext** (`src/systems/ItemSystem.js`, `src/scenes/Battle.js`): `resolveItemUse` now accepts string OR object for `useContext`. Object form spreads into `ctx` — any field available to `_matches`. Battle passes `{ context: 'battle', bossId: this.bossId }`. Added `bossId` check to `_matches`. Fully backwards-compatible — existing `useContext: "battle"` string conditions still work. New condition fields: add one line to `_matches` + pass the field in the caller's useContext object.
+
+### CONTENT_GUIDE.md fix: missing effect types
+
+`combat` and `load_hidden_spot` were used in examples but absent from the effect types table. Both added with full param docs.
+
+---
+
 ## 2026-12-25 — Full hero sprite regeneration + directional attack system
 
 ### All 7 heroes regenerated (public/assets/, public/data/sprites.json)

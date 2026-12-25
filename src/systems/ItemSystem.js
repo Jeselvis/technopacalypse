@@ -11,9 +11,13 @@ export function resolveItemUse(itemDef, useContext = 'map') {
   const locationState = GS.getLocationState(nodeId)
   const chaosLevel    = GS.getChaosLevel(nodeId)
 
-  const ctx = { nodeId, schemeTag, locationState, chaosLevel, useContext }
+  // useContext can be a plain string ('map'/'battle') or a rich object { context, bossId, ... }
+  // Object form merges all fields into ctx so any field can be matched in conditionalUse conditions
+  const ctxStr = typeof useContext === 'string' ? useContext : (useContext.context ?? 'battle')
+  const ctx = { nodeId, schemeTag, locationState, chaosLevel, useContext: ctxStr,
+                ...(typeof useContext === 'object' ? useContext : {}) }
 
-  busEmit('itemUsed', { itemId: itemDef.id, nodeId, useContext })
+  busEmit('itemUsed', { itemId: itemDef.id, nodeId, useContext: ctxStr })
 
   for (const cond of (itemDef.conditionalUse ?? [])) {
     if (_matches(cond.conditions ?? {}, ctx)) {
@@ -74,6 +78,7 @@ function _matches(conditions, ctx) {
   if (conditions.schemeTag     && ctx.schemeTag     !== conditions.schemeTag)     return false
   if (conditions.locationState && ctx.locationState !== conditions.locationState) return false
   if (conditions.useContext    && ctx.useContext    !== conditions.useContext)    return false
+  if (conditions.bossId        && ctx.bossId        !== conditions.bossId)        return false
   if (conditions.chaosLevel) {
     if (conditions.chaosLevel.gte !== undefined && ctx.chaosLevel < conditions.chaosLevel.gte) return false
     if (conditions.chaosLevel.lt  !== undefined && ctx.chaosLevel >= conditions.chaosLevel.lt) return false

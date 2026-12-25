@@ -83,6 +83,46 @@
       }
     ]
   },
+  "mob_snail": {
+    "name": "The Snail",
+    "hp": 900,
+    "bgId": "bg_suburbs",
+    "bossY": 200,
+    "goldReward": 120,
+    "winText": "She's down. She's smiling.\n\n[godling] i don't know her.\n[bard] i feel terrible. i also do not feel terrible enough.\n[kevin] should we check on her",
+    "loseText": "The gang has been defeated by someone's cousin.\n\nGodling has left the group chat.",
+    "moves": [
+      {
+        "name": "Drool Flick",
+        "anim": "attack",
+        "weight": 3,
+        "damage": [40, 70],
+        "line": "She flicks drool at {target}. The accuracy is upsetting."
+      },
+      {
+        "name": "She Asks How You're Doing",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [0, 0],
+        "line": "She approaches {target} and asks how things are going. Nobody can move."
+      },
+      {
+        "name": "Unsolicited Hug",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [25, 50],
+        "aoe": true,
+        "line": "She hugs everyone. Nobody wanted this."
+      },
+      {
+        "name": "She Doesn't Get The Hint",
+        "anim": "attack",
+        "weight": 1,
+        "damage": [60, 100],
+        "line": "{target} backs away. She keeps coming. {target} backs away further. She is still coming."
+      }
+    ]
+  },
   "da_maniac": {
     "name": "The Mauler",
     "hp": 1200,

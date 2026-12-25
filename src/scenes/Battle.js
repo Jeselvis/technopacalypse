@@ -108,7 +108,7 @@ export default class Battle extends Phaser.Scene {
     if (!itemDef) return
     const alive = this.party.filter(h => h.hp > 0)
     if (!alive.length) return
-    const { effects, notify } = resolveItemUse(itemDef, 'battle')
+    const { effects, notify } = resolveItemUse(itemDef, { context: 'battle', bossId: this.bossId })
     if (!effects.length) return
     const log = this._applyBattleEffects(effects, alive)
     this.log.setText(notify ?? (itemDef.name ? `Used ${itemDef.name}. ${log ?? ''}`.trim() : (log ?? '')))

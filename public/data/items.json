@@ -620,6 +620,38 @@
       }
     ]
   },
+  "salt": {
+    "name": "Salt",
+    "icon": "icon_salt",
+    "cost": 8,
+    "description": "Table salt. Practically useless. Unless.",
+    "flavor": "Godling bought twelve of these at a hardware store. He wouldn't say why.",
+    "effect": {
+      "type": "buff_attack",
+      "amount": 5,
+      "duration": "battle"
+    },
+    "consumable": true,
+    "returnChance": 0.8,
+    "sellPrices": {
+      "suburbs": 4,
+      "paddy": 2,
+      "alley": 1
+    },
+    "conditionalUse": [
+      {
+        "conditions": {
+          "useContext": "battle",
+          "bossId": "mob_snail"
+        },
+        "effects": [
+          { "type": "damage_all_enemies", "amount": 999 },
+          { "type": "dialog", "speaker": "godling", "text": "i've been waiting to do this since the third grade." }
+        ],
+        "notify": "Salt deployed. It's extremely effective."
+      }
+    ]
+  },
   "sunscreen_tequila": {
     "name": "Sunscreen Tequila",
     "icon": "icon_sunscreen_tequila",

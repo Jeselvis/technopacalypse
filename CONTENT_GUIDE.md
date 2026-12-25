@@ -206,6 +206,8 @@ No code change required. Any unknown `action` value routes through `onAction` â†
 | `tick_chaos` | `nodeId: string` | Increments hidden chaos counter at location (triggers boss after threshold) |
 | `trigger_boss` | `bossId: string` | Transitions to boss fight for this location |
 | `encounter` | _(none)_ | Launches a Field encounter for all players in the room |
+| `combat` | _(none)_ | Alias for `encounter` â€” launches Field for all players (used in onExplore choices) |
+| `load_hidden_spot` | `spotId: string, effects: Effect[], notify: string` | Silently pre-loads a hidden hotspot with a payload; fires when player next discovers that spot |
 
 ### Locations
 
@@ -225,6 +227,7 @@ No code change required. Any unknown `action` value routes through `onAction` â†
 | `cricket` | Rickety Cricket | The Alley |
 | `da_maniac` | Da' Maniac | Ocean Shore |
 | `milk` | Milk Brothers | The Dairy |
+| `mob_snail` | The Snail | Suburbs â‰¥3 chaos, all others â‰¥4 chaos (roaming) |
 | `macs_mom` | Mac's Mom | The Suburbs _(planned)_ |
 | `lawyer` | The Lawyer | The Mall _(planned)_ |
 
@@ -271,6 +274,7 @@ No code change required. Any unknown `action` value routes through `onAction` â†
 | `wallys_lemonade` | Wally's Lemonade | Heals one 5 HP | Suburbs: Wally encounter |
 | `bonnies_casserole` | Bonnie's Casserole | Damages party 10 HP | Suburbs: Bonnie encounter |
 | `sunscreen_tequila` | Sunscreen Tequila | 50/50: huge buff OR party damage | Wildwood shop |
+| `salt` | Salt | +5 attack (base); 999 dmg vs `mob_snail` boss | Suburbs Corner Store |
 | `dees_braid` | Dee's Braid | Nothing (it's a braid) | Wildwood: drop tower hidden spot |
 | `beach_treasure` | Beach Treasure | Nothing (mystery junk) | Wildwood: Waitress night encounter |
 | `poppins` | Poppins | Causes events passively, runs away | Suburbs: Poppins encounter |
@@ -291,6 +295,9 @@ Items can have a `conditionalUse[]` array in `items.json`. First matching condit
         locationState?: string // location must be in this state
         chaosLevel?: { gte?: number, lt?: number }
         useContext?: "battle" | "map"
+        bossId?: string        // current boss id â€” only matches during that boss's fight
+        // Any field passed in the useContext object by the caller is available here.
+        // Add new fields to ItemSystem._matches (one line) + pass them in resolveItemUse call.
       }
       effects: ItemEffect[]   // array of effects to apply instead
       notify: string          // shown to player on trigger

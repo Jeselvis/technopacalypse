@@ -21,6 +21,7 @@ const MOB_ATTACK_RANGE= 55     // px — switch from walk to attack anim
 const MOB_TYPES       = ['mob_rat', 'mob_margaret', 'mob_maureen', 'mob_lepercorn', 'mob_rickety']
 const LOCATION_MOBS   = {
   wildwood: ['mob_beach_dog', 'mob_beach_dog', 'mob_beach_dog', 'mob_maureen', 'mob_rat'],
+  suburbs:  ['mob_rat', 'mob_margaret', 'mob_lepercorn', 'mob_rat', 'mob_maureen'],
 }
 
 // Walkable street area — tune to match bg_field art (buildings above, gutters at sides)

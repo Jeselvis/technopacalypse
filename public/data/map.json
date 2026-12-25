@@ -159,6 +159,7 @@
       "y": 365,
       "type": "field",
       "revealedAfter": "mall",
+      "shop": ["salt", "beer", "kitten_mittens"],
       "hotspots": [
         {
           "id": "explore",
@@ -166,6 +167,13 @@
           "hy": 0.6,
           "label": "Stir Things Up",
           "action": "explore"
+        },
+        {
+          "id": "shop",
+          "hx": 0.75,
+          "hy": 0.4,
+          "label": "Corner Store",
+          "action": "shop"
         }
       ]
     },

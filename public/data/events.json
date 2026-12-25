@@ -1399,6 +1399,46 @@
     ]
   },
   {
+    "id": "suburbs_snail_arrives",
+    "trigger": "onArrive",
+    "once": false,
+    "conditions": { "nodeId": "suburbs", "locationState": "active", "chaosLevel": { "gte": 3 } },
+    "effects": [
+      { "type": "dialog", "speaker": "godling", "text": "no. no no no. we need to leave right now." },
+      { "type": "trigger_boss", "bossId": "mob_snail" }
+    ]
+  },
+  {
+    "id": "mall_snail_arrives",
+    "trigger": "onArrive",
+    "once": false,
+    "conditions": { "nodeId": "mall", "chaosLevel": { "gte": 4 } },
+    "effects": [
+      { "type": "dialog", "speaker": "bard", "text": "is that. wait. how did she know we were here." },
+      { "type": "trigger_boss", "bossId": "mob_snail" }
+    ]
+  },
+  {
+    "id": "alley_snail_arrives",
+    "trigger": "onArrive",
+    "once": false,
+    "conditions": { "nodeId": "alley", "chaosLevel": { "gte": 4 } },
+    "effects": [
+      { "type": "dialog", "speaker": "kevin", "text": "oh hey, it's her again. she seems really happy to see us." },
+      { "type": "trigger_boss", "bossId": "mob_snail" }
+    ]
+  },
+  {
+    "id": "wildwood_snail_arrives",
+    "trigger": "onArrive",
+    "once": false,
+    "conditions": { "nodeId": "wildwood", "chaosLevel": { "gte": 4 } },
+    "effects": [
+      { "type": "dialog", "speaker": "godling", "text": "she followed us to the shore. she actually followed us to the shore." },
+      { "type": "trigger_boss", "bossId": "mob_snail" }
+    ]
+  },
+  {
     "id": "alley_cleared_loads_basement",
     "reactTo": "locationCleared",
     "once": true,

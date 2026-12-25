@@ -255,8 +255,15 @@ Each location has a field boss — Sunny recurring character who shows up after 
 | The Alley | Rickety Cricket | desperate, keeps getting worse mid-fight |
 | The Mall | The Lawyer | wins by litigation, drains gold every turn |
 | The Suburbs | Mac's Mom ✅ | barely moves, smoking, immune to half your attacks. Sprites done: static + attack. |
-| Ocean Shore (`wildwood`) | Da' Maniac | wrestling energy, unpredictable |
-| The Dairy | Milk Brothers | already built |
+| Ocean Shore (`wildwood`) | Da' Maniac ✅ | wrestling energy, unpredictable. Fully wired. |
+| The Dairy | Milk Brothers ✅ | already built |
+
+### The Snail (roaming chaos boss) ✅
+`mob_snail`. Godling + Bard's cousin. Oblivious, damp, flicks drool. NOT a trash mob — chaos-triggered boss that appears at any location once chaos escalates enough. First shows at Suburbs (chaos ≥ 3), then mall/alley/wildwood (chaos ≥ 4). `once: false` — she keeps coming back. Boss ID: `mob_snail`.
+
+**Counter:** `salt` item ($8, Corner Store in Suburbs). Base effect: +5 attack. Conditional on `bossId: "mob_snail"` → 999 damage + Godling line. Uses `bossId` condition in ItemSystem (see below).
+
+**Sprites:** static, attack (drool flick), walk-L, walk-R, dead. Scale 0.5, 320×320. Photo ref: `gail the snail.png`.
 
 ### Node types on arrival
 - **Field node** (Alley, Mall, Suburbs): explore hotspot + travel options. Explore → scheme → encounter.
@@ -708,6 +715,7 @@ Grouped by location. Not yet implemented — sprites needed.
 - **McPoyle Cousin** — feral, milk-based abilities, somehow there's always more of them
 
 ### Anywhere / Roaming
+- **The Snail** ✅ — `mob_snail`. Chaos-triggered boss (not trash mob). See Location bosses section above.
 - **The Lawyer** — can't be killed, wins by litigation, drains gold every turn
 - **Da' Maniac** — pro wrestling energy, bounces off walls, blood on him, unclear if his
 - **Psycho Pete** — the party is scared, Kevin is very scared
@@ -768,6 +776,7 @@ Use the structured 6-section prompt format — all sections required, only [Subj
 | Karen | middle-aged woman in business casual, highlighted hair, clipboard, furious expression, pointing finger |
 | Da' Maniac | wild-eyed pro wrestler in torn singlet, face paint half-smeared, arms raised, blood of unclear origin |
 | Dumpster Rat | large fat city rat standing upright, beady red eyes, holding a chicken bone, menacing |
+| The Snail | round-faced woman, slightly protruding teeth, damp stringy hair, oblivious cheerful expression, ill-fitting blouse and wide-leg pants, faint moisture sheen around her — Godling and Bard's cousin, completely unaware she is unwelcome |
 
 ---
 
