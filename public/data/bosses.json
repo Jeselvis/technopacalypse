@@ -83,6 +83,46 @@
       }
     ]
   },
+  "artemis": {
+    "name": "Artemis",
+    "hp": 750,
+    "bossY": 200,
+    "goldReward": 100,
+    "winText": "Artemis is down. She holds the pose.\n\n[godling] i can't believe that worked.\n[bard] i feel violated and also impressed.\n[kevin] is she okay. she looks okay. she looks great actually.",
+    "loseText": "The gang has been defeated by a twerk.\n\nNobody will talk about this.",
+    "moves": [
+      {
+        "name": "The Twerk",
+        "anim": "attack",
+        "weight": 3,
+        "damage": [30, 60],
+        "aoe": true,
+        "line": "Artemis twerks at the entire party. Everyone takes damage from sheer discomfort."
+      },
+      {
+        "name": "She's an Actress",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [0, 0],
+        "line": "{target} is forced to watch Artemis perform a monologue. {target} cannot move."
+      },
+      {
+        "name": "Dramatic Entrance",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [50, 90],
+        "line": "Artemis re-enters from offscreen for maximum impact. {target} takes the full force of it."
+      },
+      {
+        "name": "The Twerk (Encore)",
+        "anim": "attack",
+        "weight": 1,
+        "damage": [60, 100],
+        "aoe": true,
+        "line": "Nobody asked for an encore. Artemis does not care. Everyone suffers."
+      }
+    ]
+  },
   "mob_snail": {
     "name": "The Snail",
     "hp": 900,

@@ -151,6 +151,20 @@
       ]
     }
   },
+  "artemis": {
+    "file": "artemis-attack.png",
+    "staticFile": "artemis-static.png",
+    "walkFile": "artemis-walk.png",
+    "walkRightFile": "artemis-walk-right.png",
+    "deadFile": "artemis-dead.png",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.5,
+    "mob": true,
+    "anims": {
+      "attack": [0, 7]
+    }
+  },
   "mob_snail": {
     "file": "mob_snail-attack.png",
     "staticFile": "mob_snail-static.png",

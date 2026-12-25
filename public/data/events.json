@@ -1584,6 +1584,56 @@
     ]
   },
   {
+    "id": "paddy_artemis_arrives",
+    "trigger": "onArrive",
+    "once": false,
+    "conditions": { "nodeId": "paddy", "chaosLevel": { "gte": 3 } },
+    "effects": [
+      { "type": "dialog", "speaker": "bard", "text": "oh no. oh no no no." },
+      { "type": "trigger_boss", "bossId": "artemis" }
+    ]
+  },
+  {
+    "id": "alley_artemis_arrives",
+    "trigger": "onArrive",
+    "once": false,
+    "conditions": { "nodeId": "alley", "chaosLevel": { "gte": 3 } },
+    "effects": [
+      { "type": "dialog", "speaker": "kevin", "text": "she showed up in the alley. she said she heard there was a scene." },
+      { "type": "trigger_boss", "bossId": "artemis" }
+    ]
+  },
+  {
+    "id": "mall_artemis_arrives",
+    "trigger": "onArrive",
+    "once": false,
+    "conditions": { "nodeId": "mall", "chaosLevel": { "gte": 3 } },
+    "effects": [
+      { "type": "dialog", "speaker": "godling", "text": "she's here. she's always here when things are going badly." },
+      { "type": "trigger_boss", "bossId": "artemis" }
+    ]
+  },
+  {
+    "id": "suburbs_artemis_arrives",
+    "trigger": "onArrive",
+    "once": false,
+    "conditions": { "nodeId": "suburbs", "chaosLevel": { "gte": 3 } },
+    "effects": [
+      { "type": "dialog", "speaker": "baron", "text": "she followed us to the suburbs. i respect the commitment." },
+      { "type": "trigger_boss", "bossId": "artemis" }
+    ]
+  },
+  {
+    "id": "wildwood_artemis_arrives",
+    "trigger": "onArrive",
+    "once": false,
+    "conditions": { "nodeId": "wildwood", "chaosLevel": { "gte": 3 } },
+    "effects": [
+      { "type": "dialog", "speaker": "bard", "text": "she's on the beach. she's already started. there's nothing we can do." },
+      { "type": "trigger_boss", "bossId": "artemis" }
+    ]
+  },
+  {
     "id": "suburbs_snail_arrives",
     "trigger": "onArrive",
     "once": false,
