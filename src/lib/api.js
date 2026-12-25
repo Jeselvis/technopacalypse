@@ -29,7 +29,11 @@ async function post(path, body) {
     body: JSON.stringify(body)
   })
   const data = await safeJson(res)
-  if (!res.ok) throw new Error(data.error ?? 'Request failed')
+  if (!res.ok) {
+    const err = new Error(data.error ?? 'Request failed')
+    err.code = data.code ?? null
+    throw err
+  }
   return data
 }
 

@@ -47,7 +47,7 @@ export async function handleAuth(request, env) {
 
   if (url.pathname === '/api/auth/register') {
     const existing = await env.DB.prepare('SELECT id FROM users WHERE username = ?').bind(username).first()
-    if (existing) return json({ error: 'Username taken' }, 409)
+    if (existing) return json({ error: 'Username taken', code: 'USERNAME_TAKEN' }, 409)
     const id = randomHex()
     const salt = randomHex()
     const pass_hash = await pbkdf2(password, salt)

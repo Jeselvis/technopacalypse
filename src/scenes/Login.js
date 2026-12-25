@@ -82,7 +82,13 @@ export default class Login extends Phaser.Scene {
       this.destroy()
       this.scene.start('Lobby')
     } catch (err) {
-      errorEl.textContent = err.message
+      if (err.code === 'USERNAME_TAKEN') {
+        errorEl.textContent = `"${user}" already exists. Try logging in instead.`
+        this.switchTab('login')
+        this.overlay.querySelector('#login-user').value = user
+      } else {
+        errorEl.textContent = err.message
+      }
       btn.disabled = false
       btn.textContent = mode === 'login' ? 'let me in' : "I'm in"
     }
