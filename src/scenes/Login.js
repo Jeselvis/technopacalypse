@@ -13,11 +13,11 @@ export default class Login extends Phaser.Scene {
     this.overlay.innerHTML = `
       <div class="ui-panel">
         <h1>TECHPOCALYPSE</h1>
-        <p class="subtitle">doing a bit</p>
+        <p class="subtitle">doing a game</p>
 
         <div class="tabs">
-          <button class="tab active" data-tab="login">I have a bit</button>
-          <button class="tab"        data-tab="register">New bit</button>
+          <button class="tab active" data-tab="login">I have a game</button>
+          <button class="tab"        data-tab="register">New game</button>
         </div>
 
         <div id="tab-login">
@@ -31,7 +31,7 @@ export default class Login extends Phaser.Scene {
         <div id="tab-register" style="display:none">
           <div style="display:flex;flex-direction:column;gap:12px">
             <input id="reg-user" placeholder="username" autocomplete="username" />
-            <input id="reg-pass" type="password" placeholder="password" autocomplete="new-password" />
+            <input id="reg-pass" type="password" placeholder="create a password" autocomplete="new-password" />
             <button class="btn" id="reg-btn">I'm in</button>
           </div>
         </div>
