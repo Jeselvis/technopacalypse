@@ -19,6 +19,32 @@ Use this doc to generate new events, installations, and schemes that import dire
 | `baron` | Frank | Greedy, blunt, always eating something. Considers himself a genius. |
 | `cleric` | Cricket | Derelict Street Priest. Haunted. Things keep going wrong for him. |
 
+### IP rule — game names only
+
+**Never use Sunny character names in generated content.** Always use the game names. The humor comes from the situations, not the names.
+
+| Use this | Not this |
+|---|---|
+| Paladin | Charlie |
+| Deacon | Mac |
+| Bard | Dee |
+| Godling | Dennis |
+| Baron | Frank |
+| The Cleric / Rickety | Cricket / Rickety Cricket |
+| Sandy | The Waitress |
+| Millicent | Bonnie |
+| The Mauler | Da' Maniac |
+| Scraps | Poppins |
+| Crow Milk | Fight Milk |
+| Pack Cola | Wolf Cola |
+| Robe Milk | McPoyle Milk |
+| Cat Mittens | Kitten Mittens |
+| Millicent's Casserole | Bonnie's Casserole |
+| Bird Braid | Dee's Braid |
+| Powervitol | Invigaron |
+
+Speaker IDs in dialog (`"speaker": "paladin"`) already use game names — these are correct. The rule applies to all visible text: dialog content, flavor text, item names, choice labels, notify strings, event flavor lines.
+
 ---
 
 ## World context

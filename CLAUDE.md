@@ -61,7 +61,9 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 - `staticFile`: standing image → loaded as `id_static` texture
 - `deadFile`: death spritesheet → loaded as `id_dead`, registered as `id:defeated` anim (plays once)
 - `altFile`: alternate attack sheet → loaded as `id_alt`, registered as `id:attack2` (furlord uses this 30% of attacks)
-- `walkFile`: walk spritesheet → loaded as `id_walk`, registered as `id:walk` (looped, mob types only)
+- `walkFile`: walk spritesheet → loaded as `id_walk`, registered as `id:walk` (looped). Left-facing.
+- `walkRightFile`: walk spritesheet → loaded as `id_walk_right`, registered as `id:walk_right` (looped). Right-facing. **Must be genuinely redrawn, never mirrored.**
+- `attackRightFile`: attack spritesheet → loaded as `id_attack_right`, registered as `id:attack_right`. Right-facing attack. **Must be genuinely redrawn, never mirrored.**
 - `deadFrames`: override frame count for death sheet (default 8). Rat dead = 10 frames.
 - `mob: true`: all anims register as looped (attack loops while in range). Also enables walk anim.
 - Idle = static texture. Attack = Phaser auto-switches texture via AnimationFrame.textureKey — no manual setTexture needed.
@@ -82,8 +84,9 @@ All five active — random pick per spawn.
 - Add new mob: drop sprites in assets, add entry to sprites.json with `mob: true` + walkFile/deadFile, add ID to `MOB_TYPES`.
 
 **Scale hierarchy (JRPG convention):**
-- Trash mobs: scale 0.2–0.4 (smaller than heroes)
-- Non-trash named mobs / mini-bosses: scale 0.5 (noticeably bigger than heroes ~120px effective)
+- Heroes: **320×320 frames, scale 0.3** → 96px effective on screen
+- Trash mobs: scale 0.2–0.4, various frame sizes (visually smaller than heroes)
+- Non-trash named mobs / mini-bosses: scale 0.5, 320×320 → 160px effective (noticeably bigger)
 - Bosses: scale 2–4 (much bigger, screen-dominating)
 
 ### Sprite processing scripts (`raw/`)
@@ -92,17 +95,42 @@ All five active — random pick per spawn.
 - `process_splits.py` — builds from pre-split individual frames in `raw/splits/` (uniform canvas across all anims per mob, eliminates frame mismatch)
 
 ### Character → ID mapping
-| ID | Character | Flip |
+
+| ID | Character | Sprite status |
 |---|---|---|
-| paladin | Trash Paladin | — |
-| deacon | Karate Deacon | — |
-| godling | Vain Warlock | true |
-| bard | Bird Bard | true |
-| baron | Feral Aristocrat (Meat Baron) | — |
-| cleric | Street Priest | — |
-| furlord | Furlord | — |
-| kevin | Kevin | — |
-| milk | Milk Brothers (boss) | — |
+| paladin | Trash Paladin | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead |
+| bard | Bird Bard | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead |
+| deacon | Karate Deacon | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead. Photo ref: mac.png |
+| godling | Vain Warlock | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead. Photo ref: dennis.png |
+| baron | Feral Aristocrat (Meat Baron) | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead. Photo ref: frank.png |
+| cleric | Street Priest | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead. Photo ref: cricket.png |
+| furlord | Furlord | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead, attack2 (dual revolvers). Photo ref: frank.png |
+| kevin | Kevin | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead. Photo ref: badluckbrian.png |
+| milk | Milk Brothers (boss) | — existing, not regenerated |
+
+### Hero sprite regeneration workflow (Spiral / GPT Image 2.5 Sunburst)
+
+**Per character, in order:**
+1. **Static** — edit endpoint at `1024x1024`, `background: transparent`, `quality: high`. Upload actor photo + run edit endpoint with photo + canonical description. Text-to-image only for characters with no photo ref.
+2. **Chibi edit if needed** — edit endpoint on result: "make head larger, shorten legs/torso, JRPG chibi proportions, same costume".
+3. **Resize static** → 320×320 nearest-neighbor: `python3 -c "from PIL import Image; Image.open('x.png').resize((320,320),Image.NEAREST).save('y.png')"`
+4. **Upload 816×816 static** to Spiral as reference for all subsequent sheets.
+5. **Attack-L** (1280×640, edit endpoint): 3/4 JRPG side view, faces LEFT, attacks LEFT toward enemy. Never faces viewer.
+6. **Attack-R** (1280×640, edit endpoint): same attack, genuinely redrawn facing RIGHT. Never mirrored.
+7. **Walk-L** (1280×640, edit endpoint): 8-frame walk cycle, faces LEFT, moving LEFT.
+8. **Walk-R** (1280×640, edit endpoint): same walk, genuinely redrawn facing RIGHT. Never mirrored.
+9. **Dead** (1280×640, edit endpoint): 8-frame death anim, plays once, ends on ground.
+10. **sprites.json**: set `frameWidth: 320, frameHeight: 320, scale: 0.3`. Add `walkFile`, `walkRightFile`, `attackRightFile`. Remove `flip` if present.
+
+**Attack character-by-character:**
+- Paladin: wild chaotic spiked plank swing. Rat hangs on.
+- Bard: sings terribly into mic. Huge open mouth, jagged sound waves radiate outward.
+- Deacon: Mac-style karate dance — theatrical not lethal, looks like an audition. Cross nunchucks for show.
+- Godling: angles hand mirror to reflect gold light blast at enemy. Never exerts himself. Inspects nails after.
+- Baron: ham mace swing, eating simultaneously. Eggs fly out of pockets on impact.
+- Cleric: desperate flailing. Dog scrambles out of the way each swing.
+- Furlord: flashes fur coat open — blinding white-gold light erupts from inside. Alt attack (30%): dual revolvers from inside coat, fired with absolute composure, disappear back inside.
+- Kevin: accidentally effective. Helmet tips over eyes mid-swing. Looks surprised it worked.
 
 ---
 
@@ -154,7 +182,7 @@ All five active — random pick per spawn.
 
 ## Scenes — current status
 All core scenes exist. Key ones:
-- `Login.js` / `Lobby.js` / `Select.js` — auth + hero pick flow
+- `Login.js` / `Lobby.js` / `Select.js` — auth + hero pick flow. Login tabs: "I have a game" / "New game". Register password placeholder: "create a password". Subtitle: "doing a game".
 - `Map.js` — world map, travel, encounters, vote system, node visual states (glow/pulse/dim), scheme panel, party sprites (hero + kevin_static at 0.16 scale, solo = hero only)
 - `Field.js` — real-time trash mob phase. Mouse direction-latch controls (swipe to set heading, latch 300ms). Click restarts attack anim. Sprite-based mobs: walk→attack on proximity, death anim→vanish. Win/loss paintings full-screen on exit.
 - `Battle.js` — turn-based boss fight, item:used event from HUD
@@ -524,6 +552,19 @@ Bad output = reject, not crash. Same upgrade path as Kevin's dialogue — hardco
 
 ---
 
+## Deploy
+
+**Frontend (Cloudflare Pages):** GitHub auto-deploy not connected. Manual deploy:
+```bash
+npm run build
+npx wrangler pages deploy dist --project-name=technopacalypse-app
+```
+To connect auto-deploy: Cloudflare dashboard → Workers & Pages → technopacalypse-app → Settings → Builds & deployments → Connect to Git → GitHub → `Jeselvis/technopacalypse`. Build command: `npm run build`, output: `dist`.
+
+**Backend (Cloudflare Workers):** `cd worker && wrangler deploy`
+
+---
+
 ## Worker setup (first time)
 
 ```bash
@@ -554,13 +595,45 @@ npm run dev    # Vite on :5173, proxies /api and /ws to :8787
 4. Keep prompts consistent with game tone: dark pixel art, gritty urban fantasy, absurdist Sunny energy
 5. RetroDiffusion is finicky and credits are limited — one shot at a time, confirm result before next
 
-**Spiral MCP (GPT Image 2.5 Sunburst via fal):** alternative for sprites and character art. ~$0.03–0.06/image. Use edit endpoint (`openai/gpt-image-2.5/sunburst/edit`) with uploaded reference image for continuity across sheets. Text-to-image for new characters. Tools: `mcp__spiral__discover`, `mcp__spiral__run`, `mcp__spiral__upload_file`, `mcp__spiral__inspect`.
+**Spiral MCP (GPT Image 2.5 Sunburst):** primary tool for all hero/named-character sprites. ~$0.04–0.07/image. Use edit endpoint (`gpt-image-2.5-sunburst/edit`, provider: `openai`) with uploaded reference image for continuity across sheets. Text-to-image endpoint (`gpt-image-2.5-sunburst`) for characters with no photo ref. Static at `1024x1024`, sheets at `1280x640`. All 7 heroes done with photo refs (frank.png used for both Baron and Furlord, badluckbrian.png for Kevin). Tools: `mcp__spiral__discover`, `mcp__spiral__run`, `mcp__spiral__upload_file`, `mcp__spiral__inspect`, `mcp__spiral__get_run`.
+
+---
+
+## IP rule — parody, not reproduction
+
+**All user-facing text must use game character names, not Sunny character names.** The tone, humor, and situations are inspired by the show (parody), but we never directly use the IP names in labels, dialog, item names, or UI copy.
+
+| Sunny name | Game name | Notes |
+|---|---|---|
+| Charlie | Paladin | — |
+| Mac | Deacon | — |
+| Dee | Bard | — |
+| Dennis | Godling | — |
+| Frank | Baron | — |
+| Rickety Cricket | Rickety (boss) / The Cleric | "Rickety" alone is fine; "Rickety Cricket" is not |
+| The Waitress | Sandy | Side character in Wildwood events |
+| Bonnie | Millicent | Paladin's mom |
+| Da' Maniac | The Mauler | Boss at Ocean Shore |
+| Poppins (the dog) | Scraps | — |
+| Invigaron | Powervitol | The Mauler's MLM product |
+
+**Products renamed:**
+- Wolf Cola → Pack Cola
+- Fight Milk → Crow Milk
+- McPoyle Milk → Robe Milk
+- Kitten Mittens → Cat Mittens
+- Bonnie's Casserole → Millicent's Casserole
+- Dee's Braid → Bird Braid
+
+**What is fine:** the situations, the humor, the energy, the locations (Paddy's Pub is fine — it's the gang's bar in-world). Character game names can reference show traits (Deacon is religious and does karate, Paladin finds things in walls, etc.). The parody is in the scenarios, not the names.
+
+**What is not fine:** any user-visible label, item name, dialog line, or UI string that uses a Sunny character name instead of the game equivalent.
 
 ---
 
 ## Always Sunny lens
 
-Apply throughout UI copy, ability names, item names, NPC dialogue, death screens, Kevin lines, loading text, etc.
+Apply throughout UI copy, ability names, item names, NPC dialogue, death screens, Kevin lines, loading text, etc. **Always use game names, not Sunny names** (see IP rule above).
 
 - Kevin (`kevin`) = the Waitress (clueless, earnest, chronically unlucky)
 - Paladin (`paladin`) = Charlie (Trash Paladin — unhinged, surprisingly competent, does Charlie Work)
@@ -589,8 +662,8 @@ Used verbatim in RetroDiffusion / OpenArt prompts. Keep these precise.
 | `bard` | Featherless Bard | gangly bird-like bard, patchy feathered cloak, long neck, microphone staff, back brace over medieval dress, desperate showbiz grin |
 | `baron` | Gutter Baron | short feral old aristocrat, stained tuxedo, wild side hair, crooked glasses, ham as a mace, pockets full of eggs, delighted expression |
 | `cleric` | Street Cleric | ruined street priest, torn cassock, eyepatch, neck brace, bandaged hands, half burned, stray dog at his feet, weak hopeful smile |
-| `furlord` | The Furlord | short old goblin man, enormous closed floor-length fur coat, blue eyeshadow to the eyebrows, smeared red lipstick, heavy blush, bare ankles, regal and unashamed |
-| `kevin` | Kevin | unremarkable earnest young man, plain practical clothes, visibly unsure of himself, awkwardly holding something, slightly too far from the group |
+| `furlord` | The Furlord | short old goblin man, enormous closed floor-length BLACK fur coat, blue eyeshadow to the eyebrows, smeared red lipstick, heavy blush, bare ankles, regal and unashamed |
+| `kevin` | Kevin | average young man, default starter RPG armor slightly too big, oversized tilted helmet (one size too large, slides over brow), gaming headset worn OVER the helmet with mic boom in front of face, wooden sword at hip, guileless happy expression — genuinely happy to be included, has no idea what he's gotten into. Face: Bad Luck Brian likeness. |
 | `mob_wayne` | Wayne | stocky 30-something Philly man in a beat-up manual wheelchair, 76ers t-shirt under open zip hoodie, cargo shorts, beat-up New Balances, Cinnabon box wedged under right arm, Wawa coffee in cup holder. Sharp narrowed eyes, strong jaw, 3-day stubble, slightly receding hairline. Flushed with righteous indignation. Attack: Guilt Laser — points finger left, fingertip glows yellow-white, fires, recoils. Death: The Cinnabon Sacrifice — lunges for falling Cinnabon, misses, slumps. Episode ref: "Charlie Gets Crippled" S2E01 — the actual disabled guy at the mall who calls out Mac and Dennis for faking. |
 | `mob_lawyer` | The Lawyer | tall lean mid-40s man, rich medium-brown hair side-parted, prominent square chin, angular face, smug predatory smile. Dark charcoal fitted suit, white dress shirt, purple-grey diagonal striped tie. Slim leather briefcase in one hand. Posture: upright and arrogant, slightly tilted back — a man who has never lost a case. Attack: The Deposition — produces legal pad, writes furiously leaning left, tears page off, hurls it as paper shuriken. Death: Bird Law — giant origami crane of legal documents dive-bombs him, pins him to floor. Crane perches on chest. Bird law wins. |
 
@@ -672,8 +745,8 @@ Use the structured 6-section prompt format — all sections required, only [Subj
 ```
 
 **Spritesheet canvas sizes:**
-- Static idle: `square` (816×816) — single frame
-- Attack / walk / dead sheets: `{"width": 1280, "height": 640}` — 4 cols × 2 rows = 8 frames at 320×320 each
+- Static idle: `"1024x1024"` — single frame, resize to 320×320 nearest-neighbor before saving
+- Attack / walk / dead sheets: `"1280x640"` — 4 cols × 2 rows = 8 frames at 320×320 each
 - frameWidth: 320, frameHeight: 320 in sprites.json
 
 **Enemy sprite orientation:**

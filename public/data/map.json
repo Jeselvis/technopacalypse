@@ -20,7 +20,7 @@
           "installType": "paddys_bar_shift",
           "confirm": {
             "title": "Open the Bar",
-            "body": "Charlie will flip the sign and unlock the door.\n(Did he remember to lock it last night?)"
+            "body": "Paladin will flip the sign and unlock the door.\n(Did he remember to lock it last night?)"
           }
         },
         {
@@ -54,7 +54,7 @@
           "id": "paddys_back_office",
           "hx": 0.08,
           "hy": 0.22,
-          "label": "Frank's Back Room",
+          "label": "Baron's Back Room",
           "action": "discover",
           "hidden": true
         },
@@ -74,7 +74,7 @@
       "x": 100,
       "y": 42,
       "type": "town",
-      "flavor": "The gang went here once. Frank lost the rum ham in the ocean.",
+      "flavor": "The gang went here once. Baron lost the rum ham in the ocean.",
       "shop": [
         "rum_ham",
         "spray_tan",
@@ -182,13 +182,13 @@
           "id": "frank_dairy",
           "hx": 0.4,
           "hy": 0.55,
-          "label": "Frank's Dairy",
+          "label": "Baron's Dairy",
           "action": "install",
           "installType": "frank_dairy",
           "condition": "locationCleared",
           "confirm": {
-            "title": "Frank's Dairy",
-            "body": "Frank claims the dairy. It earns $40 per step.\nFrank insists this was always his plan."
+            "title": "Baron's Dairy",
+            "body": "Baron claims the dairy. It earns $40 per step.\nBaron insists this was always his plan."
           }
         },
         {

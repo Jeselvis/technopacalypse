@@ -5,10 +5,11 @@
     "staticFile": "paladin-static.png",
     "deadFile": "paladin-dead.png",
     "walkFile": "paladin-walk.png",
-    "walkFrames": 4,
-    "frameWidth": 64,
-    "frameHeight": 80,
-    "scale": 1.5,
+    "walkRightFile": "paladin-walk-right.png",
+    "attackRightFile": "paladin-attack-right.png",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.3,
     "anims": {
       "attack": [
         0,
@@ -20,39 +21,40 @@
     "file": "deacon-attack.png",
     "staticFile": "deacon-static.png",
     "deadFile": "deacon-dead.png",
-    "frameWidth": 80,
-    "frameHeight": 96,
-    "scale": 1.5,
+    "walkFile": "deacon-walk.png",
+    "walkRightFile": "deacon-walk-right.png",
+    "attackRightFile": "deacon-attack-right.png",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.3,
     "anims": {
-      "attack": [
-        0,
-        7
-      ]
+      "attack": [0, 7]
     }
   },
   "godling": {
     "file": "godling-attack.png",
     "staticFile": "godling-static.png",
     "deadFile": "godling-dead.png",
-    "frameWidth": 48,
-    "frameHeight": 80,
-    "scale": 1.5,
-    "flip": true,
+    "walkFile": "godling-walk.png",
+    "walkRightFile": "godling-walk-right.png",
+    "attackRightFile": "godling-attack-right.png",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.3,
     "anims": {
-      "attack": [
-        0,
-        7
-      ]
+      "attack": [0, 7]
     }
   },
   "bard": {
     "file": "bard-attack.png",
     "staticFile": "bard-static.png",
     "deadFile": "bard-dead.png",
-    "frameWidth": 64,
-    "frameHeight": 96,
-    "scale": 1.5,
-    "flip": true,
+    "walkFile": "bard-walk.png",
+    "walkRightFile": "bard-walk-right.png",
+    "attackRightFile": "bard-attack-right.png",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.3,
     "anims": {
       "attack": [
         0,
@@ -64,28 +66,28 @@
     "file": "baron-attack.png",
     "staticFile": "baron-static.png",
     "deadFile": "baron-dead.png",
-    "frameWidth": 80,
-    "frameHeight": 96,
-    "scale": 1.5,
+    "walkFile": "baron-walk.png",
+    "walkRightFile": "baron-walk-right.png",
+    "attackRightFile": "baron-attack-right.png",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.3,
     "anims": {
-      "attack": [
-        0,
-        7
-      ]
+      "attack": [0, 7]
     }
   },
   "cleric": {
     "file": "cleric-attack.png",
     "staticFile": "cleric-static.png",
     "deadFile": "cleric-dead.png",
-    "frameWidth": 48,
-    "frameHeight": 80,
-    "scale": 1.5,
+    "walkFile": "cleric-walk.png",
+    "walkRightFile": "cleric-walk-right.png",
+    "attackRightFile": "cleric-attack-right.png",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.3,
     "anims": {
-      "attack": [
-        0,
-        7
-      ]
+      "attack": [0, 7]
     }
   },
   "furlord": {
@@ -93,29 +95,28 @@
     "staticFile": "furlord-static.png",
     "deadFile": "furlord-dead.png",
     "walkFile": "furlord-walk.png",
+    "walkRightFile": "furlord-walk-right.png",
+    "attackRightFile": "furlord-attack-right.png",
     "altFile": "furlord-attack2.png",
-    "frameWidth": 48,
-    "frameHeight": 80,
-    "scale": 1.5,
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.3,
     "anims": {
-      "attack": [
-        0,
-        7
-      ]
+      "attack": [0, 7]
     }
   },
   "kevin": {
     "file": "kevin-attack.png",
     "staticFile": "kevin-static.png",
     "deadFile": "kevin-dead.png",
-    "frameWidth": 48,
-    "frameHeight": 80,
-    "scale": 1.5,
+    "walkFile": "kevin-walk.png",
+    "walkRightFile": "kevin-walk-right.png",
+    "attackRightFile": "kevin-attack-right.png",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.3,
     "anims": {
-      "attack": [
-        0,
-        7
-      ]
+      "attack": [0, 7]
     }
   },
   "milk": {

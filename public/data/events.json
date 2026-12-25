@@ -346,7 +346,7 @@
       {
         "type": "dialog",
         "speaker": "cleric",
-        "text": "Hey... hey guys. It's me. Cricket. I live here now. I've been here the whole time actually."
+        "text": "Hey... hey guys. It's me. The Cleric. I live here now. I've been here the whole time actually."
       },
       {
         "type": "trigger_boss",
@@ -431,7 +431,7 @@
       {
         "type": "dialog",
         "speaker": "deacon",
-        "text": "We cleaned out the food court. Mac broke three chairs with his face. Worth it."
+        "text": "We cleaned out the food court. Deacon broke three chairs with his face. Worth it."
       }
     ]
   },
@@ -665,7 +665,7 @@
               {
                 "type": "dialog",
                 "speaker": "bard",
-                "text": "The seagulls came for the rum ham. There was no rum ham. They came anyway. They got Mac."
+                "text": "The seagulls came for the rum ham. There was no rum ham. They came anyway. They got Deacon."
               }
             ]
           },
@@ -827,11 +827,11 @@
       "nodeId": "suburbs"
     },
     "portrait": "portrait_bonnie",
-    "speaker": "Bonnie",
-    "flavor": "Oh! I didn't know Charlie had friends. Are you hungry?",
+    "speaker": "Millicent",
+    "flavor": "Oh! I didn't know the Paladin had friends. Are you hungry?",
     "choices": [
       {
-        "label": "No thank you, Bonnie.",
+        "label": "No thank you.",
         "effects": [
           {
             "type": "dialog",
@@ -866,7 +866,7 @@
           {
             "type": "dialog",
             "speaker": "baron",
-            "text": "grabbed two while she was looking for charlie."
+            "text": "grabbed two while she was looking for the paladin."
           },
           {
             "type": "item_grant",
@@ -883,7 +883,7 @@
         ]
       },
       {
-        "label": "Ask if she has any kitten mittens.",
+        "label": "Ask if she has any cat mittens.",
         "schemeRequired": "weird",
         "effects": [
           {
@@ -956,7 +956,7 @@
       {
         "type": "dialog",
         "speaker": "kevin",
-        "text": "poppins ate Waitress's food. i feel terrible. she was so upset."
+        "text": "scraps ate Sandy's food. i feel terrible. she was so upset."
       }
     ]
   },
@@ -994,7 +994,7 @@
       {
         "type": "dialog",
         "speaker": "paladin",
-        "text": "poppins found something. i don't know where he got it. i didn't ask."
+        "text": "scraps found something. i don't know where he got it. i didn't ask."
       }
     ]
   },
@@ -1022,7 +1022,7 @@
               {
                 "type": "dialog",
                 "speaker": "kevin",
-                "text": "poppins is gone. i don't know when it happened. i'm sorry."
+                "text": "scraps is gone. i don't know when it happened. i'm sorry."
               }
             ]
           }
@@ -1062,7 +1062,7 @@
       "nodeId": "wildwood"
     },
     "portrait": "portrait_waitress",
-    "speaker": "The Waitress",
+    "speaker": "Sandy",
     "flavor": "She's sitting on the beach alone. She looks like she's had a day.",
     "choices": [
       {
@@ -1090,7 +1090,7 @@
           {
             "type": "dialog",
             "speaker": "bard",
-            "text": "dee offered her something. they talked for a while. dee was almost normal about it."
+            "text": "bard offered her something. they talked for a while. bard was almost normal about it."
           },
           {
             "type": "item_grant",
@@ -1103,13 +1103,13 @@
         ]
       },
       {
-        "label": "Tell her about Charlie.",
+        "label": "Tell her about the Paladin.",
         "schemeRequired": "weird",
         "effects": [
           {
             "type": "dialog",
             "speaker": "kevin",
-            "text": "i mentioned charlie. she went very quiet for a long time. i don't think that helped."
+            "text": "i mentioned the paladin. she went very quiet for a long time. i don't think that helped."
           },
           {
             "type": "damage_member",
@@ -1170,7 +1170,7 @@
         "nodeId": "wildwood"
       }
     ],
-    "flavor": "Some guys at the boardwalk have mistaken Dennis and Dee for someone else. This is happening now.",
+    "flavor": "Some guys at the boardwalk have mistaken Godling and Bard for someone else. This is happening now.",
     "choices": [
       {
         "label": "Go along with it.",
@@ -1211,7 +1211,7 @@
         ]
       },
       {
-        "label": "Dennis talks his way out.",
+        "label": "Godling talks his way out.",
         "schemeRequired": "selfish",
         "effects": [
           {
@@ -1226,7 +1226,7 @@
         ]
       },
       {
-        "label": "Dee screams.",
+        "label": "Bard screams.",
         "schemeRequired": "aggressive",
         "effects": [
           {
@@ -1246,7 +1246,7 @@
         ]
       },
       {
-        "label": "Slip away while Dennis handles it.",
+        "label": "Slip away while Godling handles it.",
         "schemeRequired": "sneaky",
         "effects": [
           {
@@ -1256,7 +1256,7 @@
           {
             "type": "dialog",
             "speaker": "deacon",
-            "text": "we used dennis as a distraction. he doesn't know yet."
+            "text": "we used godling as a distraction. he doesn't know yet."
           }
         ]
       }
@@ -1269,7 +1269,7 @@
     "conditions": {
       "nodeId": "wildwood"
     },
-    "flavor": "Frank and Mac have been out at sea somehow. Some guys on a boat found them. They're waving.",
+    "flavor": "Baron and Deacon have been out at sea somehow. Some guys on a boat found them. They're waving.",
     "choices": [
       {
         "label": "Get on the boat.",
@@ -1314,7 +1314,7 @@
         ]
       },
       {
-        "label": "Let Frank handle it. Stay on shore.",
+        "label": "Let Baron handle it. Stay on shore.",
         "schemeRequired": "defensive",
         "effects": [
           {
@@ -1339,7 +1339,7 @@
           {
             "type": "dialog",
             "speaker": "baron",
-            "text": "sold them invigaron. somebody gave me some. the boys loved it."
+            "text": "sold them powervitol. somebody gave me some. the boys loved it."
           }
         ]
       }
@@ -1420,7 +1420,7 @@
             "text": "i moved some things here when the alley cleared. don't ask. it's yours."
           }
         ],
-        "notify": "Frank left something in the basement."
+        "notify": "Baron left something in the basement."
       }
     ]
   },
@@ -1450,7 +1450,7 @@
             "text": "i brought product back from the dairy. it's in the basement. don't tell the others."
           }
         ],
-        "notify": "Frank stashed something after the dairy."
+        "notify": "Baron stashed something after the dairy."
       }
     ]
   },

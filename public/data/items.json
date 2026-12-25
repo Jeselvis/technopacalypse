@@ -4,7 +4,7 @@
     "icon": "icon_rum_ham",
     "cost": 80,
     "description": "A whole ham soaked in rum. Heals the party. Smells incredible.",
-    "flavor": "Frank floated one of these out to sea. Best day of his life.",
+    "flavor": "Baron floated one of these out to sea. Best day of his life.",
     "effect": {
       "type": "heal_party",
       "amount": 180
@@ -76,11 +76,11 @@
     }
   },
   "wolf_cola": {
-    "name": "Wolf Cola",
+    "name": "Pack Cola",
     "icon": "icon_wolf_cola",
     "cost": 0,
-    "description": "Frank's cola. Gives +10 attack and a stomachache. Probably fine.",
-    "flavor": "Wolf Cola. The official cola of the Wolfpack. Frank drinks several a day.",
+    "description": "Baron's cola. Gives +10 attack and a stomachache. Probably fine.",
+    "flavor": "Pack Cola. The official cola of the Wolfpack. Baron drinks several a day.",
     "effect": {
       "type": "buff_attack",
       "amount": 10,
@@ -99,7 +99,7 @@
     "icon": "icon_green_man",
     "cost": 0,
     "description": "+20 speed for one battle. Nobody sees you coming. You are the Green Man.",
-    "flavor": "Charlie wears this to Eagles games. He also wears it other places.",
+    "flavor": "Paladin wears this to Eagles games. He also wears it other places.",
     "effect": {
       "type": "buff_speed",
       "amount": 20,
@@ -113,7 +113,7 @@
     }
   },
   "kitten_mittens": {
-    "name": "Kitten Mittens",
+    "name": "Cat Mittens",
     "icon": "icon_kitten_mittens",
     "cost": 0,
     "description": "Mittens. For cats. Skip one enemy attack this battle. That's the whole product.",
@@ -129,11 +129,11 @@
     }
   },
   "mcpoyle_milk": {
-    "name": "McPoyle Milk",
+    "name": "Robe Milk",
     "icon": "icon_mcpoyle_milk",
     "cost": 0,
     "description": "Warm. Very warm. Heals 90 HP but everyone feels watched.",
-    "flavor": "The McPoyles only drink milk. Warm milk. They are always watching.",
+    "flavor": "They only drink milk. Warm milk. They are always watching.",
     "effect": {
       "type": "heal_party",
       "amount": 90
@@ -146,11 +146,11 @@
     }
   },
   "fight_milk": {
-    "name": "Fight Milk",
+    "name": "Crow Milk",
     "icon": "icon_fight_milk",
     "cost": 0,
     "description": "By crows, for crows. +25 attack AND heals 40 HP. Tastes like a fist.",
-    "flavor": "Charlie and Mac made this. That's all we know.",
+    "flavor": "Paladin and Deacon made this. That's all we know.",
     "effect": {
       "type": "fight_milk"
     },
@@ -163,11 +163,11 @@
     }
   },
   "fight_milk_case": {
-    "name": "Case of Fight Milk",
+    "name": "Case of Crow Milk",
     "icon": "icon_fight_milk",
     "cost": 0,
-    "description": "A whole case. Sells well. Frank will want a cut.",
-    "flavor": "There are twelve bottles. Charlie drank two of them already.",
+    "description": "A whole case. Sells well. Baron will want a cut.",
+    "flavor": "There are twelve bottles. Paladin drank two of them already.",
     "effect": {
       "type": "gold_gain",
       "amount": 80
@@ -185,7 +185,7 @@
     "icon": "icon_huffing_bag",
     "cost": 0,
     "description": "Random outcome. 50%: massive attack + speed buff. 50%: party loses 25 HP and sees something.",
-    "flavor": "It smells like paint. And something else underneath the paint. Charlie says the something else is the good part.",
+    "flavor": "It smells like paint. And something else underneath the paint. Paladin says the something else is the good part.",
     "effect": {
       "type": "random_outcome",
       "outcomes": [
@@ -250,8 +250,8 @@
     "name": "Rat King Crown",
     "icon": "icon_rat_king_crown",
     "cost": 0,
-    "description": "Charlie's rats fight for the party. Skip one random encounter in the alley. Anywhere else: +15 attack for Charlie for one battle.",
-    "flavor": "He is their king. This is not a metaphor. The rats understand something about Charlie that the rest of us do not.",
+    "description": "Paladin's rats fight for the party. Skip one random encounter in the alley. Anywhere else: +15 attack for Paladin for one battle.",
+    "flavor": "He is their king. This is not a metaphor. The rats understand something about Paladin that the rest of us do not.",
     "effect": {
       "type": "conditional_effect",
       "ifNode": "alley",
@@ -292,7 +292,7 @@
     "icon": "icon_dumpster_peach",
     "cost": 0,
     "description": "Heals one party member for 50 HP. Probably fine.",
-    "flavor": "Found in a dumpster. Charlie ate three before anyone could stop him. He said they were delicious. He seemed fine.",
+    "flavor": "Found in a dumpster. Paladin ate three before anyone could stop him. He said they were delicious. He seemed fine.",
     "effect": {
       "type": "heal_one",
       "amount": 50
@@ -317,7 +317,7 @@
             "type": "random_item"
           }
         ],
-        "notify": "Still good. Charlie finds something else in there too."
+        "notify": "Still good. Paladin finds something else in there too."
       }
     ]
   },
@@ -325,8 +325,8 @@
     "name": "The Mop",
     "icon": "icon_charlie_work_mop",
     "cost": 0,
-    "description": "+20 attack for Charlie for one battle. Hits all enemies.",
-    "flavor": "It's not a weapon. Charlie insists it is not a weapon. He is using it as a weapon.",
+    "description": "+20 attack for Paladin for one battle. Hits all enemies.",
+    "flavor": "It's not a weapon. Paladin insists it is not a weapon. He is using it as a weapon.",
     "effect": {
       "type": "buff_attack",
       "target": "paladin",
@@ -394,8 +394,8 @@
     "name": "Trash Bag",
     "icon": "icon_trash_bag",
     "cost": 15,
-    "description": "Charlie's thing. +20 HP, removes one status effect.",
-    "flavor": "Charlie keeps several on his person at all times.",
+    "description": "Paladin's thing. +20 HP, removes one status effect.",
+    "flavor": "Paladin keeps several on his person at all times.",
     "effect": {
       "type": "heal_one",
       "amount": 20,
@@ -444,7 +444,7 @@
     "icon": "icon_bonnies_casserole",
     "cost": 0,
     "description": "She made it herself. It smells like effort.",
-    "flavor": "Charlie loves it. Everyone else has concerns.",
+    "flavor": "Paladin loves it. Everyone else has concerns.",
     "effect": {
       "type": "damage_party",
       "amount": 10
@@ -474,15 +474,15 @@
             "type": "random_item"
           }
         ],
-        "notify": "Charlie thought it was incredible. Something happened."
+        "notify": "Paladin thought it was incredible. Something happened."
       }
     ]
   },
   "poppins": {
-    "name": "Poppins",
+    "name": "Scraps",
     "icon": "icon_poppins",
     "cost": 0,
-    "description": "Mac's dog. Alive. Doing his own thing. He will cause problems.",
+    "description": "The stray. Alive. Doing his own thing. He will cause problems.",
     "flavor": "He ran away. He came back. He'll probably run away again.",
     "effect": {
       "type": "nothing"
@@ -499,11 +499,11 @@
     }
   },
   "dees_braid": {
-    "name": "Dee's Braid",
+    "name": "Bird Braid",
     "icon": "icon_dees_braid",
     "cost": 0,
     "description": "Still has scalp attached. She doesn't know it's here.",
-    "flavor": "Ripped clean off on the drop tower at the boardwalk. Dennis threw up.",
+    "flavor": "Ripped clean off on the drop tower at the boardwalk. Godling threw up.",
     "effect": {
       "type": "nothing"
     },
@@ -529,7 +529,7 @@
             "text": "mac threw it. it worked. nobody is more surprised than mac."
           }
         ],
-        "notify": "Mac threw Dee's braid. -25 HP enemy."
+        "notify": "Deacon threw the bird braid. -25 HP enemy."
       },
       {
         "conditions": {
@@ -545,7 +545,7 @@
             "text": "there was something in the pocket. i'm keeping it."
           }
         ],
-        "notify": "Charlie found something in the pocket."
+        "notify": "Paladin found something in the pocket."
       },
       {
         "conditions": {
@@ -562,7 +562,7 @@
             "text": "i feel lighter. i feel free. i feel like this was supposed to happen."
           }
         ],
-        "notify": "Dee feels liberated. +60 HP."
+        "notify": "Bard feels liberated. +60 HP."
       }
     ]
   },
@@ -571,7 +571,7 @@
     "icon": "icon_beach_treasure",
     "cost": 0,
     "description": "Something found on the beach at night. Could be anything.",
-    "flavor": "Charlie found this. He was very excited about it. Nobody else was.",
+    "flavor": "Paladin found this. He was very excited about it. Nobody else was.",
     "effect": {
       "type": "nothing"
     },
@@ -599,7 +599,7 @@
             "text": "charlie identified it. he was right. i don't know how."
           }
         ],
-        "notify": "Charlie knew exactly what it was."
+        "notify": "Paladin knew exactly what it was."
       },
       {
         "conditions": {
@@ -616,7 +616,7 @@
             "text": "i know a guy. don't ask questions."
           }
         ],
-        "notify": "Frank sold it for $25. No questions asked."
+        "notify": "Baron sold it for $25. No questions asked."
       }
     ]
   },
@@ -625,7 +625,7 @@
     "icon": "icon_sunscreen_tequila",
     "cost": 25,
     "description": "Tequila in a sunscreen bottle. Looks like SPF 50.",
-    "flavor": "Dennis and Dee walked the entire beach drinking these. Dee got burned anyway.",
+    "flavor": "Godling and Bard walked the entire beach drinking these. Bard got burned anyway.",
     "effect": {
       "type": "random_outcome",
       "outcomes": [

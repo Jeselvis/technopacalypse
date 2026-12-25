@@ -1,17 +1,17 @@
 import Phaser from 'phaser'
 
 const LOAD_MESSAGES = [
-  "Frank is making a deal.",
-  "Dennis is checking his hair.",
-  "Charlie is finding something in the walls.",
-  "Mac is doing a karate stance.",
-  "Dee is practicing her acting.",
+  "Baron is making a deal.",
+  "Godling is checking his hair.",
+  "Paladin is finding something in the walls.",
+  "Deacon is doing a karate stance.",
+  "Bard is practicing her acting.",
   "Kevin is almost ready. He swears.",
-  "Frank is eating something.",
-  "Dennis is being the best.",
-  "Charlie is huffing something.",
-  "Mac is performing an ocular pat-down.",
-  "Dee is being underestimated.",
+  "Baron is eating something.",
+  "Godling is being the best.",
+  "Paladin is huffing something.",
+  "Deacon is performing an ocular pat-down.",
+  "Bard is being underestimated.",
   "Kevin is handling a situation.",
 ]
 
@@ -30,8 +30,9 @@ export default class Boot extends Phaser.Scene {
         if (c.staticFile) this.load.image(id + '_static', `assets/${c.staticFile}`)
         if (c.deadFile)   this.load.spritesheet(id + '_dead', `assets/${c.deadFile}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
         if (c.altFile)    this.load.spritesheet(id + '_alt',  `assets/${c.altFile}`,  { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
-        if (c.walkFile)      this.load.spritesheet(id + '_walk',       `assets/${c.walkFile}`,      { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
-        if (c.walkRightFile) this.load.spritesheet(id + '_walk_right', `assets/${c.walkRightFile}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
+        if (c.walkFile)        this.load.spritesheet(id + '_walk',         `assets/${c.walkFile}`,        { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
+        if (c.walkRightFile)   this.load.spritesheet(id + '_walk_right',   `assets/${c.walkRightFile}`,   { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
+        if (c.attackRightFile) this.load.spritesheet(id + '_attack_right', `assets/${c.attackRightFile}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
         if (c.moves) for (const mv of c.moves)
           this.load.spritesheet(id + '_' + mv.id, `assets/${mv.file}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
       }
@@ -115,6 +116,11 @@ export default class Boot extends Phaser.Scene {
       if (c.deadFile && this.textures.exists(id + '_dead'))
         this.anims.create({ key: `${id}:defeated`, frameRate: 6,
           frames: this.anims.generateFrameNumbers(id + '_dead', { start: 0, end: (c.deadFrames ?? 8) - 1 }),
+          repeat: 0 })
+      // Right-facing attack sheet
+      if (c.attackRightFile && this.textures.exists(id + '_attack_right'))
+        this.anims.create({ key: `${id}:attack_right`, frameRate: 6,
+          frames: this.anims.generateFrameNumbers(id + '_attack_right', { start: 0, end: 7 }),
           repeat: 0 })
       // Alt attack on separate texture
       if (c.altFile && this.textures.exists(id + '_alt'))

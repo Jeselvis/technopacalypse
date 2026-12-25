@@ -148,8 +148,12 @@ export default class Field extends Phaser.Scene {
       if (me && !me.isDown) {
         me.anims.stop()
         // Furlord: 30% chance alt attack on click
-        const anim = (me.memberId === 'furlord' && Math.random() < 0.3 && this.anims.exists('furlord:attack2'))
-          ? 'attack2' : 'attack'
+        let anim = 'attack'
+        if (me.memberId === 'furlord' && Math.random() < 0.3 && this.anims.exists('furlord:attack2')) {
+          anim = 'attack2'
+        } else if (me._facingRight && this.anims.exists(`${me.memberId}:attack_right`)) {
+          anim = 'attack_right'
+        }
         play(me, me.memberId, anim)
       }
     })
@@ -300,7 +304,10 @@ export default class Field extends Phaser.Scene {
     }
 
     me.body.setAcceleration(this._dirX * PLAYER_ACCEL, this._dirY * PLAYER_ACCEL)
-    if (this._dirX !== 0) me.setFlipX(this._dirX < 0)
+    if (this._dirX !== 0) {
+      me._facingRight = this._dirX > 0
+      if (!this.anims.exists(`${me.memberId}:walk_right`)) me.setFlipX(this._dirX < 0)
+    }
   }
 
   updateKevin(dt) {
@@ -331,7 +338,10 @@ export default class Field extends Phaser.Scene {
       (dx / len) * PLAYER_ACCEL * 0.75,
       (dy / len) * PLAYER_ACCEL * 0.75
     )
-    if (dx !== 0) kevin.setFlipX(dx < 0)
+    if (dx !== 0) {
+      kevin._facingRight = dx > 0
+      if (!this.anims.exists('kevin:walk_right')) kevin.setFlipX(dx < 0)
+    }
   }
 
   updateMobs(dt) {
@@ -393,13 +403,19 @@ export default class Field extends Phaser.Scene {
   updateAnimations() {
     for (const p of this.players) {
       if (p.isDown) continue
-      const spd       = Math.hypot(p.body.velocity.x, p.body.velocity.y)
-      const moving    = spd > 60
-      const isWalking = p.anims.currentAnim?.key === `${p.memberId}:walk`
-      const hasWalk   = this.anims.exists(`${p.memberId}:walk`)
+      const spd          = Math.hypot(p.body.velocity.x, p.body.velocity.y)
+      const moving       = spd > 60
+      const hasWalk      = this.anims.exists(`${p.memberId}:walk`)
+      const hasWalkRight = this.anims.exists(`${p.memberId}:walk_right`)
+      const facingRight  = p._facingRight ?? false
+      const walkAnim     = hasWalkRight && facingRight ? 'walk_right' : 'walk'
+      const isWalking    = p.anims.currentAnim?.key === `${p.memberId}:walk` ||
+                           p.anims.currentAnim?.key === `${p.memberId}:walk_right`
 
       if (moving && hasWalk && !p.anims.isPlaying) {
-        play(p, p.memberId, 'walk')
+        play(p, p.memberId, walkAnim)
+      } else if (moving && hasWalkRight && isWalking && p.anims.currentAnim?.key !== `${p.memberId}:${walkAnim}`) {
+        play(p, p.memberId, walkAnim)
       } else if (!moving && isWalking) {
         play(p, p.memberId, 'idle')
       }

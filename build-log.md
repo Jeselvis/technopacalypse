@@ -4,6 +4,54 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-25 — Full hero sprite regeneration + directional attack system
+
+### All 7 heroes regenerated (public/assets/, public/data/sprites.json)
+
+Every hero sprite set rebuilt from scratch at 320×320, scale 0.3, using Spiral GPT Image 2.5 Sunburst edit endpoint with actor photo references. Each hero gets 6 files: static (320×320), attack-L, attack-R, walk-L, walk-R, dead. Furlord gets a 7th: attack2 (dual revolvers, fires 30% of attacks).
+
+**Photo references used:**
+- Deacon → mac.png (karate dance attack, theatrical not lethal)
+- Godling → dennis.png (mirror blast attack, never exerts himself)
+- Baron → frank.png (ham mace swing, eating simultaneously, eggs fly)
+- Furlord → frank.png (coat flash attack + dual revolver alt)
+- Cleric → cricket.png (desperate flailing, dog scrambles out of the way, neck brace flies off on death)
+- Kevin → badluckbrian.png (accidentally effective attack, helmet covers eyes mid-swing)
+
+**Why regenerate:** old sprites were 48–80px frames at scale 1.5 — visual mismatches with the new 320×320 heroes (Paladin/Bard done last session). Full roster now consistent.
+
+**Workflow:** upload photo → edit endpoint static (1024×1024) → resize to 320×320 → upload 1024 as reference → fire all 5 sheets in parallel (1280×640 each). ~$0.35/hero total.
+
+### Boot.js: attackRightFile loading + attack_right anim
+
+`attackRightFile` entries in sprites.json now loaded as `id_attack_right` spritesheets in preload. `id:attack_right` anim registered in create (8 frames, plays once). Same pattern as walkRightFile/walk_right.
+
+### Field.js: directional attack + walk for heroes
+
+Heroes now use dedicated right-facing sheets instead of flip when available.
+
+- `_facingRight` tracked on each player sprite whenever `_dirX !== 0` (local player) or `dx !== 0` (Kevin)
+- `setFlipX` only called for heroes without `walkRightFile` — new heroes never flip
+- Attack on click picks `attack_right` if `_facingRight && anim exists`, else `attack` (Furlord alt still takes priority)
+- `updateAnimations()` switches between `walk`/`walk_right` on direction change mid-walk; `isWalking` check covers both keys
+
+**Why dedicated sheets over flip:** asymmetric props (cross nunchucks on one side, hammer-hand on one side) mirror wrong when flipped. Genuinely redrawn facing-right sheets look correct at all times.
+
+---
+
+## 2026-12-25 — IP audit: game names replace Sunny names across all user-facing text
+
+Full audit and replacement of IASIP character names in all user-facing content (labels, dialog, item names, flavor text, install titles, loading messages). Parody approach: the humor stays, the IP names go.
+
+**Boss renames:** "Rickety Cricket" → "Rickety", "Da' Maniac" → "The Mauler".
+**Side character renames:** The Waitress → Sandy, Bonnie → Millicent, Poppins (dog) → Scraps, Invigaron → Powervitol, McPoyles → anonymized to "robed family" in text.
+**Product renames:** Wolf Cola → Pack Cola, Fight Milk → Crow Milk, McPoyle Milk → Robe Milk, Kitten Mittens → Cat Mittens, Bonnie's Casserole → Millicent's Casserole, Dee's Braid → Bird Braid.
+**Main gang:** Frank/Charlie/Mac/Dee/Dennis/Cricket replaced with Baron/Paladin/Deacon/Bard/Godling/The Cleric throughout dialog, flavor text, loading messages, install events, and UI labels.
+
+Rule documented in CLAUDE.md (IP rule section) and CONTENT_GUIDE.md (IP rule table). Item/boss IDs unchanged — only display text changed.
+
+---
+
 ## 2026-12-25 — Paddy's basement, Ocean Shore complete, Da' Maniac wired, mobile fixes
 
 ### Paddy's basement hidden hotspot + reactive payload target

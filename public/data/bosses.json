@@ -1,11 +1,11 @@
 {
   "cricket": {
-    "name": "Rickety Cricket",
+    "name": "Rickety",
     "hp": 1400,
     "bgId": "bg_alley",
     "bossY": 190,
     "goldReward": 150,
-    "winText": "Cricket is down. He's moving though. He says he's fine.\n\n[kevin] is he okay\n[cleric] i'm fine. this is fine. i've had worse.",
+    "winText": "Rickety is down. He's moving though. He says he's fine.\n\n[kevin] is he okay\n[cleric] i'm fine. this is fine. i've had worse.",
     "loseText": "The gang has been beaten by a street priest.\n\nThis stays between us.",
     "moves": [
       {
@@ -15,7 +15,7 @@
           70,
           130
         ],
-        "line": "Cricket flails wildly at {target}. The form is bad but the commitment is real."
+        "line": "Rickety flails wildly at {target}. The form is bad but the commitment is real."
       },
       {
         "name": "Street Priest Howl",
@@ -24,7 +24,7 @@
           50,
           90
         ],
-        "line": "Cricket emits a sound at {target}. It shouldn't come from a person."
+        "line": "Rickety emits a sound at {target}. It shouldn't come from a person."
       },
       {
         "name": "The Dive",
@@ -33,7 +33,7 @@
           90,
           160
         ],
-        "line": "Cricket throws himself completely at {target}. This is all he has."
+        "line": "Rickety throws himself completely at {target}. This is all he has."
       },
       {
         "name": "Rock Bottom",
@@ -42,7 +42,7 @@
           0,
           0
         ],
-        "line": "Cricket takes a moment to describe how low things have gotten. Everyone is briefly unable to act."
+        "line": "Rickety takes a moment to describe how low things have gotten. Everyone is briefly unable to act."
       }
     ]
   },
@@ -84,23 +84,23 @@
     ]
   },
   "da_maniac": {
-    "name": "Da' Maniac",
+    "name": "The Mauler",
     "hp": 1200,
     "bgId": "bg_wildwood",
     "bossY": 200,
     "goldReward": 180,
-    "winText": "Da' Maniac is down. He gives a thumbs up from the ground.\n\n[kevin] wait is he selling invigaron right now\n[baron] ...yes. he is.",
-    "loseText": "The gang has been defeated by a brain-damaged steroid enthusiast.\n\nFrank is trying to sign up for Invigaron.",
+    "winText": "The Mauler is down. He gives a thumbs up from the ground.\n\n[kevin] wait is he selling powervitol right now\n[baron] ...yes. he is.",
+    "loseText": "The gang has been defeated by a brain-damaged steroid enthusiast.\n\nBaron is trying to sign up for Powervitol.",
     "moves": [
       {
-        "name": "Invigaron Throw",
+        "name": "Powervitol Throw",
         "anim": "invigaron",
         "weight": 3,
         "damage": [
           25,
           45
         ],
-        "line": "Da' Maniac hurls an Invigaron bottle at {target}. Have you heard about this product?"
+        "line": "The Mauler hurls a Powervitol bottle at {target}. Have you heard about this product?"
       },
       {
         "name": "The Lamp",
@@ -111,7 +111,7 @@
           65
         ],
         "aoe": true,
-        "line": "Da' Maniac grabs something and smashes it. Everyone gets some."
+        "line": "The Mauler grabs something and smashes it. Everyone gets some."
       },
       {
         "name": "Demons",
@@ -121,7 +121,7 @@
           0,
           90
         ],
-        "line": "Demons in Da' Maniac's head. {target} gets caught in whatever comes out."
+        "line": "Demons in The Mauler's head. {target} gets caught in whatever comes out."
       }
     ]
   }
