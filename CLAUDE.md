@@ -185,8 +185,8 @@ All core scenes exist. Key ones:
 - `Login.js` / `Lobby.js` / `Select.js` — auth + hero pick flow. Login tabs: "I have a game" / "New game". Register password placeholder: "create a password". Subtitle: "doing a game".
 - `Map.js` — world map, travel, encounters, vote system, node visual states (glow/pulse/dim), scheme panel, party sprites (hero + kevin_static at 0.16 scale, solo = hero only)
 - `Field.js` — real-time trash mob phase. Mouse direction-latch controls (swipe to set heading, latch 300ms). Click restarts attack anim. Sprite-based mobs: walk→attack on proximity, death anim→vanish. Win/loss paintings full-screen on exit.
-- `Battle.js` — turn-based boss fight, item:used event from HUD
-- `Dead.js` — party wipe: rejoin ($50) or bail to Select
+- `Battle.js` — turn-based boss fight. Actions: Attack, Ability, Guard, Be a Dick. Boss moves weighted-random from `bosses.json`. Hit feedback: white flash + recoil tween + floating damage number (red party / gold boss). Attack name flashes center-screen in gold on each boss move. "Be a Dick" drags Kevin forward with `kevin:drag` anim + tween sequence (struggle → drag → hold → slink back). `item:used` event from HUD routes items in mid-fight.
+- `Dead.js` — party wipe. Tiered options: **Rejoin ($50)** full heal stay in place (if gold ≥ 50) + **Crawl to Paddy's** (cost scales with resources: free if gold ≥ 50, lose all gold if 0 < gold < 50, lose last item if gold = 0 + items, free floor if truly destitute) + **Bail** (full reset → Select). Crawl revives all party at 15% maxHp, sets currentNode to paddy.
 - `HUD.js` — persistent top overlay, dumpster bag button + live gold display (`$N` right of icon, polls update()), never pauses
 
 ### LocationMap (src/lib/locationMap.js)

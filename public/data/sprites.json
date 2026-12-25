@@ -117,7 +117,10 @@
     "scale": 0.3,
     "anims": {
       "attack": [0, 7]
-    }
+    },
+    "moves": [
+      { "id": "drag", "file": "kevin-drag.png" }
+    ]
   },
   "milk": {
     "file": "milk-attack.png",

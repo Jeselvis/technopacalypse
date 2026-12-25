@@ -4,6 +4,43 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-25 — Battle hit feedback, Kevin drag anim, Dead.js crawl options
+
+### Battle.js hit feedback (src/scenes/Battle.js)
+
+Three-layer hit feel on every boss move:
+
+1. **White flash** — `setTint(0xffffff)` on the hit sprite for 85ms then cleared. Applies to both party (boss hits them) and boss (party hits it).
+2. **Floating damage number** — text object spawned at sprite position, rises 60px, fades over 850ms, destroys itself. Red (`#ff4f6a`) for party hits, gold (`#ffc93b`) for boss hits. AoE moves spawn a number per target simultaneously.
+3. **Recoil tween** — 20px push away from attacker (party recoils left, boss recoils right), yoyo back over 75ms.
+
+**Attack name flash** — boss move name appears center-screen (480, 240) in 28px gold with black stroke. Fades in 120ms, holds 300ms, fades out 500ms. Also prepended to log text above the flavor line. `m.name` was always in `bosses.json` but never displayed.
+
+`_showHit(sprite, damage, color, dir)` and `_flashAttackName(name)` are standalone methods — call them anywhere a hit lands.
+
+### Kevin drag animation
+
+`kevin-drag.png` — 8-frame sheet (1280×640, 320×320 frames): collar grabbed, struggle, airborne flailing, exposed, nervous thumbs up, eyes-shut brace. Generated via Spiral GPT Image 2.5 Sunburst edit with both Kevin refs.
+
+Wired via `moves: [{ "id": "drag", "file": "kevin-drag.png" }]` in sprites.json — loads as `kevin_drag`, registers `kevin:drag` anim automatically through existing Boot.js moves pipeline. `_dragKevinForward` now plays `kevin:drag` concurrent with the position tween.
+
+### Dead.js tiered FPK options
+
+Replaced binary (rejoin or bail) with tiered crawl system:
+
+| gold | crawl label | cost |
+|---|---|---|
+| ≥ 50 | "Crawl to Paddy's — 15% HP, free" | nothing |
+| 1–49 | "Stumble to Paddy's — lose $X, 15% HP" | all gold |
+| 0 + items | "Drag yourselves home — lose [item], 15% HP" | last item |
+| 0 + no items | "Crawl to Paddy's — 15% HP" | floor, free |
+
+Crawl: revives all party members at 15% of their own maxHp, `setCurrentNode('paddy')`, starts Map. `$50 Rejoin` still present when affordable (full heal, stay in place). Bail still resets to Select. Kevin death lines now randomized from a 4-line pool.
+
+**Why tiered:** removes hard "game over" wall for broke players. Richer players still have incentive to pay $50 (full heal, no travel back). The floor (truly nothing) means you can always keep playing.
+
+---
+
 ## 2026-12-25 — The Snail boss, salt item, ItemSystem rich useContext
 
 ### The Snail — chaos-triggered roaming boss (`mob_snail`)

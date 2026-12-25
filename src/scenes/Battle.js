@@ -14,6 +14,14 @@ const _pickWeighted = moves => {
   return moves[moves.length - 1]
 }
 const KEVIN = ['why is it looking at me', 'guys should we stick together', 'brb dog ate a sock', 'haha nice one', 'i took off work for this']
+const DICK_LINES = [
+  'The gang found a use for Kevin.',
+  'Kevin is now in front.',
+  'Kevin was repositioned.',
+  'Nobody asked Kevin.',
+  'Kevin takes the hit so the gang doesn\'t have to.',
+  'Somebody grabbed Kevin by the collar.',
+]
 export default class Battle extends Phaser.Scene {
   constructor() { super('Battle') }
   create({ heroId, bossId }) {
@@ -49,7 +57,7 @@ export default class Battle extends Phaser.Scene {
     this.party.forEach(h => { h.s.setAlpha(h.hp > 0 ? 1 : .3); h.s.label?.setAlpha(h.hp > 0 ? 1 : .3) })
   }
   act(h, a, out) {
-    const hit = n => { this.boss.hp -= n; play(h.s, h.id, 'attack'); return n }
+    const hit = n => { this.boss.hp -= n; play(h.s, h.id, 'attack'); this._showHit(this.boss.s, n, '#ffc93b', 1); return n }
     if (a === 'Guard') { h.guard = true; out.push(`${h.name} guards.`) }
     else if (a === 'Attack') out.push(`${h.name} hits for ${hit(R(h.attack * .8, h.attack * 1.2))}.`)
     else if (a === 'Ability') {
@@ -59,8 +67,14 @@ export default class Battle extends Phaser.Scene {
       if (ab.selfDamage) h.hp -= ab.selfDamage
     } else {
       const k = this.party.find(p => p.id === 'kevin' && p.hp > 0)
-      if (k) { k.hp -= 150; k.guard = false; out.push('Someone moved Kevin directly in front of the jug.') }
-      else out.push('You are a dick to nobody in particular.')
+      if (k) {
+        k.hp -= 150
+        k.guard = false
+        out.push(pick(DICK_LINES))
+        this._dragKevinForward(k.s)
+      } else {
+        out.push('You are a dick to nobody in particular.')
+      }
     }
   }
   turn(choice) {
@@ -86,10 +100,12 @@ export default class Battle extends Phaser.Scene {
       for (const t of targets) {
         let d = R(...m.damage); if (t.guard) d = Math.round(d / 2)
         t.hp -= d; totalDmg += d
+        if (d > 0) this._showHit(t.s, d, '#ff4f6a', -1)
       }
       play(this.boss.s, this.bossId, m.anim)
+      this._flashAttackName(m.name)
       const targetName = m.aoe ? 'everyone' : targets[0].name
-      out.push('', m.line.replace('{target}', targetName) + (totalDmg ? ` ${totalDmg}.` : ''))
+      out.push('', `${m.name}\n${m.line.replace('{target}', targetName)}${totalDmg ? ` ${totalDmg}.` : ''}`)
       this.cameras.main.shake(180, .006)
     }
     const k = this.party.find(h => h.id === 'kevin')
@@ -104,6 +120,64 @@ export default class Battle extends Phaser.Scene {
       this.busy = false
     })
   }
+  _flashAttackName(name) {
+    const txt = this.add.text(480, 240, name, {
+      fontFamily: 'monospace', fontSize: 28, color: '#ffc93b', fontStyle: 'bold',
+      stroke: '#000000', strokeThickness: 4
+    }).setOrigin(0.5).setDepth(25).setAlpha(0)
+    this.tweens.add({
+      targets: txt, alpha: 1, duration: 120, yoyo: false,
+      onComplete: () => this.tweens.add({
+        targets: txt, alpha: 0, duration: 500, delay: 300,
+        onComplete: () => txt.destroy()
+      })
+    })
+  }
+
+  // dir: -1 = recoil left (party taking hit), 1 = recoil right (boss taking hit)
+  _showHit(sprite, damage, color, dir) {
+    // Flash white
+    sprite.setTint(0xffffff)
+    this.time.delayedCall(85, () => sprite.clearTint())
+
+    // Recoil
+    const ox = sprite.x
+    this.tweens.add({ targets: sprite, x: ox + dir * -20, duration: 75, yoyo: true, ease: 'Cubic.easeOut' })
+
+    // Floating damage number
+    const txt = this.add.text(sprite.x, sprite.y - 30, `-${damage}`, {
+      fontFamily: 'monospace', fontSize: 22, color, fontStyle: 'bold'
+    }).setOrigin(0.5, 1).setDepth(20)
+    this.tweens.add({
+      targets: txt, y: txt.y - 60, alpha: 0, duration: 850, ease: 'Cubic.easeOut',
+      onComplete: () => txt.destroy()
+    })
+  }
+
+  _dragKevinForward(sprite) {
+    const ox = sprite.x
+    const oy = sprite.y
+    play(sprite, 'kevin', 'drag')
+    this.tweens.chain({
+      targets: sprite,
+      tweens: [
+        // Struggle — grabbed, tries to resist
+        { x: ox - 14, duration: 55 },
+        { x: ox + 14, duration: 55 },
+        { x: ox - 10, duration: 55 },
+        { x: ox + 10, duration: 55 },
+        // Dragged forward toward the boss
+        { x: ox + 190, y: oy - 18, duration: 320, ease: 'Cubic.easeIn' },
+        { y: oy, duration: 80 },
+        // Exposed — holds while boss attack resolves
+        { x: ox + 190, duration: 360 },
+        // Slinks back, defeated
+        { x: ox, duration: 320, ease: 'Cubic.easeOut',
+          onComplete: () => play(sprite, 'kevin', 'idle') },
+      ]
+    })
+  }
+
   _applyItem(itemDef) {
     if (!itemDef) return
     const alive = this.party.filter(h => h.hp > 0)
