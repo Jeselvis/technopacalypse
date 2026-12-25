@@ -142,6 +142,7 @@
       "y": 240,
       "type": "field",
       "revealedAfter": "alley",
+      "shop": ["spray_tan", "blowout", "beer", "wolf_cola"],
       "hotspots": [
         {
           "id": "explore",
@@ -149,6 +150,13 @@
           "hy": 0.6,
           "label": "Stir Things Up",
           "action": "explore"
+        },
+        {
+          "id": "shop",
+          "hx": 0.25,
+          "hy": 0.42,
+          "label": "Mall Stores",
+          "action": "shop"
         }
       ]
     },

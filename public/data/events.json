@@ -1399,6 +1399,191 @@
     ]
   },
   {
+    "id": "mall_explore_sneaky",
+    "trigger": "onExplore",
+    "conditions": { "nodeId": "mall", "schemeTag": "sneaky" },
+    "effects": [
+      { "type": "random_shop_items", "count": 2 },
+      { "type": "dialog", "speaker": "godling", "text": "this is called redistributing the market. i'm choosing not to be ashamed of this." }
+    ]
+  },
+  {
+    "id": "mall_explore_aggressive",
+    "trigger": "onExplore",
+    "conditions": { "nodeId": "mall", "schemeTag": "aggressive" },
+    "effects": [
+      { "type": "gold_gain", "amount": 65 },
+      { "type": "damage_party", "amount": 30 },
+      { "type": "tick_chaos", "nodeId": "mall" },
+      { "type": "dialog", "speaker": "deacon", "text": "we fought the food court. we won. some of us are bleeding. it doesn't matter." }
+    ]
+  },
+  {
+    "id": "mall_explore_defensive",
+    "trigger": "onExplore",
+    "conditions": { "nodeId": "mall", "schemeTag": "defensive" },
+    "flavor": "The therapist's office is on the second floor. She looks like she expected this appointment to go differently.",
+    "choices": [
+      {
+        "label": "Talk about your feelings.",
+        "effects": [
+          { "type": "heal_party", "amount": 80 },
+          { "type": "stat_buff", "target": "paladin", "stat": "attack", "amount": 15, "expires": "next_rest" },
+          { "type": "dialog", "speaker": "kevin", "text": "she said i have good instincts. i cried a little. it was a good appointment." }
+        ]
+      },
+      {
+        "label": "Everyone leaves early.",
+        "effects": [
+          { "type": "encounter_skip", "count": 1 },
+          { "type": "dialog", "speaker": "bard", "text": "i was going to open up. then deacon started doing karate in the waiting room and we all got asked to leave." }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mall_explore_weird",
+    "trigger": "onExplore",
+    "conditions": { "nodeId": "mall", "schemeTag": "weird" },
+    "effects": [
+      { "type": "encounter_skip", "count": 1 },
+      { "type": "random_item" },
+      { "type": "dialog", "speaker": "paladin", "text": "there's a whole tunnel system under the food court. the janitors know me. we went through the back way. nobody bothered us." }
+    ]
+  },
+  {
+    "id": "mall_explore_selfish",
+    "trigger": "onExplore",
+    "conditions": { "nodeId": "mall", "schemeTag": "selfish" },
+    "effects": [
+      { "type": "stat_buff", "target": "godling", "stat": "attack", "amount": 25, "expires": "next_rest" },
+      { "type": "dialog", "speaker": "godling", "text": "i claimed the center table in the food court. people moved. i didn't ask them to. they just knew." }
+    ]
+  },
+  {
+    "id": "mall_kiosk_guy",
+    "trigger": "onExplore",
+    "weight": 2,
+    "conditions": { "nodeId": "mall" },
+    "flavor": "A man at the lotion kiosk has locked eyes with the Baron. He is walking toward you. He cannot be stopped.",
+    "choices": [
+      {
+        "label": "Buy the lotion.",
+        "effects": [
+          { "type": "gold_loss", "amount": 25 },
+          { "type": "item_grant", "itemId": "kitten_mittens" },
+          { "type": "dialog", "speaker": "baron", "text": "i bought the lotion. it smells wrong. i'm going to sell it." }
+        ]
+      },
+      {
+        "label": "Ignore him.",
+        "effects": [
+          { "type": "encounter" },
+          { "type": "dialog", "speaker": "bard", "text": "he called security. he was within his rights to call security. i'm furious." }
+        ]
+      },
+      {
+        "label": "Deacon handles it.",
+        "schemeRequired": "aggressive",
+        "effects": [
+          { "type": "gold_gain", "amount": 35 },
+          { "type": "tick_chaos", "nodeId": "mall" },
+          { "type": "dialog", "speaker": "deacon", "text": "i told him i was a black belt. he didn't believe me. i showed him. there's a scene now." }
+        ]
+      },
+      {
+        "label": "Godling tells him he's from corporate.",
+        "schemeRequired": "sneaky",
+        "effects": [
+          { "type": "encounter_skip", "count": 1 },
+          { "type": "dialog", "speaker": "godling", "text": "i told him i was from corporate and that his numbers were down. he went pale. we walked away." }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mall_food_court",
+    "trigger": "onExplore",
+    "weight": 2,
+    "conditions": { "nodeId": "mall" },
+    "flavor": "The food court worker is on day six of her shift. She hasn't spoken in four hours. She's looking right through you.",
+    "choices": [
+      {
+        "label": "Order something.",
+        "effects": [
+          { "type": "heal_party", "amount": 50 },
+          { "type": "dialog", "speaker": "baron", "text": "i got a pretzel. it was incredible. i don't remember paying for it." }
+        ]
+      },
+      {
+        "label": "Kevin asks if she's okay.",
+        "effects": [
+          { "type": "item_grant", "itemId": "beer" },
+          { "type": "dialog", "speaker": "kevin", "text": "she said nobody had asked her that in a long time. she gave me a beer. i don't know where it came from." }
+        ]
+      },
+      {
+        "label": "She knows something.",
+        "schemeRequired": "sneaky",
+        "effects": [
+          { "type": "encounter_skip", "count": 1 },
+          { "type": "gold_gain", "amount": 20 },
+          { "type": "dialog", "speaker": "bard", "text": "she told us where security was taking a break. we used the information well." }
+        ]
+      },
+      {
+        "label": "Start something.",
+        "schemeRequired": "aggressive",
+        "effects": [
+          { "type": "encounter" },
+          { "type": "tick_chaos", "nodeId": "mall" },
+          { "type": "dialog", "speaker": "deacon", "text": "she threw the first punch. i respect her for it." }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mall_wayne_again",
+    "trigger": "onExplore",
+    "weight": 1,
+    "conditions": { "nodeId": "mall" },
+    "flavor": "Wayne is here. He recognizes you. He is very still. This is bad.",
+    "choices": [
+      {
+        "label": "Pretend you don't see him.",
+        "schemeRequired": "sneaky",
+        "effects": [
+          { "type": "encounter_skip", "count": 1 },
+          { "type": "dialog", "speaker": "bard", "text": "we went through the food court, then the shoe place, then a bathroom. he eventually lost us." }
+        ]
+      },
+      {
+        "label": "Godling has never seen this man.",
+        "effects": [
+          { "type": "gold_gain", "amount": 20 },
+          { "type": "dialog", "speaker": "godling", "text": "i looked him dead in the eye and said i have never seen you before in my life. it bought us thirty seconds." }
+        ]
+      },
+      {
+        "label": "Apologize.",
+        "effects": [
+          { "type": "damage_member", "target": "godling", "amount": 25 },
+          { "type": "heal_party", "amount": 30 },
+          { "type": "dialog", "speaker": "kevin", "text": "the apology went okay. he still yelled at godling for a while. godling deserved it." }
+        ]
+      },
+      {
+        "label": "Deacon challenges him.",
+        "schemeRequired": "aggressive",
+        "effects": [
+          { "type": "encounter" },
+          { "type": "tick_chaos", "nodeId": "mall" },
+          { "type": "dialog", "speaker": "deacon", "text": "i challenged him. he accepted. i respect him more than i've ever respected anyone." }
+        ]
+      }
+    ]
+  },
+  {
     "id": "suburbs_snail_arrives",
     "trigger": "onArrive",
     "once": false,

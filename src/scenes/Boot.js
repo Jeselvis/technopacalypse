@@ -25,7 +25,8 @@ export default class Boot extends Phaser.Scene {
     this.load.once('filecomplete-json-sprites', (k, t, data) => {
       for (const [id, c] of Object.entries(data)) {
         if (!c || !c.file) continue
-        if (id.startsWith('bg_') || id.startsWith('icon_')) this.load.image(id, `assets/${c.file}`)
+        if (id.startsWith('bg_') || id.startsWith('icon_') || id.startsWith('portrait_') || !c.frameWidth)
+          this.load.image(id, `assets/${c.file}`)
         else this.load.spritesheet(id, `assets/${c.file}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
         if (c.staticFile) this.load.image(id + '_static', `assets/${c.staticFile}`)
         if (c.deadFile)   this.load.spritesheet(id + '_dead', `assets/${c.deadFile}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
