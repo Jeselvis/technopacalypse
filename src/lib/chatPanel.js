@@ -6,6 +6,14 @@ let _myHeroId     = null
 let _userHeroes   = {}     // userId → heroId, populated from presence
 let panel         = null
 let _prevMembers  = null   // null = not yet initialized (suppress first-load noise)
+let _unread       = 0
+let _toggle       = null
+
+function _updateBadge() {
+  if (!_toggle) return
+  _toggle.textContent = (!panel?.classList.contains('open') && _unread > 0)
+    ? `chat ●${_unread}` : 'chat'
+}
 
 export function initChat(userId) {
   if (panel) return  // already init'd
@@ -15,6 +23,7 @@ export function initChat(userId) {
   const toggle = document.createElement('button')
   toggle.id = 'chat-toggle'
   toggle.textContent = 'chat'
+  _toggle = toggle
   document.body.appendChild(toggle)
 
   // Panel
@@ -37,14 +46,21 @@ export function initChat(userId) {
   `
   document.body.appendChild(panel)
 
-  // Start open
-  panel.classList.add('open')
-  toggle.classList.add('open')
+  // On mobile: start closed. Desktop: start open.
+  const isMobile = window.innerWidth <= 600
+  if (!isMobile) {
+    panel.classList.add('open')
+    toggle.classList.add('open')
+  }
 
   toggle.addEventListener('click', () => {
     const open = panel.classList.toggle('open')
     toggle.classList.toggle('open', open)
-    if (open) document.getElementById('chat-input')?.focus()
+    if (open) {
+      _unread = 0
+      _updateBadge()
+      document.getElementById('chat-input')?.focus()
+    }
   })
 
   document.getElementById('chat-send').addEventListener('click', sendMessage)
@@ -136,6 +152,7 @@ function appendMessage({ userId, username, text, ts }) {
   const container = document.getElementById('chat-messages')
   if (!container) return
 
+  if (!panel?.classList.contains('open')) { _unread++; _updateBadge() }
   const isKevin  = userId === KEVIN_ID
   const isSelf   = userId === _userId
   const whoClass = isKevin ? 'kevin' : isSelf ? 'self' : 'other'

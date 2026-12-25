@@ -57,6 +57,14 @@
           "label": "Frank's Back Room",
           "action": "discover",
           "hidden": true
+        },
+        {
+          "id": "paddys_basement",
+          "hx": 0.32,
+          "hy": 0.92,
+          "label": "Basement",
+          "action": "discover",
+          "hidden": true
         }
       ]
     },
@@ -70,7 +78,8 @@
       "shop": [
         "rum_ham",
         "spray_tan",
-        "blowout"
+        "blowout",
+        "sunscreen_tequila"
       ],
       "hotspots": [
         {

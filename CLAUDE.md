@@ -266,6 +266,8 @@ undiscovered → active → cleared → controlled
 ### Paddy's Pub (always `controlled`, home base)
 - Bar mini-game earns gold while waiting for Kevin / other players
 - Scheme: "Open for Business" — Charlie Work bonus, discounts
+- **Hidden hotspot: Frank's back office** (`paddys_back_office`, hx:0.08 hy:0.22) — once-only find, $35 in seat cushion. Never shows as dot.
+- **Hidden hotspot: basement** (`paddys_basement`, hx:0.32 hy:0.92) — repeatable small find (gold/item/nothing). Also a **reactive payload target** — alley cleared, Milk Brothers defeated, and Da' Maniac defeated all load surprises here via `reactTo` events. Players who know the spot keep checking; others miss it entirely.
 
 ### The Alley (field → cleared)
 - Clear enough encounters: "The Gang Owns This Block"
@@ -275,8 +277,14 @@ undiscovered → active → cleared → controlled
 - After clearing: Mac's mom lives here. Special Mac event unlocks.
 
 ### Ocean Shore / Wildwood (`wildwood`, town, recurring)
-- GTL system: Gym (+attack), Tan (+speed), Laundry (cleanse debuffs) — costs gold
 - "Wildwood" is the old internal name — id is `wildwood`, display name is "Ocean Shore"
+- Shop: rum_ham, spray_tan, blowout, sunscreen_tequila
+- Hidden hotspot: drop tower (Dee's braid — `once: true` find)
+- Explore pool: aggressive (rum ham/Frank dunked), weird (Charlie eats ocean thing), sneaky (Dee distracts/shoplifts), defensive (beach day full heal), selfish (Dennis buff), McPoyle sighting, seagull swarm, Waitress night encounter, kidnapping (boardwalk drug robbery), guidos (Frank+Mac at sea)
+- Chaos builds from: aggressive bad outcome, McPoyle sighting, seagull swarm, kidnapping
+- Da' Maniac fires at chaos ≥ 3 (`onArrive`, `locationState: active`) → `trigger_boss: "da_maniac"`
+- Beach dogs as location-specific mob pool (3× weight vs maureen + rat fillers)
+- S7E02 "The Gang Goes to the Jersey Shore" episode reference throughout
 
 ### The Mall (field → cleared)
 - After clearing: Therapist's office unlocks. "The Gang Gets Analyzed."

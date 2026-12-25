@@ -21,6 +21,25 @@ Use this doc to generate new events, installations, and schemes that import dire
 
 ---
 
+## World context
+
+A short survival RPG set in the Sunny universe. The gang plus Kevin (the Waitress) stumble through Philly's worst locations, pick fights, run scams, and somehow keep going. Players travel between locations, trigger encounters, and slowly take over the city through a mix of violence, manipulation, and spectacular failure.
+
+**The locations and what they feel like:**
+
+| id | Display name | Vibe |
+|---|---|---|
+| `paddy` | Paddy's Pub | Home base. Always controlled. The gang always comes back here. Bar mini-games, Charlie Work, Frank's schemes. Comfortable chaos. |
+| `alley` | The Alley | Charlie's territory. Rats, dumpsters, the drain pipe, Cricket's shrine. Gross but familiar. Things in the walls. |
+| `mall` | The Atrium Mall | 2000s Philly mall energy. Kiosk guys, food courts, the Lawyer who you can never beat. Wayne is here. Dennis is in his element. |
+| `suburbs` | The Suburbs | Mac and Charlie's childhood neighborhood. Deceptively normal. Wally is nice. Bonnie is there. Mac's mom barely moves. |
+| `wildwood` | Ocean Shore | Wildwood NJ boardwalk energy. Frank loves the beach. Dennis does too. Dee does not look good in a bikini. The McPoyles vacation here. Da' Maniac is a real problem. |
+| `dairy` | The Dairy | Frank's dairy empire. Cows, milk, the Milk Brothers, Kevin's cow. Industrial, damp, smells bad. Frank considers it his life's greatest achievement. |
+
+**The tone in one sentence:** everyone genuinely believes they are the hero of this situation. No one is correct. Kevin is probably right but won't say it.
+
+---
+
 ## Events (`public/data/events.json`)
 
 ### Schema
@@ -43,6 +62,7 @@ Use this doc to generate new events, installations, and schemes that import dire
     hotspotId?: string    // matches the hotspot's id field (use with onDiscover / onAction)
     action?: string       // matches the hotspot's action field (use with onAction)
     chaosLevel?: { gte?: number, lt?: number }  // matches chaos counter at nodeId
+    hasItem?: string         // fires only if party currently holds this item id
   }
   // onExplore events: array of choices shown to player
   // schemeRequired on a choice = only appears if that scheme tag active
@@ -69,7 +89,7 @@ All hotspot behavior is config-driven. No code changes needed to add new hotspot
   hy: number              // normalized y position (0–1) within the location image
   label: string           // text shown above the dot
   action: "shop" | "rest" | "collect" | "explore" | "install" | "discover"
-  hidden?: boolean        // if true: invisible until player taps its position — reveals permanently
+  hidden?: boolean        // if true: ALWAYS invisible — no dot ever appears. Player taps the zone to discover.
   condition?: "hasInstallation" | "locationCleared"  // hide until condition met (normal gating)
   cost?: number           // gold cost (rest action, default 20)
   healAmount?: number     // HP restored (rest action, default 60)
@@ -111,7 +131,7 @@ All hotspot behavior is config-driven. No code changes needed to add new hotspot
 }
 ```
 
-After discovery the hotspot appears permanently. If you want it to do something on subsequent visits (not just first find), set `once: false` on the event and add a second non-once event for the same `hotspotId`.
+After discovery the hotspot stays invisible. Set `once: false` on the event for it to fire again on subsequent taps.
 
 #### Custom action full example (zero code)
 
@@ -155,6 +175,8 @@ No code change required. Any unknown `action` value routes through `onAction` �
 | `installation_upgrade` | `installation: string` | Upgrades installation to next level |
 | `collect_installation` | `installation: string` | Collects pending income from installation |
 | `random_outcome` | `outcomes: [{weight: number, effects: Effect[]}]` | Picks one outcome by weight |
+| `notify` | `text: string` | Shows a brief toast notification to the initiating player (not a character voice line) |
+| `remove_item` | `itemId: string` | Removes one copy of this item from shared inventory |
 | `tick_chaos` | `nodeId: string` | Increments hidden chaos counter at location (triggers boss after threshold) |
 | `trigger_boss` | `bossId: string` | Transitions to boss fight for this location |
 | `encounter` | _(none)_ | Launches a Field encounter for all players in the room |
@@ -169,6 +191,32 @@ No code change required. Any unknown `action` value routes through `onAction` �
 | `mall` | The Atrium Mall | field |
 | `suburbs` | The Suburbs | field |
 | `dairy` | The Dairy | boss / post-boss |
+
+### Boss IDs (for `trigger_boss` / `bossDefeated` signal)
+
+| id | Character | Location |
+|---|---|---|
+| `cricket` | Rickety Cricket | The Alley |
+| `da_maniac` | Da' Maniac | Ocean Shore |
+| `milk` | Milk Brothers | The Dairy |
+| `macs_mom` | Mac's Mom | The Suburbs _(planned)_ |
+| `lawyer` | The Lawyer | The Mall _(planned)_ |
+
+### Portrait IDs (for social encounters)
+
+| id | Character |
+|---|---|
+| `portrait_wally` | Wally (nice neighbor) |
+| `portrait_bonnie` | Bonnie (Charlie's mom) |
+| `portrait_waitress` | The Waitress |
+
+### Hidden hotspot IDs (for `load_hidden_spot` targeting)
+
+| id | Location | Notes |
+|---|---|---|
+| `paddys_back_office` | Paddy's Pub | Frank's back office — once-only $35 find |
+| `paddys_basement` | Paddy's Pub | Repeatable small find; reactive payload target |
+| `wildwood_drop_tower` | Ocean Shore | Dee's braid — once-only find |
 
 ### Scheme Tags
 
@@ -196,6 +244,10 @@ No code change required. Any unknown `action` value routes through `onAction` �
 | `paint_thinner` | Paint Thinner | -40 HP all enemies | Alley explore |
 | `wallys_lemonade` | Wally's Lemonade | Heals one 5 HP | Suburbs: Wally encounter |
 | `bonnies_casserole` | Bonnie's Casserole | Damages party 10 HP | Suburbs: Bonnie encounter |
+| `sunscreen_tequila` | Sunscreen Tequila | 50/50: huge buff OR party damage | Wildwood shop |
+| `dees_braid` | Dee's Braid | Nothing (it's a braid) | Wildwood: drop tower hidden spot |
+| `beach_treasure` | Beach Treasure | Nothing (mystery junk) | Wildwood: Waitress night encounter |
+| `poppins` | Poppins | Causes events passively, runs away | Suburbs: Poppins encounter |
 
 ### Conditional item use
 
@@ -246,6 +298,51 @@ Items can have a `conditionalUse[]` array in `items.json`. First matching condit
 
 Write dialog lines knowing every player will read them in chat. They're the communal record of what happened.
 
+### Social encounter format
+
+`onExplore` events that feature an NPC can include three optional top-level fields that render a character portrait + intro line before showing choices:
+
+```ts
+{
+  id: string
+  trigger: "onExplore"
+  portrait?: string    // portrait id (see Portrait IDs above) — renders NPC image
+  speaker?: string     // NPC display name shown above the flavor line
+  flavor?: string      // NPC's opening line — shown as a quote in the encounter modal
+  choices: [...]       // same as normal onExplore
+}
+```
+
+**Example — Wally, the nice neighbor:**
+```json
+{
+  "id": "suburbs_wally",
+  "trigger": "onExplore",
+  "weight": 2,
+  "conditions": { "nodeId": "suburbs" },
+  "portrait": "portrait_wally",
+  "speaker": "Wally",
+  "flavor": "Sure is a hot one today!",
+  "choices": [
+    { "label": "Oh hey Wally.",
+      "effects": [
+        { "type": "dialog", "speaker": "kevin", "text": "hi wally. yeah it really is hot." },
+        { "type": "item_grant", "itemId": "wallys_lemonade" }
+      ]
+    },
+    { "label": "Pretend you don't see him.",
+      "schemeRequired": "sneaky",
+      "effects": [
+        { "type": "dialog", "speaker": "godling", "text": "we don't make eye contact. we keep moving." },
+        { "type": "encounter_skip", "count": 1 }
+      ]
+    }
+  ]
+}
+```
+
+Portraits are pre-rendered pixel art images. Only use portrait IDs from the table above — generating a new NPC portrait requires art + a new ID added to that table first.
+
 ### onExplore example (Wildwood — the boardwalk)
 
 ```json
@@ -278,13 +375,19 @@ Write dialog lines knowing every player will read them in chat. They're the comm
 ```
 kevin_adopts_cow, dairy_complication_milk_bad, dairy_complication_kevin_lost,
 franks_expansion, dairy_collect_income, paddys_collect_income,
-alley_sneaky, alley_weird, mall_sneaky, mall_aggressive,
-suburbs_defensive, suburbs_selfish, wildwood_aggressive, wildwood_weird,
+alley_sneaky, alley_weird,
 alley_explore_weird, alley_explore_sneaky, alley_explore_aggressive,
 alley_explore_defensive, alley_explore_selfish,
 alley_first_visit, alley_cricket_arrives, alley_cleared_first, alley_controlled_passive,
-wildwood_sneaky, wildwood_defensive, wildwood_selfish,
-wildwood_mcpoyle_sighting, wildwood_seagull_swarm
+mall_sneaky, mall_aggressive,
+suburbs_defensive, suburbs_selfish, suburbs_wally, suburbs_bonnie,
+wildwood_aggressive, wildwood_weird, wildwood_sneaky, wildwood_defensive, wildwood_selfish,
+wildwood_mcpoyle_sighting, wildwood_seagull_swarm,
+wildwood_drop_tower_discover, wildwood_waitress_night,
+wildwood_da_maniac_arrives, wildwood_kidnapping, wildwood_guidos,
+paddys_back_office_discover, paddys_basement_discover,
+poppins_alley, poppins_paddy, poppins_dairy, poppins_suburbs, poppins_find, poppins_runs_away,
+alley_cleared_loads_basement, milk_defeated_loads_basement, da_maniac_defeated_loads_basement
 ```
 
 ### Example events
@@ -337,14 +440,14 @@ Events with `reactTo` instead of `trigger` fire automatically when a signal is e
 **Use case — hidden spot payload:**
 ```json
 {
-  "id": "alley_cleared_loads_frank_room",
+  "id": "alley_cleared_loads_basement",
   "reactTo": "locationCleared",
   "once": true,
   "conditions": { "nodeId": "alley" },
   "effects": [
-    { "type": "load_hidden_spot", "spotId": "paddys_back_office",
-      "effects": [{ "type": "gold_gain", "amount": 50 }],
-      "notify": "Frank celebrated. Something's in his back room." }
+    { "type": "load_hidden_spot", "spotId": "paddys_basement",
+      "effects": [{ "type": "gold_gain", "amount": 80 }],
+      "notify": "Frank left something in the basement." }
   ]
 }
 ```
@@ -371,11 +474,13 @@ When alley clears → Frank's office silently gets a payload. Next time any play
 
 > Generate N new events for Technopacalypse following the schema above. Each event must:
 > - Have a unique id not in the existing list
-> - Use only location ids, effect types, item ids, and character ids from this doc
+> - Use only location ids, effect types, item ids, character ids, boss ids, and portrait ids from this doc
 > - Match the It's Always Sunny tone — lowercase dialogue, character-specific voices, absurd but earnest
 > - Have exactly one `dialog` effect per event (or one per choice for onExplore)
 > - Not duplicate existing event conditions
-> - For `onExplore` events: include 2-4 choices. At least one `schemeRequired` choice per event that unlocks a Sunny-flavored option only possible with that scheme active.
+> - For `onExplore` events: include 2–4 choices. At least one `schemeRequired` choice per event that unlocks a Sunny-flavored option only possible with that scheme active.
+> - For NPC social encounters: include `portrait`, `speaker`, and `flavor` fields using portrait ids from the table above. Only use existing portrait ids.
+> - For `reactTo` events: use signal names from the reactive events table. These fire silently — no result modal. Effects appear later when players encounter the payload.
 >
 > Output: a valid JSON array of event objects only. No explanation.
 

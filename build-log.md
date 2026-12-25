@@ -4,6 +4,36 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-25 — Paddy's basement, Ocean Shore complete, Da' Maniac wired, mobile fixes
+
+### Paddy's basement hidden hotspot + reactive payload target
+
+Second hidden spot at Paddy's (`paddys_basement`, hx:0.32 hy:0.92). `once: false` discover event — small random find each visit (gold/item/Kevin confused). No visible dot ever.
+
+Three `reactTo` loaders pre-load the basement with better rewards when things happen elsewhere: alley cleared (Frank's contraband, $80), Milk Brothers defeated (2× Fight Milk), Da' Maniac defeated (2× Sunscreen Tequila + Kevin dialog about thoughtfulness). Players who know the spot check it after major events; others miss it entirely.
+
+Establishes the basement as the game's persistent "mailbox" — any future event can silently pre-load it. Add rows to events.json with `reactTo` and `load_hidden_spot` targeting `paddys_basement`.
+
+---
+
+## 2026-12-25 — Ocean Shore complete, Da' Maniac wired, mobile fixes
+
+### Ocean Shore fully populated (public/data/events.json, items.json, map.json)
+
+Da' Maniac escalation path wired end-to-end. Chaos now builds at Wildwood via: `wildwood_aggressive` bad outcome, `wildwood_mcpoyle_sighting`, `wildwood_seagull_swarm`. At chaos ≥ 3 on `onArrive`: `wildwood_da_maniac_arrives` fires → dialog → `trigger_boss: "da_maniac"`. Gated by `locationState: active` so doesn't re-trigger after clearing.
+
+New events: `wildwood_kidnapping` (boardwalk drug robbery — Dennis + Dee, 4 choices, weight 1, ticks chaos) and `wildwood_guidos` (Frank + Mac rescued at sea, 3 choices, weight 1). Both weighted explore pool. Social encounter format with choices + scheme-required options.
+
+`sunscreen_tequila` added to items.json and Wildwood shop. 50/50 massive buff OR party damage. Icon generated.
+
+### Mobile fixes (public/game.css, src/lib/chatPanel.js)
+
+**Shop overlay:** Portrait mobile now stacks vertically (Artemis 35% strip top, shop list fills rest). BUY/SELL buttons upgraded to 44px min-height. Modal confirm buttons stack on mobile.
+
+**Chat:** Bottom sheet on mobile (`max-width: 600px`). Closed by default — game takes full screen. Toggle moves to bottom-right corner (horizontal, 44px, proper touch target). Slides up 55vh when open. Unread badge: "chat ●3" on toggle when messages arrive while closed, resets on open. Unread counter is module-level in chatPanel.js.
+
+---
+
 ## 2026-12-23 — EventBus, hidden spot payloads, itemUsed signal
 
 ### EventBus reactive layer (src/systems/EventBus.js)

@@ -619,5 +619,46 @@
         "notify": "Frank sold it for $25. No questions asked."
       }
     ]
+  },
+  "sunscreen_tequila": {
+    "name": "Sunscreen Tequila",
+    "icon": "icon_sunscreen_tequila",
+    "cost": 25,
+    "description": "Tequila in a sunscreen bottle. Looks like SPF 50.",
+    "flavor": "Dennis and Dee walked the entire beach drinking these. Dee got burned anyway.",
+    "effect": {
+      "type": "random_outcome",
+      "outcomes": [
+        {
+          "weight": 0.5,
+          "effects": [
+            {
+              "type": "buff_attack",
+              "amount": 35
+            },
+            {
+              "type": "buff_speed",
+              "amount": 20
+            }
+          ]
+        },
+        {
+          "weight": 0.5,
+          "effects": [
+            {
+              "type": "damage_party",
+              "amount": 25
+            }
+          ]
+        }
+      ]
+    },
+    "consumable": true,
+    "returnChance": 0.4,
+    "sellPrices": {
+      "paddy": 12,
+      "wildwood": 18,
+      "alley": 8
+    }
   }
 }

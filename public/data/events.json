@@ -517,6 +517,10 @@
                 "type": "dialog",
                 "speaker": "baron",
                 "text": "He dunked me. I let him. I could have taken him."
+              },
+              {
+                "type": "tick_chaos",
+                "nodeId": "wildwood"
               }
             ]
           }
@@ -632,6 +636,10 @@
         "type": "dialog",
         "speaker": "kevin",
         "text": "I think those are McPoyles. They're in the water. All of them. Just staring at the shore. At us."
+      },
+      {
+        "type": "tick_chaos",
+        "nodeId": "wildwood"
       }
     ]
   },
@@ -676,6 +684,10 @@
             ]
           }
         ]
+      },
+      {
+        "type": "tick_chaos",
+        "nodeId": "wildwood"
       }
     ]
   },
@@ -1120,6 +1132,355 @@
             "count": 1
           }
         ]
+      }
+    ]
+  },
+  {
+    "id": "wildwood_da_maniac_arrives",
+    "trigger": "onArrive",
+    "conditions": {
+      "nodeId": "wildwood",
+      "locationState": "active",
+      "chaosLevel": {
+        "gte": 3
+      }
+    },
+    "effects": [
+      {
+        "type": "dialog",
+        "speaker": "kevin",
+        "text": "there's a large man at the beach. he's doing something. i don't know what to call it. he's coming over."
+      },
+      {
+        "type": "trigger_boss",
+        "bossId": "da_maniac"
+      }
+    ]
+  },
+  {
+    "id": "wildwood_kidnapping",
+    "trigger": "onExplore",
+    "weight": 1,
+    "conditions": {
+      "nodeId": "wildwood"
+    },
+    "effects": [
+      {
+        "type": "tick_chaos",
+        "nodeId": "wildwood"
+      }
+    ],
+    "flavor": "Some guys at the boardwalk have mistaken Dennis and Dee for someone else. This is happening now.",
+    "choices": [
+      {
+        "label": "Go along with it.",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "gold_gain",
+                    "amount": 60
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "godling",
+                    "text": "i leaned into it. turns out they needed someone exactly like me. we got paid."
+                  }
+                ]
+              },
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "damage_party",
+                    "amount": 30
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "bard",
+                    "text": "it went badly. it went so badly. nobody will talk about what happened."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Dennis talks his way out.",
+        "schemeRequired": "selfish",
+        "effects": [
+          {
+            "type": "gold_gain",
+            "amount": 80
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "i explained exactly who i am and what i'm worth. they let us go. they also paid me."
+          }
+        ]
+      },
+      {
+        "label": "Dee screams.",
+        "schemeRequired": "aggressive",
+        "effects": [
+          {
+            "type": "damage_member",
+            "target": "bard",
+            "amount": 20
+          },
+          {
+            "type": "encounter",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "i screamed. it made everything worse. more guys showed up."
+          }
+        ]
+      },
+      {
+        "label": "Slip away while Dennis handles it.",
+        "schemeRequired": "sneaky",
+        "effects": [
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "we used dennis as a distraction. he doesn't know yet."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "wildwood_guidos",
+    "trigger": "onExplore",
+    "weight": 1,
+    "conditions": {
+      "nodeId": "wildwood"
+    },
+    "flavor": "Frank and Mac have been out at sea somehow. Some guys on a boat found them. They're waving.",
+    "choices": [
+      {
+        "label": "Get on the boat.",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.6,
+                "effects": [
+                  {
+                    "type": "gold_gain",
+                    "amount": 50
+                  },
+                  {
+                    "type": "heal_party",
+                    "amount": 40
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "baron",
+                    "text": "great guys. we had a fantastic time. i don't remember most of it."
+                  }
+                ]
+              },
+              {
+                "weight": 0.4,
+                "effects": [
+                  {
+                    "type": "damage_party",
+                    "amount": 20
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "deacon",
+                    "text": "we thought we could take them. we could not take them."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Let Frank handle it. Stay on shore.",
+        "schemeRequired": "defensive",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "rum_ham"
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "they had a rum ham. they said it washed up. i took it. they seemed fine with that."
+          }
+        ]
+      },
+      {
+        "label": "Sell them something.",
+        "schemeRequired": "selfish",
+        "effects": [
+          {
+            "type": "gold_gain",
+            "amount": 90
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "sold them invigaron. somebody gave me some. the boys loved it."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "paddys_basement_discover",
+    "trigger": "onDiscover",
+    "once": false,
+    "conditions": {
+      "nodeId": "paddy",
+      "hotspotId": "paddys_basement"
+    },
+    "effects": [
+      {
+        "type": "random_outcome",
+        "outcomes": [
+          {
+            "weight": 0.35,
+            "effects": [
+              {
+                "type": "gold_gain",
+                "amount": 20
+              },
+              {
+                "type": "dialog",
+                "speaker": "baron",
+                "text": "there was a jar of money down here. not mine. take it."
+              }
+            ]
+          },
+          {
+            "weight": 0.25,
+            "effects": [
+              {
+                "type": "random_item"
+              },
+              {
+                "type": "dialog",
+                "speaker": "paladin",
+                "text": "i found something in a box. it's mine now."
+              }
+            ]
+          },
+          {
+            "weight": 0.4,
+            "effects": [
+              {
+                "type": "dialog",
+                "speaker": "kevin",
+                "text": "it smells like something happened here. i don't know what. i'm leaving."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alley_cleared_loads_basement",
+    "reactTo": "locationCleared",
+    "once": true,
+    "conditions": {
+      "nodeId": "alley"
+    },
+    "effects": [
+      {
+        "type": "load_hidden_spot",
+        "spotId": "paddys_basement",
+        "effects": [
+          {
+            "type": "gold_gain",
+            "amount": 80
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "i moved some things here when the alley cleared. don't ask. it's yours."
+          }
+        ],
+        "notify": "Frank left something in the basement."
+      }
+    ]
+  },
+  {
+    "id": "milk_defeated_loads_basement",
+    "reactTo": "bossDefeated",
+    "once": true,
+    "conditions": {
+      "bossId": "milk"
+    },
+    "effects": [
+      {
+        "type": "load_hidden_spot",
+        "spotId": "paddys_basement",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "fight_milk"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "fight_milk"
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "i brought product back from the dairy. it's in the basement. don't tell the others."
+          }
+        ],
+        "notify": "Frank stashed something after the dairy."
+      }
+    ]
+  },
+  {
+    "id": "da_maniac_defeated_loads_basement",
+    "reactTo": "bossDefeated",
+    "once": true,
+    "conditions": {
+      "bossId": "da_maniac"
+    },
+    "effects": [
+      {
+        "type": "load_hidden_spot",
+        "spotId": "paddys_basement",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "sunscreen_tequila"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "sunscreen_tequila"
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "he left these at the bar before we fought him. he said they were for after. that's very thoughtful actually."
+          }
+        ],
+        "notify": "Da' Maniac left something for after."
       }
     ]
   }
