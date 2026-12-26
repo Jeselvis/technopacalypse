@@ -3,7 +3,7 @@ import { inventoryActions } from './socket.js'
 
 const PW       = 440
 const PH_ROW   = 64
-const PH_HEADER = 48
+const PH_HEADER = 58
 
 // open(scene, options)
 // options.mode:   'map' | 'battle'
@@ -63,6 +63,9 @@ export default class InventoryPanel {
     const title = scene.add.text(cx - PW / 2 + 16, cy - panelH / 2 + 14, 'THE BAG', {
       fontFamily: 'monospace', fontSize: 14, color: '#ffc93b', fontStyle: 'bold'
     })
+    const sharedLbl = scene.add.text(cx - PW / 2 + 16, cy - panelH / 2 + 32, 'shared with the gang', {
+      fontFamily: 'monospace', fontSize: 9, color: '#5a4a7a'
+    })
     const goldTxt = scene.add.text(cx + PW / 2 - 48, cy - panelH / 2 + 14,
       `$${GS.getGold()}`, { fontFamily: 'monospace', fontSize: 13, color: '#b6ff3b' }
     ).setOrigin(1, 0)
@@ -74,7 +77,7 @@ export default class InventoryPanel {
     closeBtn.on('pointerout',  () => closeBtn.setColor('#8a7aaa'))
     closeBtn.on('pointerdown', (p) => { p.event.stopPropagation(); this.close() })
 
-    objs.push(dim, bg, title, goldTxt, closeBtn)
+    objs.push(dim, bg, title, sharedLbl, goldTxt, closeBtn)
 
     if (items.length === 0) {
       objs.push(scene.add.text(cx, cy, 'nothing in the bag.', {
@@ -104,13 +107,12 @@ export default class InventoryPanel {
         }),
         scene.add.text(textX, ry + 26, item.description ?? '', {
           fontFamily: 'monospace', fontSize: 10, color: '#8a7aaa',
-          wordWrap: { width: PW - 160 }
+          wordWrap: { width: 160 }
         })
       )
 
-      if (this._confirmId === item.id) {
-        // Inline confirm row for drop
-        objs.push(...this._buildConfirm(item, cx, ry))
+      if (this._confirmId === item.id + '_drop' || this._confirmId === item.id + '_sell') {
+        objs.push(...this._buildConfirm(item, cx, ry, nodeId))
       } else {
         objs.push(...this._buildActions(item, mode, nodeId, cx, ry))
       }
@@ -173,8 +175,8 @@ export default class InventoryPanel {
       btn.on('pointerout',  () => btn.setColor('#7a6a9a'))
       btn.on('pointerdown', (p) => {
         p.event.stopPropagation()
-        inventoryActions.sell(item.id, sellPrice, nodeId, item.returnChance ?? 0.4)
-        this.close()
+        this._confirmId = item.id + '_sell'
+        this.refresh()
       })
       objs.push(btn)
       offset += 70
@@ -189,7 +191,7 @@ export default class InventoryPanel {
     dropBtn.on('pointerout',  () => dropBtn.setColor('#7a6a9a'))
     dropBtn.on('pointerdown', (p) => {
       p.event.stopPropagation()
-      this._confirmId = item.id
+      this._confirmId = item.id + '_drop'
       this.refresh()
     })
     objs.push(dropBtn)
@@ -197,22 +199,25 @@ export default class InventoryPanel {
     return objs
   }
 
-  _buildConfirm(item, cx, ry) {
+  _buildConfirm(item, cx, ry, nodeId) {
     const { scene } = this
-    const objs = []
-    const nodeId = this._options?.nodeId
+    const objs  = []
+    const isSell = this._confirmId === item.id + '_sell'
+    const sellPrice = item.sellPrices?.[nodeId] ?? Math.floor((item.cost ?? 20) * 0.5)
 
-    const prompt = scene.add.text(cx + 10, ry + 12, `drop ${item.name}? gone forever.`, {
-      fontFamily: 'monospace', fontSize: 11, color: '#ff4f6a'
+    const prompt = scene.add.text(cx - PW / 2 + 60, ry + 12,
+      isSell ? `sell ${item.name} for $${sellPrice}?` : `drop ${item.name}? gone forever.`, {
+      fontFamily: 'monospace', fontSize: 11, color: isSell ? '#ffc93b' : '#ff4f6a'
     }).setOrigin(0, 0)
 
     const yes = scene.add.text(cx + PW / 2 - 60, ry + PH_ROW / 2, 'YES', {
-      fontFamily: 'monospace', fontSize: 12, color: '#ff4f6a',
+      fontFamily: 'monospace', fontSize: 12, color: isSell ? '#ffc93b' : '#ff4f6a',
       padding: { x: 12, y: 10 }
     }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true })
     yes.on('pointerdown', (p) => {
       p.event.stopPropagation()
-      inventoryActions.drop(item.id, nodeId, item.returnChance ?? 0.5)
+      if (isSell) inventoryActions.sell(item.id, sellPrice, nodeId, item.returnChance ?? 0.4)
+      else        inventoryActions.drop(item.id, nodeId, item.returnChance ?? 0.5)
       this._confirmId = null
       this.close()
     })

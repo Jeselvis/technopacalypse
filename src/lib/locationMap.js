@@ -311,6 +311,12 @@ export default class LocationMap {
   }
 
   async _doDiscover(hs, node) {
+    // Ghost dot flash — 500ms fade to hint something is here
+    const hx = IMG_X + hs.hx * IMG_W
+    const hy = IMG_Y + hs.hy * IMG_H
+    const ghost = this.scene.add.circle(hx, hy, 7, 0xffffff, 0.6).setDepth(12)
+    this.scene.tweens.add({ targets: ghost, alpha: 0, duration: 500, onComplete: () => ghost.destroy() })
+
     const context     = { nodeId: node.id, hotspotId: hs.id }
     const baseEvents  = await evalEvents('onDiscover', context)
 
@@ -319,30 +325,38 @@ export default class LocationMap {
     let payloadEvents = []
     if (payload) {
       GS.clearHiddenSpotPayload(hs.id)
-      hiddenSpotActions.clear(hs.id)   // tell server + broadcast clear to all clients
+      hiddenSpotActions.clear(hs.id)
       payloadEvents = applyChoiceEffects(payload.effects, context)
       if (payload.notify) payloadEvents.unshift({ type: 'notify', text: payload.notify })
     }
 
     const all = [...payloadEvents, ...baseEvents]
-    if (all.length) this._showEventResult(all)
+    if (all.length) this._showEventResult(all, node.name)
     else this.refresh()
   }
 
-  _showEventResult(sceneEvents) {
+  _showEventResult(sceneEvents, title) {
     const { scene } = this
     const dialogs  = sceneEvents.filter(e => e.type === 'dialog')
     const notifies = sceneEvents.filter(e => e.type === 'notify' || e.type === 'return_event')
     if (!dialogs.length && !notifies.length) { this.refresh(); return }
 
     const modal  = scene.add.container(0, 0).setDepth(13)
-    const cx = 480, cy = 270, mw = 460, mh = 60 + dialogs.length * 54 + notifies.length * 24
+    const titleH = title ? 28 : 0
+    const cx = 480, cy = 270, mw = 460, mh = 60 + titleH + dialogs.length * 54 + notifies.length * 24
 
     const dim = scene.add.rectangle(480, 270, 960, 540, 0x000000, 0.6).setInteractive()
     const bg  = scene.add.rectangle(cx, cy, mw, mh, 0x0d0714).setStrokeStyle(1, 0xffc93b)
     const objs = [dim, bg]
 
     let y = cy - mh / 2 + 18
+    if (title) {
+      objs.push(scene.add.text(cx, y, title.toUpperCase(), {
+        fontFamily: 'monospace', fontSize: 10, color: '#ffc93b',
+        fontStyle: 'bold', letterSpacing: 3
+      }).setOrigin(0.5, 0))
+      y += titleH
+    }
     for (const d of dialogs) {
       objs.push(scene.add.text(cx, y, `${d.speaker}:`, {
         fontFamily: 'monospace', fontSize: 11, color: '#ffc93b', fontStyle: 'bold'
