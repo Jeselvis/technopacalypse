@@ -647,6 +647,36 @@ npm run dev    # Vite on :5173, proxies /api and /ws to :8787
 
 **Spiral MCP (GPT Image 2.5 Sunburst):** primary tool for all hero/named-character sprites. ~$0.04–0.07/image. Use edit endpoint (`gpt-image-2.5-sunburst/edit`, provider: `openai`) with uploaded reference image for continuity across sheets. Text-to-image endpoint (`gpt-image-2.5-sunburst`) for characters with no photo ref. Static at `1024x1024`, sheets at `1280x640`. All 7 heroes done with photo refs (frank.png used for both Baron and Furlord, badluckbrian.png for Kevin). Tools: `mcp__spiral__discover`, `mcp__spiral__run`, `mcp__spiral__upload_file`, `mcp__spiral__inspect`, `mcp__spiral__get_run`.
 
+### Battle background generation (boss fight stages)
+
+**Tool:** Spiral / GPT Image 2.5 Sunburst text-to-image (no reference image needed)
+**Size:** `1792x1024` (closest to 960×540 game aspect ratio)
+**Quality:** `high`
+**Cost:** ~$0.047/image
+**Naming:** `bg_battle_<location>.png` → add entry to sprites.json + set `bgId` on boss in bosses.json
+
+**Key perspective rule:** Near-vertical top-down camera. Floor occupies 90% of frame. Back wall/set dressing compressed into a razor-thin strip at the very top 10%. This prevents sprites overlapping background props and matches classic JRPG battle stage perspective.
+
+**Prompt template:**
+```
+[Subject]: [Location] battle stage. The camera looks almost straight down at the ground. The floor is everything — [floor surface, stains, debris details]. At the absolute top edge of the image, a razor-thin strip: [backdrop wall elements, props, lighting source]. Nothing else. Just floor, floor, floor, with one thin backdrop strip pinned to the very top.
+[Action]: Static environment, no characters, no people.
+[Environment]: Near-vertical top-down camera. Floor is 90% of the image. The backdrop is squashed flat across the top 10% — highly foreshortened. Extreme JRPG overhead battle perspective.
+[Cinematography]: Wide landscape frame, near-overhead camera angle. Extreme foreshortening on all vertical surfaces. Floor plane dominates entirely.
+[Lighting/Style]: 16-bit SNES RPG pixel art. [palette and light source]. Deep shadows at edges.
+[Technical]: Masterpiece pixel art background, crisp pixel clusters, no anti-aliasing, no characters. 90% unobstructed floor.
+```
+
+**Existing battle backgrounds:**
+| File | Location | Used by |
+|---|---|---|
+| `bg_battle_alley.png` | Dark alley, cracked concrete, dumpsters, RATS graffiti | Cricket |
+| `bg_battle_mall.png` | Dead mall, checkered linoleum, shuttered gate, flickering fluorescent | Foxy, Lawyer |
+| `bg_battle_suburbs.png` | Suburban living room, stained carpet, TV static glow, wood paneling | Mac's Mom, Snail |
+| `bg_battle_wildwood.png` | Boardwalk at night, wooden planks, carnival string lights, ocean railing | Da' Maniac |
+| `bg_battle_paddy.png` | Paddy's Pub, sticky hardwood, bar shelf bottles, green neon | Artemis |
+| `bg_battle_dairy.png` | Industrial dairy, wet concrete, drain grates, milk puddles, vats | Milk Brothers |
+
 ---
 
 ## IP rule — parody, not reproduction

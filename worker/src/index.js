@@ -123,19 +123,19 @@ function json(data, status = 200) {
 
 async function makeAblyToken(keyName, keySecret, clientId, roomCode) {
   const capability = JSON.stringify({ [`room:${roomCode}`]: ['subscribe', 'publish', 'presence'] })
-  const res = await fetch(
-    `https://rest.ably.io/keys/${keyName}/requestToken`,
-    {
-      method:  'POST',
-      headers: {
-        'Content-Type':  'application/json',
-        'Authorization': `Basic ${btoa(`${keyName}:${keySecret}`)}`
-      },
-      body: JSON.stringify({ clientId, capability, ttl: 3_600_000 })
-    }
+  const timestamp  = Date.now()
+  const nonce      = crypto.randomUUID().replace(/-/g, '')
+  const ttl        = 3_600_000
+
+  const text = `${keyName}\n${ttl}\n${capability}\n${clientId}\n${timestamp}\n${nonce}\n`
+  const key  = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(keySecret),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
   )
-  if (!res.ok) throw new Error(`Ably token request failed: ${res.status}`)
-  return res.json()
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text))
+  const mac = btoa(String.fromCharCode(...new Uint8Array(sig)))
+
+  return { keyName, timestamp, nonce, ttl, capability, clientId, mac }
 }
 
 function cors() {
