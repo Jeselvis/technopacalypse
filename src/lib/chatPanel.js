@@ -1,4 +1,5 @@
 import { chat, presence } from './ably.js'
+import { on } from './socket.js'
 
 const KEVIN_ID = 'kevin-bot'
 let _userId       = null
@@ -75,6 +76,19 @@ export function initChat(userId) {
   // Subscribe to incoming messages
   chat.on(msg => appendMessage(msg))
 
+  // Replay history on rejoin
+  on('chat:history', ({ messages }) => {
+    if (!messages?.length) return
+    const list = document.getElementById('chat-messages')
+    if (list) {
+      const divider = document.createElement('li')
+      divider.style.cssText = 'color:var(--muted);font-size:9px;text-align:center;padding:4px 0;letter-spacing:1px'
+      divider.textContent = '— earlier —'
+      list.prepend(divider)
+    }
+    ;[...messages].reverse().forEach(msg => appendMessage(msg, true))
+  })
+
   // Subscribe to presence
   presence.on(members => updatePresence(members))
 }
@@ -137,7 +151,7 @@ function _editGangName() {
   input.addEventListener('blur', commit)
 }
 
-function appendMessage({ userId, username, text, ts }) {
+function appendMessage({ userId, username, text, ts }, prepend = false) {
   // Gang name broadcast — update display, don't show in chat log
   if (typeof text === 'string' && text.startsWith('/gang:')) {
     const name = text.slice(6).trim().slice(0, 40)
@@ -167,8 +181,8 @@ function appendMessage({ userId, username, text, ts }) {
   const div = document.createElement('div')
   div.className = 'chat-msg'
   div.innerHTML = `${avatarHtml}<div class="chat-msg-body"><div class="who ${whoClass}">${name}</div><div class="body">${escapeHtml(text)}</div></div>`
-  container.appendChild(div)
-  container.scrollTop = container.scrollHeight
+  if (prepend) container.prepend(div)
+  else { container.appendChild(div); container.scrollTop = container.scrollHeight }
 }
 
 function updatePresence(members) {

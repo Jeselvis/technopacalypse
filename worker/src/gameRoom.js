@@ -5,7 +5,7 @@ export class GameRoom {
     this.state = state
     this.env = env
     this.votes = new Map()   // userId → nodeId
-    this.chatHistory = []    // last 20 messages for Kevin context
+    this.chatHistory = null  // loaded lazily from storage
   }
 
   // --- WebSocket upgrade entry point ---
@@ -37,16 +37,21 @@ export class GameRoom {
 
     this.broadcastPresence()
 
-    // Send current inventory + hidden spot payloads to new joiner
-    const [inventory, gold, locationItems, hiddenSpotPayloads] = await Promise.all([
-      this._inv(), this._gold(), this._locItems(), this._hiddenSpotPayloads()
+    // Send current inventory + hidden spot payloads + chat history to new joiner
+    const [inventory, gold, locationItems, hiddenSpotPayloads, savedChat] = await Promise.all([
+      this._inv(), this._gold(), this._locItems(), this._hiddenSpotPayloads(),
+      this.state.storage.get('chatHistory')
     ])
+    if (!this.chatHistory) this.chatHistory = savedChat ?? []
     this._knownInventory = inventory
     server.send(JSON.stringify({ type: 'inventory:sync', inventory, gold, locationItems }))
     if (Object.keys(hiddenSpotPayloads).length > 0) {
       for (const [spotId, payload] of Object.entries(hiddenSpotPayloads)) {
         server.send(JSON.stringify({ type: 'hidden_spot:loaded', spotId, ...payload }))
       }
+    }
+    if (this.chatHistory.length > 0) {
+      server.send(JSON.stringify({ type: 'chat:history', messages: this.chatHistory }))
     }
 
     return new Response(null, { status: 101, webSocket: client })
@@ -62,8 +67,10 @@ export class GameRoom {
     switch (msg.type) {
       case 'chat:send': {
         const { text } = msg
-        this.chatHistory.push({ username, text })
-        if (this.chatHistory.length > 20) this.chatHistory.shift()
+        if (!this.chatHistory) this.chatHistory = []
+        this.chatHistory.push({ username, text, ts: Date.now() })
+        if (this.chatHistory.length > 30) this.chatHistory.shift()
+        this.state.waitUntil(this.state.storage.put('chatHistory', this.chatHistory))
         this.broadcast({ type: 'chat:message', userId, username, text, ts: Date.now() })
         if (/kevin/i.test(text)) this.state.waitUntil(this.scheduleKevinReply(username, text))
         break

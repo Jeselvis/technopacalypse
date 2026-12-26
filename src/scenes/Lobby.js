@@ -6,11 +6,22 @@ import { initChat } from '../lib/chatPanel.js'
 export default class Lobby extends Phaser.Scene {
   constructor() { super('Lobby') }
 
-  create() {
+  async create() {
     const session = getSession()
     if (!session) return this.scene.start('Login')
 
     this.session = session
+
+    // Check for a saved game in progress
+    const savedCode = localStorage.getItem('tp_last_room')
+    let savedRoomExists = false
+    if (savedCode) {
+      try {
+        await joinRoom(savedCode)
+        savedRoomExists = true
+      } catch { /* room gone — ignore */ }
+    }
+
     this.overlay = document.createElement('div')
     this.overlay.className = 'ui-overlay'
     this.overlay.innerHTML = `
@@ -18,7 +29,17 @@ export default class Lobby extends Phaser.Scene {
         <h1>TECHPOCALYPSE</h1>
         <p class="subtitle">the gang assembles</p>
 
-        <button class="btn" id="create-btn">Start a New Hustle</button>
+        ${savedRoomExists ? `
+          <div class="continue-block">
+            <div class="label" style="margin-bottom:6px">GAME IN PROGRESS</div>
+            <button class="btn" id="continue-btn">↩ Rejoin ${savedCode}</button>
+            <p style="font-size:10px;color:var(--muted);margin-top:6px;text-align:center">picks up where you left off — chat and all</p>
+          </div>
+          <div class="divider">or start fresh</div>
+        ` : ''}
+
+        <button class="btn ${savedRoomExists ? 'btn-secondary' : ''}" id="create-btn">Start a New Hustle</button>
+        ${savedRoomExists ? `<p style="font-size:10px;color:var(--danger);text-align:center;margin-top:4px">this ends your current game (${savedCode}) and removes you from that chat</p>` : ''}
 
         <div class="divider">or crash one in progress</div>
 
@@ -53,6 +74,9 @@ export default class Lobby extends Phaser.Scene {
     `
     document.body.appendChild(this.overlay)
 
+    if (savedRoomExists) {
+      this.overlay.querySelector('#continue-btn').addEventListener('click', () => this.handleContinue(savedCode))
+    }
     this.overlay.querySelector('#create-btn').addEventListener('click', () => this.handleCreate())
     this.overlay.querySelector('#join-btn').addEventListener('click',   () => this.handleJoin())
     this.overlay.querySelector('#start-btn').addEventListener('click',  () => this.startGame())
@@ -64,8 +88,20 @@ export default class Lobby extends Phaser.Scene {
     codeInput.addEventListener('keydown', e => { if (e.key === 'Enter') this.handleJoin() })
   }
 
+  async handleContinue(code) {
+    this.setError('')
+    this.setLoading('#continue-btn', true, '...')
+    try {
+      await this.enterRoom(code)
+    } catch (err) {
+      this.setError(err.message)
+      this.setLoading('#continue-btn', false, `↩ Rejoin ${code}`)
+    }
+  }
+
   async handleCreate() {
     this.setError('')
+    localStorage.removeItem('tp_last_room')  // explicitly starting fresh
     this.setLoading('#create-btn', true, '...')
     try {
       const code = await createRoom()
@@ -93,6 +129,9 @@ export default class Lobby extends Phaser.Scene {
   async enterRoom(code) {
     const { user, token } = this.session
     this.roomCode = code
+
+    // Persist so user can rejoin after closing browser
+    localStorage.setItem('tp_last_room', code)
 
     // Store in registry for all scenes
     this.registry.set('roomCode',  code)
@@ -142,7 +181,7 @@ export default class Lobby extends Phaser.Scene {
   leaveRoom() {
     this.roomCode = null
     this.registry.remove('roomCode')
-    // Show create/join UI again
+    localStorage.removeItem('tp_last_room')
     location.reload()
   }
 

@@ -78,12 +78,31 @@ export default class Dead extends Phaser.Scene {
     })
 
     // ── Bail — full reset ────────────────────────────────────────────────────
-    const bailBtn = this.add.text(480, 418, 'Leave the gang behind — back to Select', {
+    const bailBtn = this.add.text(480, 418, 'Bail — leave the gang behind', {
       ...st, fontSize: 13, color: '#3a2a5a'
     }).setOrigin(0.5).setInteractive({ useHandCursor: true })
     bailBtn.on('pointerover', () => bailBtn.setColor('#7a6a9a'))
     bailBtn.on('pointerout',  () => bailBtn.setColor('#3a2a5a'))
-    bailBtn.on('pointerdown', () => this.scene.start('Select'))
+    bailBtn.on('pointerdown', () => {
+      // Confirm — this is a destructive action
+      const overlay = this.add.rectangle(480, 270, 960, 540, 0x000000, 0.7).setDepth(20).setInteractive()
+      const box     = this.add.rectangle(480, 270, 380, 160, 0x0d0714).setDepth(21).setStrokeStyle(1, 0xff4f6a)
+      const warn    = this.add.text(480, 220, 'You sure?', { ...st, fontSize: 15, color: '#ff4f6a', fontStyle: 'bold' }).setOrigin(0.5).setDepth(21)
+      const sub     = this.add.text(480, 248, 'This ends your game and removes you\nfrom the room. The gang plays on without you.\nYou lose access to this chat permanently.', {
+        ...st, fontSize: 11, color: '#8a7aaa', align: 'center', wordWrap: { width: 340 }
+      }).setOrigin(0.5, 0).setDepth(21)
+      const yes = this.add.text(400, 316, 'Yeah, bail', { ...st, fontSize: 13, color: '#ff4f6a' })
+        .setOrigin(0.5).setDepth(21).setInteractive({ useHandCursor: true })
+      const no  = this.add.text(560, 316, 'Never mind', { ...st, fontSize: 13, color: '#8a7aaa' })
+        .setOrigin(0.5).setDepth(21).setInteractive({ useHandCursor: true })
+      yes.on('pointerover', () => yes.setColor('#ffffff'))
+      yes.on('pointerout',  () => yes.setColor('#ff4f6a'))
+      yes.on('pointerdown', () => {
+        localStorage.removeItem('tp_last_room')
+        this.scene.start('Select')
+      })
+      no.on('pointerdown', () => [overlay, box, warn, sub, yes, no].forEach(o => o.destroy()))
+    })
 
     // Kevin line
     if (getParty().find(p => p.id === 'kevin')) {
