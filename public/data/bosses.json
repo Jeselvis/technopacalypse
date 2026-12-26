@@ -65,7 +65,7 @@
       },
       {
         "name": "Milk Jet",
-        "anim": "attack",
+        "anim": "jet",
         "damage": [
           80,
           240
@@ -80,6 +80,50 @@
           0
         ],
         "line": "Lactose Communion. No damage. Everyone has to think about it."
+      }
+    ]
+  },
+  "foxy": {
+    "name": "Foxy",
+    "hp": 650,
+    "bgId": "bg_mall",
+    "bossY": 200,
+    "goldReward": 90,
+    "winText": "Foxy is down. The gang stands over her.\n\n[godling] i genuinely cannot believe that worked.\n[bard] i feel terrible. i feel so terrible.\n[kevin] should we check on her. she looks okay. she's breathing.",
+    "loseText": "The gang has been taken down by a crack rock.\n\nGodling and Bard refuse to discuss it.",
+    "moves": [
+      {
+        "name": "The Rock",
+        "anim": "attack",
+        "weight": 3,
+        "damage": [30, 55],
+        "vulnerable": ["godling", "bard"],
+        "vulnMultiplier": 2.5,
+        "line": "Foxy retrieves something from her coat and hurls it at {target}. Godling and Bard know exactly what that was."
+      },
+      {
+        "name": "She Screams",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [40, 70],
+        "aoe": true,
+        "line": "Foxy screams at the entire party. It's a lot."
+      },
+      {
+        "name": "Frank's Friend",
+        "anim": "attack",
+        "weight": 1,
+        "damage": [0, 0],
+        "line": "Foxy mentions Frank. The Baron freezes up. Nobody moves for a full turn."
+      },
+      {
+        "name": "Another Rock",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [50, 80],
+        "vulnerable": ["godling", "bard"],
+        "vulnMultiplier": 2.5,
+        "line": "She had another one. {target} is devastated in multiple senses."
       }
     ]
   },

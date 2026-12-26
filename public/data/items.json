@@ -620,6 +620,79 @@
       }
     ]
   },
+  "hand_lotion": {
+    "name": "Hand Lotion",
+    "icon": "icon_hand_lotion",
+    "cost": 0,
+    "description": "Smells wrong. Baron will sell it.",
+    "flavor": "Deacon grabbed the whole kiosk display on his way out. The smell won't come off.",
+    "effect": {
+      "type": "nothing"
+    },
+    "consumable": true,
+    "returnChance": 0.6,
+    "sellPrices": {
+      "wildwood": 40,
+      "mall": 25,
+      "suburbs": 20,
+      "paddy": 10
+    },
+    "conditionalUse": [
+      {
+        "conditions": { "useContext": "battle" },
+        "effects": [
+          { "type": "damage_all_enemies", "amount": 20 },
+          { "type": "dialog", "speaker": "kevin", "text": "kevin threw the lotion. it got in their eyes. it really was the wrong smell." }
+        ],
+        "notify": "Lotion deployed. -20 HP enemy. Effective somehow."
+      }
+    ]
+  },
+  "food_court_haul": {
+    "name": "Food Court Haul",
+    "icon": "icon_food_court_haul",
+    "cost": 0,
+    "description": "Whatever they grabbed running out. Heals the party 50 HP.",
+    "flavor": "Baron got a pretzel. Deacon got nothing. Kevin got a whole tray of samples. Nobody is sure how.",
+    "effect": {
+      "type": "heal_party",
+      "amount": 50
+    },
+    "consumable": true,
+    "returnChance": 0.0,
+    "sellPrices": {
+      "paddy": 15,
+      "alley": 10
+    }
+  },
+  "scrap_copper": {
+    "name": "Scrap Copper",
+    "icon": "icon_scrap_copper",
+    "cost": 0,
+    "description": "Copper pipe. Paladin removed it from somewhere it was doing something. Probably fine.",
+    "flavor": "He said the walls didn't need all those pipes. He seemed very sure about this.",
+    "effect": {
+      "type": "nothing"
+    },
+    "consumable": true,
+    "returnChance": 0.0,
+    "sellPrices": {
+      "alley": 55,
+      "dairy": 45,
+      "paddy": 20,
+      "mall": 30
+    },
+    "conditionalUse": [
+      {
+        "conditions": { "nodeId": "paddy", "schemeTag": "weird" },
+        "effects": [
+          { "type": "heal_party", "amount": 40 },
+          { "type": "dialog", "speaker": "paladin", "text": "i put the pipes back in paddy's. they fit. i don't know why they fit but they fit and now the bar has better pipes." }
+        ],
+        "notify": "Paladin reinstalled the copper pipes. The bar works better somehow."
+      }
+    ]
+  },
   "salt": {
     "name": "Salt",
     "icon": "icon_salt",

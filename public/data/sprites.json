@@ -126,15 +126,16 @@
     "file": "milk-attack.png",
     "staticFile": "milk-static.png",
     "deadFile": "milk-dead.png",
-    "frameWidth": 96,
-    "frameHeight": 96,
-    "scale": 4,
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 2.5,
     "anims": {
-      "attack": [
-        0,
-        7
-      ]
-    }
+      "attack": [0, 7]
+    },
+    "moves": [
+      { "id": "jet",     "file": "milk-jet.png" },
+      { "id": "special", "file": "milk-special.png" }
+    ]
   },
   "cricket": {
     "file": "mob_rickety_attack.png",
@@ -149,6 +150,20 @@
         0,
         5
       ]
+    }
+  },
+  "foxy": {
+    "file": "foxy-attack.png",
+    "staticFile": "foxy-static.png",
+    "walkFile": "foxy-walk.png",
+    "walkRightFile": "foxy-walk-right.png",
+    "deadFile": "foxy-dead.png",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.5,
+    "mob": true,
+    "anims": {
+      "attack": [0, 7]
     }
   },
   "artemis": {

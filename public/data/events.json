@@ -1412,10 +1412,10 @@
     "trigger": "onExplore",
     "conditions": { "nodeId": "mall", "schemeTag": "aggressive" },
     "effects": [
-      { "type": "gold_gain", "amount": 65 },
+      { "type": "item_grant", "itemId": "food_court_haul" },
       { "type": "damage_party", "amount": 30 },
       { "type": "tick_chaos", "nodeId": "mall" },
-      { "type": "dialog", "speaker": "deacon", "text": "we fought the food court. we won. some of us are bleeding. it doesn't matter." }
+      { "type": "dialog", "speaker": "deacon", "text": "we fought the food court. we won. some of us are bleeding. baron grabbed a pretzel on the way out." }
     ]
   },
   {
@@ -1486,9 +1486,10 @@
         "label": "Deacon handles it.",
         "schemeRequired": "aggressive",
         "effects": [
-          { "type": "gold_gain", "amount": 35 },
+          { "type": "item_grant", "itemId": "hand_lotion" },
+          { "type": "item_grant", "itemId": "hand_lotion" },
           { "type": "tick_chaos", "nodeId": "mall" },
-          { "type": "dialog", "speaker": "deacon", "text": "i told him i was a black belt. he didn't believe me. i showed him. there's a scene now." }
+          { "type": "dialog", "speaker": "deacon", "text": "i told him i was a black belt. he didn't believe me. i showed him. i also grabbed the whole display on the way out. sell it at wildwood." }
         ]
       },
       {
@@ -1581,6 +1582,16 @@
           { "type": "dialog", "speaker": "deacon", "text": "i challenged him. he accepted. i respect him more than i've ever respected anyone." }
         ]
       }
+    ]
+  },
+  {
+    "id": "mall_foxy_arrives",
+    "trigger": "onArrive",
+    "once": false,
+    "conditions": { "nodeId": "mall", "chaosLevel": { "gte": 3 } },
+    "effects": [
+      { "type": "dialog", "speaker": "bard", "text": "oh no. she's here. she followed us." },
+      { "type": "trigger_boss", "bossId": "foxy" }
     ]
   },
   {
@@ -1756,6 +1767,213 @@
           }
         ],
         "notify": "Da' Maniac left something for after."
+      }
+    ]
+  },
+  {
+    "id": "suburbs_explore_weird",
+    "trigger": "onExplore",
+    "conditions": { "nodeId": "suburbs", "schemeTag": "weird" },
+    "flavor": "Paladin spotted a house that needed attention. He has been inside for twenty minutes. There is a hole in the side where a window used to be.",
+    "choices": [
+      {
+        "label": "Let him finish.",
+        "effects": [
+          { "type": "random_outcome", "outcomes": [
+            { "weight": 0.5, "effects": [
+              { "type": "random_item" },
+              { "type": "item_grant", "itemId": "scrap_copper" },
+              { "type": "dialog", "speaker": "paladin", "text": "i fixed the pipes. also there was stuff in the walls and also some extra pipes i didn't need. i kept all of it." }
+            ]},
+            { "weight": 0.5, "effects": [
+              { "type": "encounter" },
+              { "type": "tick_chaos", "nodeId": "suburbs" },
+              { "type": "dialog", "speaker": "bard", "text": "the owners came home. they saw the wall. they saw what he did to the wall." }
+            ]}
+          ]}
+        ]
+      },
+      {
+        "label": "Get him out now.",
+        "effects": [
+          { "type": "encounter_skip", "count": 1 },
+          { "type": "dialog", "speaker": "paladin", "text": "i wasn't done. it needed more work. the bathroom was wrong. i knew how to fix it." }
+        ]
+      },
+      {
+        "label": "Help him.",
+        "schemeRequired": "aggressive",
+        "effects": [
+          { "type": "item_grant", "itemId": "scrap_copper" },
+          { "type": "item_grant", "itemId": "scrap_copper" },
+          { "type": "damage_party", "amount": 20 },
+          { "type": "tick_chaos", "nodeId": "suburbs" },
+          { "type": "dialog", "speaker": "baron", "text": "we stripped the copper out of the walls. paladin said the walls didn't need it. we have copper now. sell it at the alley." }
+        ]
+      },
+      {
+        "label": "Kevin apologizes to the neighbors.",
+        "effects": [
+          { "type": "heal_party", "amount": 30 },
+          { "type": "gold_loss", "amount": 40 },
+          { "type": "dialog", "speaker": "kevin", "text": "i apologized. they were very upset. we paid for some of it. they were still upset. i think they're going to call someone." }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "suburbs_explore_sneaky",
+    "trigger": "onExplore",
+    "conditions": { "nodeId": "suburbs", "schemeTag": "sneaky" },
+    "effects": [
+      { "type": "encounter_skip", "count": 1 },
+      { "type": "gold_gain", "amount": 35 },
+      { "type": "dialog", "speaker": "godling", "text": "i know every fence gap in this neighborhood. every unlocked gate. every lawn chair with cash in the cushion. we moved like ghosts. i also found thirty-five dollars." }
+    ]
+  },
+  {
+    "id": "suburbs_explore_aggressive",
+    "trigger": "onExplore",
+    "conditions": { "nodeId": "suburbs", "schemeTag": "aggressive" },
+    "effects": [
+      { "type": "gold_gain", "amount": 45 },
+      { "type": "damage_party", "amount": 25 },
+      { "type": "tick_chaos", "nodeId": "suburbs" },
+      { "type": "dialog", "speaker": "deacon", "text": "the HOA guy said karate wasn't a recognized sport. i asked him if pain was a recognized sport. he paid us forty-five dollars to leave. he called it a nuisance settlement." }
+    ]
+  },
+  {
+    "id": "suburbs_garage_sale",
+    "trigger": "onExplore",
+    "weight": 2,
+    "conditions": { "nodeId": "suburbs" },
+    "flavor": "A family is having a garage sale. Baron has already set up his own items on their table without asking.",
+    "choices": [
+      {
+        "label": "Browse the sale.",
+        "effects": [
+          { "type": "random_item" },
+          { "type": "dialog", "speaker": "paladin", "text": "there was a box marked FREE. i looked in the box. something was in the box. it's mine now." }
+        ]
+      },
+      {
+        "label": "Let Baron sell.",
+        "effects": [
+          { "type": "gold_gain", "amount": 50 },
+          { "type": "dialog", "speaker": "baron", "text": "i sold four things. none of them were mine. i made fifty dollars. this family is not happy with me." }
+        ]
+      },
+      {
+        "label": "Kevin accidentally buys everything.",
+        "effects": [
+          { "type": "gold_loss", "amount": 30 },
+          { "type": "random_item" },
+          { "type": "dialog", "speaker": "kevin", "text": "i thought i was just being polite. i ended up buying a lamp and two boxes of stuff. i don't know what's in the boxes." }
+        ]
+      },
+      {
+        "label": "Godling negotiates everything down.",
+        "schemeRequired": "sneaky",
+        "effects": [
+          { "type": "gold_gain", "amount": 20 },
+          { "type": "random_item" },
+          { "type": "dialog", "speaker": "godling", "text": "i told them their prices were insulting. they lowered them. i got three things for twenty dollars and they thanked me." }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "suburbs_backyard_pool",
+    "trigger": "onExplore",
+    "weight": 1,
+    "conditions": { "nodeId": "suburbs" },
+    "flavor": "There is a pool in someone's backyard. The gate is padlocked. Mac is already trying the lock.",
+    "choices": [
+      {
+        "label": "Sneak in.",
+        "schemeRequired": "sneaky",
+        "effects": [
+          { "type": "heal_party", "amount": 60 },
+          { "type": "dialog", "speaker": "deacon", "text": "we got in. the pool was incredible. we were in there for forty-five minutes before anyone noticed." }
+        ]
+      },
+      {
+        "label": "Confront the owners.",
+        "schemeRequired": "aggressive",
+        "effects": [
+          { "type": "encounter" },
+          { "type": "tick_chaos", "nodeId": "suburbs" },
+          { "type": "dialog", "speaker": "deacon", "text": "i told them pools were public. they said they weren't. i said mine was. they said i didn't have one. it escalated." }
+        ]
+      },
+      {
+        "label": "Kevin just asks.",
+        "effects": [
+          { "type": "heal_party", "amount": 999 },
+          { "type": "dialog", "speaker": "kevin", "text": "i knocked on the door and asked if we could use the pool. they said yes. they brought out lemonade. it was the best afternoon." }
+        ]
+      },
+      {
+        "label": "Godling decides it's beneath him.",
+        "schemeRequired": "selfish",
+        "effects": [
+          { "type": "stat_buff", "target": "godling", "stat": "attack", "amount": 20, "expires": "next_rest" },
+          { "type": "dialog", "speaker": "godling", "text": "i don't use other people's pools. i stood on the outside and felt superior about it. it worked somehow." }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foxy_heart_attack",
+    "reactTo": "bossDefeated",
+    "once": true,
+    "conditions": { "bossId": "foxy" },
+    "effects": [
+      { "type": "dialog", "speaker": "kevin", "text": "i think something happened. i think something happened to foxy." },
+      { "type": "load_hidden_spot", "spotId": "paddys_basement",
+        "effects": [
+          { "type": "dialog", "speaker": "baron", "text": "i don't want to get into what happened. the point is we handled it and we should all move on." }
+        ],
+        "notify": "Something was left in the basement. Frank dropped it off."
+      }
+    ]
+  },
+  {
+    "id": "foxy_body_situation",
+    "trigger": "onArrive",
+    "once": true,
+    "conditions": { "nodeId": "paddy", "locationState": "controlled" },
+    "flavor": "Foxy is on the pool table. This is a situation. Nobody is calling anyone.",
+    "choices": [
+      {
+        "label": "Godling has a plan.",
+        "schemeRequired": "selfish",
+        "effects": [
+          { "type": "gold_gain", "amount": 40 },
+          { "type": "dialog", "speaker": "godling", "text": "i made some calls. i'm not going to tell you who i called. the point is it's handled and i got forty dollars out of it." }
+        ]
+      },
+      {
+        "label": "Baron knows a guy.",
+        "effects": [
+          { "type": "gold_loss", "amount": 50 },
+          { "type": "dialog", "speaker": "baron", "text": "i know a guy. it cost fifty dollars. don't ask where she went. she went somewhere good." }
+        ]
+      },
+      {
+        "label": "Paladin puts her in the walls.",
+        "schemeRequired": "weird",
+        "effects": [
+          { "type": "encounter_skip", "count": 2 },
+          { "type": "dialog", "speaker": "paladin", "text": "she's in the walls now. she'd want it this way. she was a wall person." }
+        ]
+      },
+      {
+        "label": "Kevin calls someone.",
+        "effects": [
+          { "type": "damage_party", "amount": 20 },
+          { "type": "dialog", "speaker": "kevin", "text": "i called someone. i shouldn't have called that person. they're coming. we have maybe ten minutes." }
+        ]
       }
     ]
   }

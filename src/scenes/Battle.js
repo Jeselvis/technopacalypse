@@ -99,6 +99,7 @@ export default class Battle extends Phaser.Scene {
       let totalDmg = 0
       for (const t of targets) {
         let d = R(...m.damage); if (t.guard) d = Math.round(d / 2)
+        if (m.vulnerable?.includes(t.id)) d = Math.round(d * (m.vulnMultiplier ?? 2))
         t.hp -= d; totalDmg += d
         if (d > 0) this._showHit(t.s, d, '#ff4f6a', -1)
       }

@@ -106,7 +106,7 @@ All five active — random pick per spawn.
 | cleric | Street Priest | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead. Photo ref: cricket.png |
 | furlord | Furlord | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead, attack2 (dual revolvers). Photo ref: frank.png |
 | kevin | Kevin | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead. Photo ref: badluckbrian.png |
-| milk | Milk Brothers (boss) | — existing, not regenerated |
+| milk | Milk Brothers (boss) | ✅ Regenerated — 320×320, scale 2.5. Sheets: static, attack (Jug Swing), jet (Milk Jet), special (Lactose Communion), dead. Liam (right brother) has skin-colored eye patch with painted eye. Photo ref: liam and ryan.png |
 
 ### Hero sprite regeneration workflow (Spiral / GPT Image 2.5 Sunburst)
 
@@ -380,6 +380,23 @@ Examples:
 
 ---
 
+## Items vs gold — design rule
+
+**Use `item_grant` when:** the gang physically grabbed or found something — stripped copper from walls, looted a kiosk display, grabbed food running out of a brawl, found something in a box. Items add texture: carry them, decide where to sell, discover conditional uses.
+
+**Use `gold_gain` when:** actual cash explicitly changes hands — paid to leave (nuisance settlement), sold something, found a wallet, passive income from an installation, blackmail, explicit financial transaction.
+
+**Red flag:** `gold_gain` with no narrative explanation of where the cash came from (e.g. "fought someone, got $65"). Convert these to items. The question to ask: *what did they physically walk away with?*
+
+**Examples:**
+- Fought the food court → `food_court_haul` (grabbed stuff running out), not gold
+- Karate'd the kiosk guy → `hand_lotion` (grabbed the display), not gold
+- Stripped a house's pipes → `scrap_copper`, not gold
+- HOA guy paid them to leave → `gold_gain` (he literally handed them money)
+- Baron sold stuff at a garage sale → `gold_gain` (cash transaction)
+
+---
+
 ## Implementation shape (map/event system)
 
 ### File layout
@@ -568,7 +585,33 @@ npx wrangler pages deploy dist --project-name=technopacalypse-app
 ```
 To connect auto-deploy: Cloudflare dashboard → Workers & Pages → technopacalypse-app → Settings → Builds & deployments → Connect to Git → GitHub → `Jeselvis/technopacalypse`. Build command: `npm run build`, output: `dist`.
 
-**Backend (Cloudflare Workers):** `cd worker && wrangler deploy`
+**Backend (Cloudflare Workers):** `cd worker && npx wrangler deploy`
+
+---
+
+## Admin: password reset
+
+No self-serve password reset exists. Use D1 directly via wrangler.
+
+**Option 1 — delete user (they re-register, lose progress):**
+```bash
+npx wrangler d1 execute technopacalypse --command "DELETE FROM users WHERE username = 'theusername'"
+```
+
+**Option 2 — set a known temporary password:**
+Passwords use PBKDF2 (Web Crypto). Can't generate a hash from the command line without running the Worker's own code. Easiest workaround: delete + re-register (Option 1), or temporarily deploy a one-off admin endpoint to hash + set a password, then remove it.
+
+**Look up a user:**
+```bash
+npx wrangler d1 execute technopacalypse --command "SELECT id, username, created_at FROM users WHERE username = 'theusername'"
+```
+
+**List all users:**
+```bash
+npx wrangler d1 execute technopacalypse --command "SELECT username, created_at FROM users ORDER BY created_at DESC LIMIT 20"
+```
+
+For production D1 (not local), add `--remote` to any of the above commands.
 
 ---
 

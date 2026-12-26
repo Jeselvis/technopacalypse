@@ -186,7 +186,7 @@ No code change required. Any unknown `action` value routes through `onAction` â†
 | type | params | what it does |
 |---|---|---|
 | `dialog` | `speaker: string, text: string` | Shows a character line in the UI |
-| `gold_gain` | `amount: number` | Adds gold |
+| `gold_gain` | `amount: number` | Adds gold â€” use only when cash explicitly changes hands (paid to leave, sold something, found a wallet). If the gang grabbed physical stuff, use `item_grant` instead. |
 | `gold_loss` | `amount: number` | Removes gold |
 | `heal_party` | `amount: number` | Heals all living party members (use 999 for full heal) |
 | `damage_party` | `amount: number` | Damages all active party members |

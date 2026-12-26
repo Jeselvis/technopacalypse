@@ -4,6 +4,36 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-26 — Items vs gold design rule, suburbs + mall content
+
+### Items vs gold design rule
+
+Established a content principle: `gold_gain` only when cash explicitly changes hands (paid to leave, sold something, blackmail). When the gang physically grabbed something — stripped copper, looted a kiosk, grabbed food running out of a brawl — use `item_grant` with a sellable item instead. Items add carry/sell/conditional-use texture that instant gold doesn't.
+
+**Converted:**
+- `mall_kiosk_guy` aggressive: $35 → 2× `hand_lotion` (grabbed the display on the way out, sells $40 at Wildwood, throws for 20 dmg in battle)
+- `mall_explore_aggressive`: $65 → `food_court_haul` (grabbed running out, heals party 50 HP)
+- `suburbs_explore_aggressive`: gold kept but dialog updated — HOA guy paid a "nuisance settlement"
+
+**New items:** `hand_lotion`, `food_court_haul`, `scrap_copper` (from suburbs extreme home makeover)
+
+Rule documented in CLAUDE.md (Items vs gold section) and CONTENT_GUIDE.md (gold_gain effect type note).
+
+### Suburbs explore pool completed
+
+Added 3 missing scheme explores + 2 weighted pool events:
+- `weird` → Extreme Home Makeover (Paladin spotted a house that needed attention, 4 choices including stripping copper)
+- `sneaky` → Godling's fence-gap routes, cash in a lawn chair
+- `aggressive` → HOA karate escalation, nuisance settlement
+- `suburbs_garage_sale` (weight 2) — Baron sells other people's stuff
+- `suburbs_backyard_pool` (weight 1) — Mac and Charlie White Trash energy; Kevin just asks and gets lemonade (999 HP)
+
+### Mall content
+
+8 explore events added (5 scheme + 3 weighted pool): kiosk guy, food court worker Day 6, Wayne again, therapist's office (defensive), Paladin's maintenance tunnels (weird), Godling's food court throne (selfish), shoplifting run (sneaky). Mall shop added: spray_tan, blowout, beer, wolf_cola.
+
+---
+
 ## 2026-12-25 — Battle hit feedback, Kevin drag anim, Dead.js crawl options
 
 ### Battle.js hit feedback (src/scenes/Battle.js)
