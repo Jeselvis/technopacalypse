@@ -311,6 +311,9 @@ export default class LocationMap {
   }
 
   async _doDiscover(hs, node) {
+    if (this._discovering) return
+    this._discovering = true
+
     // Ghost dot flash — 500ms fade to hint something is here
     const hx = IMG_X + hs.hx * IMG_W
     const hy = IMG_Y + hs.hy * IMG_H
@@ -331,23 +334,35 @@ export default class LocationMap {
     }
 
     const all = [...payloadEvents, ...baseEvents]
-    if (all.length) this._showEventResult(all, node.name)
-    else this.refresh()
+    this._showEventResult(all, node.name, () => { this._discovering = false })
   }
 
-  _showEventResult(sceneEvents, title) {
+  _showEventResult(sceneEvents, title, onClose) {
     const { scene } = this
     const dialogs  = sceneEvents.filter(e => e.type === 'dialog')
     const notifies = sceneEvents.filter(e => e.type === 'notify' || e.type === 'return_event')
-    if (!dialogs.length && !notifies.length) { this.refresh(); return }
+    const hasContent = dialogs.length > 0 || notifies.length > 0
+
+    const close = () => { modal.destroy(); onClose?.(); this.refresh() }
 
     const modal  = scene.add.container(0, 0).setDepth(13)
     const titleH = title ? 28 : 0
-    const cx = 480, cy = 270, mw = 460, mh = 60 + titleH + dialogs.length * 54 + notifies.length * 24
+    const contentH = hasContent ? dialogs.length * 54 + notifies.length * 24 : 30
+    const cx = 480, cy = 270, mw = 460, mh = 80 + titleH + contentH
 
     const dim = scene.add.rectangle(480, 270, 960, 540, 0x000000, 0.6).setInteractive()
+    // dim does NOT close — must use X or Done
     const bg  = scene.add.rectangle(cx, cy, mw, mh, 0x0d0714).setStrokeStyle(1, 0xffc93b)
     const objs = [dim, bg]
+
+    // X button top-right
+    const xBtn = scene.add.text(cx + mw / 2 - 8, cy - mh / 2 + 8, '✕', {
+      fontFamily: 'monospace', fontSize: 16, color: '#5a4a7a', padding: { x: 10, y: 8 }
+    }).setOrigin(1, 0).setInteractive({ useHandCursor: true })
+    xBtn.on('pointerover', () => xBtn.setColor('#ffc93b'))
+    xBtn.on('pointerout',  () => xBtn.setColor('#5a4a7a'))
+    xBtn.on('pointerdown', close)
+    objs.push(xBtn)
 
     let y = cy - mh / 2 + 18
     if (title) {
@@ -357,32 +372,34 @@ export default class LocationMap {
       }).setOrigin(0.5, 0))
       y += titleH
     }
-    for (const d of dialogs) {
-      objs.push(scene.add.text(cx, y, `${d.speaker}:`, {
-        fontFamily: 'monospace', fontSize: 11, color: '#ffc93b', fontStyle: 'bold'
-      }).setOrigin(0.5, 0))
-      y += 16
-      objs.push(scene.add.text(cx, y, `"${d.text}"`, {
-        fontFamily: 'monospace', fontSize: 11, color: '#c8b8e8',
-        wordWrap: { width: mw - 48 }, align: 'center'
-      }).setOrigin(0.5, 0))
-      y += 38
-    }
-    for (const n of notifies) {
-      objs.push(scene.add.text(cx, y, n.text, {
-        fontFamily: 'monospace', fontSize: 11, color: '#b6ff3b'
-      }).setOrigin(0.5, 0))
-      y += 22
+
+    if (hasContent) {
+      for (const d of dialogs) {
+        objs.push(scene.add.text(cx, y, `${d.speaker}:`, {
+          fontFamily: 'monospace', fontSize: 11, color: '#ffc93b', fontStyle: 'bold'
+        }).setOrigin(0.5, 0))
+        y += 16
+        objs.push(scene.add.text(cx, y, `"${d.text}"`, {
+          fontFamily: 'monospace', fontSize: 11, color: '#c8b8e8',
+          wordWrap: { width: mw - 48 }, align: 'center'
+        }).setOrigin(0.5, 0))
+        y += 38
+      }
+      for (const n of notifies) {
+        objs.push(scene.add.text(cx, y, n.text, {
+          fontFamily: 'monospace', fontSize: 11, color: '#b6ff3b'
+        }).setOrigin(0.5, 0))
+        y += 22
+      }
     }
 
-    const okBtn = scene.add.text(cx, cy + mh / 2 - 10, '[ ok ]', {
+    const doneBtn = scene.add.text(cx, cy + mh / 2 - 10, '[ done ]', {
       fontFamily: 'monospace', fontSize: 13, color: '#7a6a9a', padding: { x: 16, y: 10 }
     }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true })
-    okBtn.on('pointerover', () => okBtn.setColor('#ffc93b'))
-    okBtn.on('pointerout',  () => okBtn.setColor('#7a6a9a'))
-    okBtn.on('pointerdown', () => { modal.destroy(); this.refresh() })
-    dim.on('pointerdown',   () => { modal.destroy(); this.refresh() })
-    objs.push(okBtn)
+    doneBtn.on('pointerover', () => doneBtn.setColor('#ffc93b'))
+    doneBtn.on('pointerout',  () => doneBtn.setColor('#7a6a9a'))
+    doneBtn.on('pointerdown', close)
+    objs.push(doneBtn)
 
     modal.add(objs)
     modal.setAlpha(0)

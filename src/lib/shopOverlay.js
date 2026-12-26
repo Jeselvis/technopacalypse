@@ -221,11 +221,9 @@ export default class ShopOverlay {
   // ── Artemis animation ─────────────────────────────────────────────────────
 
   _startFrameCycle() {
-    // Preload all frames so src swaps are instant from cache
-    FRAMES.forEach(src => { const p = new Image(); p.src = src })
+    FRAMES.forEach(src => { const img = new Image(); img.src = src })
 
     this._frameIdx = 0
-    this._front = 'a'  // which layer is currently visible
 
     this._frameTimer = setInterval(() => {
       const fa = document.getElementById('shop-frame-a')
@@ -233,20 +231,33 @@ export default class ShopOverlay {
       if (!fa || !fb) { clearInterval(this._frameTimer); return }
 
       this._frameIdx = (this._frameIdx + 1) % FRAMES.length
-      const nextSrc = FRAMES[this._frameIdx]
 
-      if (this._front === 'a') {
-        // b is behind (opacity 0) — set its src then crossfade
-        fb.src = nextSrc
-        fa.classList.add('shop-frame-fade')
-        fb.classList.remove('shop-frame-fade')
-        this._front = 'b'
-      } else {
-        fa.src = nextSrc
-        fb.classList.add('shop-frame-fade')
-        fa.classList.remove('shop-frame-fade')
-        this._front = 'a'
-      }
+      // Incoming frame: load on hidden layer, bring to top, fade in
+      // Outgoing frame: stays at full opacity underneath — no darkening
+      const incoming = this._front === 'a' ? fb : fa
+      const outgoing = this._front === 'a' ? fa : fb
+      this._front    = this._front === 'a' ? 'b' : 'a'
+
+      incoming.src = FRAMES[this._frameIdx]
+      incoming.style.zIndex   = '3'
+      incoming.style.opacity  = '0'
+      incoming.style.transition = 'none'
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          incoming.style.transition = 'opacity 0.5s ease'
+          incoming.style.opacity    = '1'
+        })
+      })
+
+      // After incoming is fully visible, snap outgoing away (no transition)
+      const snapTimer = setTimeout(() => {
+        outgoing.style.transition = 'none'
+        outgoing.style.opacity    = '0'
+        outgoing.style.zIndex     = '1'
+        incoming.style.zIndex     = '2'
+      }, 550)
+
+      this._snapTimer = snapTimer
     }, 2600)
   }
 
@@ -264,7 +275,9 @@ export default class ShopOverlay {
 
   _destroy() {
     clearInterval(this._frameTimer)
+    clearTimeout(this._snapTimer)
     this._frameTimer = null
+    this._snapTimer  = null
     if (this._escHandler) {
       window.removeEventListener('keydown', this._escHandler)
       this._escHandler = null
