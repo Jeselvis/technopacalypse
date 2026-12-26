@@ -65,7 +65,7 @@ export class GameRoom {
         this.chatHistory.push({ username, text })
         if (this.chatHistory.length > 20) this.chatHistory.shift()
         this.broadcast({ type: 'chat:message', userId, username, text, ts: Date.now() })
-        if (/kevin/i.test(text)) this.scheduleKevinReply(username, text)
+        if (/kevin/i.test(text)) this.state.waitUntil(this.scheduleKevinReply(username, text))
         break
       }
 
