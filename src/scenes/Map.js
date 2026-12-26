@@ -241,7 +241,7 @@ export default class Map extends Phaser.Scene {
   _buildPartySprites() {
     const heroId = this.registry.get('heroId') ?? 'paladin'
     const tex    = `${heroId}_static`
-    const SCALE  = 0.16
+    const SCALE  = 0.1
 
     // Hero only — Kevin arrives separately after a delay
     if (this.textures.exists(tex)) {

@@ -17,8 +17,8 @@ export default class ShopOverlay {
   }
 
   open(node) {
+    if (this._el) { this._destroy(); return }  // already open — close on second tap
     this._node = node
-    this._destroy()
     this._syncThenRender()
   }
 
@@ -29,15 +29,31 @@ export default class ShopOverlay {
   // ── Sync before display ───────────────────────────────────────────────────
 
   async _syncThenRender() {
-    // Fresh state pull before showing anything
+    this._showLoading()
     inventoryActions.check(this._node.id)
     await _waitForSync()
     this._render()
   }
 
+  _showLoading() {
+    this._destroy()
+    this._el = document.createElement('div')
+    this._el.className = 'shop-overlay shop-visible'
+    this._el.innerHTML = `
+      <div class="shop-artemis">
+        <img class="shop-frame shop-frame-a" src="${FRAMES[0]}" alt="Artemis" />
+      </div>
+      <div class="shop-panel" style="display:flex;align-items:center;justify-content:center">
+        <div style="color:var(--muted);font-family:monospace;font-size:13px;letter-spacing:2px">checking inventory...</div>
+      </div>
+    `
+    document.body.appendChild(this._el)
+  }
+
   // ── Render ────────────────────────────────────────────────────────────────
 
   _render() {
+    this._destroy()
     const node     = this._node
     const itemDefs = this.scene.cache.json.get('items') ?? {}
     const shopIds  = this._getShopIds(node)
@@ -67,10 +83,11 @@ export default class ShopOverlay {
               .map(item => this._buyRow(item, node)).join('')}
           ` : '<div class="shop-empty">Nothing for sale here.</div>'}
 
-          ${partyInv.length ? `
-            <div class="shop-section-label" style="margin-top:18px">YOUR BAG</div>
-            ${partyInv.map(item => this._sellRow(item, node)).join('')}
-          ` : ''}
+          <div class="shop-section-label" style="margin-top:18px">YOUR BAG</div>
+          ${partyInv.length
+            ? partyInv.map(item => this._sellRow(item, node)).join('')
+            : '<div class="shop-empty">broke as a joke.</div>'
+          }
 
         </div>
       </div>
@@ -79,6 +96,8 @@ export default class ShopOverlay {
     document.body.appendChild(this._el)
 
     this._el.querySelector('#shop-close').addEventListener('click', () => this.close())
+    this._escHandler = e => { if (e.key === 'Escape') this.close() }
+    window.addEventListener('keydown', this._escHandler)
 
     // Buy buttons
     this._el.querySelectorAll('[data-buy]').forEach(btn => {
@@ -246,6 +265,10 @@ export default class ShopOverlay {
   _destroy() {
     clearInterval(this._frameTimer)
     this._frameTimer = null
+    if (this._escHandler) {
+      window.removeEventListener('keydown', this._escHandler)
+      this._escHandler = null
+    }
     if (this._el) {
       this._el.remove()
       this._el = null
