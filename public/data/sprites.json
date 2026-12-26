@@ -161,7 +161,6 @@
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.5,
-    "mob": true,
     "anims": {
       "attack": [0, 7]
     }
@@ -169,13 +168,10 @@
   "artemis": {
     "file": "artemis-attack.png",
     "staticFile": "artemis-static.png",
-    "walkFile": "artemis-walk.png",
-    "walkRightFile": "artemis-walk-right.png",
     "deadFile": "artemis-dead.png",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.5,
-    "mob": true,
     "anims": {
       "attack": [0, 7]
     }
@@ -358,6 +354,24 @@
   },
   "bg_alley": {
     "file": "bg_alley.png"
+  },
+  "bg_battle_alley": {
+    "file": "bg_battle_alley.png"
+  },
+  "bg_battle_mall": {
+    "file": "bg_battle_mall.png"
+  },
+  "bg_battle_suburbs": {
+    "file": "bg_battle_suburbs.png"
+  },
+  "bg_battle_wildwood": {
+    "file": "bg_battle_wildwood.png"
+  },
+  "bg_battle_paddy": {
+    "file": "bg_battle_paddy.png"
+  },
+  "bg_battle_dairy": {
+    "file": "bg_battle_dairy.png"
   },
   "bg_mall": {
     "file": "bg_mall.png"

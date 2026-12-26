@@ -2,7 +2,7 @@
   "cricket": {
     "name": "Rickety",
     "hp": 1400,
-    "bgId": "bg_alley",
+    "bgId": "bg_battle_alley",
     "bossY": 190,
     "goldReward": 150,
     "winText": "Rickety is down. He's moving though. He says he's fine.\n\n[kevin] is he okay\n[cleric] i'm fine. this is fine. i've had worse.",
@@ -49,6 +49,7 @@
   "milk": {
     "name": "The Milk Brothers",
     "hp": 3200,
+    "bgId": "bg_battle_dairy",
     "bossY": 215,
     "winText": "The Milk Brothers have fallen. They are still holding hands.\n\n[Kevin] did we win",
     "loseText": "The party has been curdled.",
@@ -86,7 +87,7 @@
   "foxy": {
     "name": "Foxy",
     "hp": 650,
-    "bgId": "bg_mall",
+    "bgId": "bg_battle_mall",
     "bossY": 200,
     "goldReward": 90,
     "winText": "Foxy is down. The gang stands over her.\n\n[godling] i genuinely cannot believe that worked.\n[bard] i feel terrible. i feel so terrible.\n[kevin] should we check on her. she looks okay. she's breathing.",
@@ -130,6 +131,7 @@
   "artemis": {
     "name": "Artemis",
     "hp": 750,
+    "bgId": "bg_battle_paddy",
     "bossY": 200,
     "goldReward": 100,
     "winText": "Artemis is down. She holds the pose.\n\n[godling] i can't believe that worked.\n[bard] i feel violated and also impressed.\n[kevin] is she okay. she looks okay. she looks great actually.",
@@ -170,7 +172,7 @@
   "mob_snail": {
     "name": "The Snail",
     "hp": 900,
-    "bgId": "bg_suburbs",
+    "bgId": "bg_battle_suburbs",
     "bossY": 200,
     "goldReward": 120,
     "winText": "She's down. She's smiling.\n\n[godling] i don't know her.\n[bard] i feel terrible. i also do not feel terrible enough.\n[kevin] should we check on her",
@@ -210,7 +212,7 @@
   "da_maniac": {
     "name": "The Mauler",
     "hp": 1200,
-    "bgId": "bg_wildwood",
+    "bgId": "bg_battle_wildwood",
     "bossY": 200,
     "goldReward": 180,
     "winText": "The Mauler is down. He gives a thumbs up from the ground.\n\n[kevin] wait is he selling powervitol right now\n[baron] ...yes. he is.",
