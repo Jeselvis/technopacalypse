@@ -11,7 +11,7 @@ const TAG_LABELS = {
 }
 
 const TAG_DESC = {
-  weird:      'random item or random disaster — charlie decides',
+  weird:      'random item or random disaster — paladin decides',
   sneaky:     'free items, bonus gold, skip an encounter',
   aggressive: 'big gold payout — somebody is taking damage',
   defensive:  'party heals, next encounter skipped',

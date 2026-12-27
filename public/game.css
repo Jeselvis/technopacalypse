@@ -819,7 +819,7 @@ input:focus { border-color: var(--green); }
 .pd-timer     { height: 0.5em; margin-top: 0.7em; background: #2a1a4a; }
 .pd-timer-bar { height: 100%; width: 100%; background: var(--green); transition: width 1s linear; }
 @media (orientation: landscape) {
-  .pd-schemes { grid-template-columns: 1fr 1fr; }
+  .pd-schemes { grid-template-columns: repeat(3, 1fr); font-size: 0.85em; }   /* all five in view: the clock is running */
   .pd-wide .pd-head, .pd-wide .pd-inner, .pd-wide .pd-actions { max-width: 48em; }
 }
 
