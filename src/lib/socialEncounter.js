@@ -45,8 +45,9 @@ export default class SocialEncounter {
     this._el.querySelectorAll('.se-choice').forEach(btn => {
       btn.addEventListener('click', () => {
         const choice = choices[parseInt(btn.dataset.idx)]
+        const onChoice = this._onChoice   // _destroy clears it
         this._destroy()
-        this._onChoice?.(choice.effects ?? [])
+        onChoice?.(choice.effects ?? [])
       })
     })
 
