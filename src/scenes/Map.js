@@ -46,7 +46,7 @@ export default class Map extends Phaser.Scene {
 
     // Track real player count for solo vs multiplayer travel
     presence.on(members => {
-      this._playerCount = members.filter(m => m.clientId !== 'kevin-bot').length
+      this._playerCount = new Set(members.map(m => m.clientId).filter(id => id !== 'kevin-bot')).size
     })
     this.events.on('panel:closed', () => { this.panelOpen = false; this.updateNodeStates() })
     this.panelOpen = false
@@ -444,8 +444,12 @@ export default class Map extends Phaser.Scene {
       this._closeVoteDialog()
       this._myVote = node.id
       this._renderMyVote()
-      votes.cast(node.id)
       this.hintText.setText(`voted for ${node.name} — waiting for the gang...`)
+      votes.cast(node.id).catch(() => {
+        this._myVote = null
+        this._renderMyVote()
+        this.hintText.setText("your vote didn't go through. try again")
+      })
     })
 
     const cancelBtn = this.add.text(DW - 12, DH - 16, `Nah`, {
@@ -508,16 +512,31 @@ export default class Map extends Phaser.Scene {
   }
 
   buildPath(fromId, toId) {
-    // For now: direct path only. Future: pathfinding across multiple edges.
-    const edge = this.mapData.edges.find(
-      e => (e.from === fromId && e.to === toId) || (e.to === fromId && e.from === toId)
-    )
-    if (!edge) return null
-    const reversed = edge.from !== fromId
-    const fromNode = this.mapData.nodes.find(n => n.id === fromId)
-    const toNode   = this.mapData.nodes.find(n => n.id === toId)
-    const wps      = reversed ? [...edge.waypoints].reverse() : edge.waypoints
-    return { waypoints: [fromNode, ...wps.map(([x,y]) => ({ x,y })), toNode], edge, reversed }
+    // Breadth-first over edges: players can be at different spots (rejoining restarts
+    // at Paddy's), and everyone still has to reach the place the gang voted for.
+    const queue = [[fromId, []]]
+    const seen  = new Set([fromId])
+    while (queue.length) {
+      const [id, legs] = queue.shift()
+      if (id === toId) return this._joinLegs(fromId, legs)
+      for (const edge of this.mapData.edges) {
+        const next = edge.from === id ? edge.to : edge.to === id ? edge.from : null
+        if (!next || seen.has(next)) continue
+        seen.add(next)
+        queue.push([next, [...legs, { edge, next }]])
+      }
+    }
+    return null
+  }
+
+  _joinLegs(fromId, legs) {
+    const point     = id => this.mapData.nodes.find(n => n.id === id)
+    const waypoints = [point(fromId)]
+    for (const { edge, next } of legs) {
+      const wps = edge.to === next ? edge.waypoints : [...edge.waypoints].reverse()
+      waypoints.push(...wps.map(([x, y]) => ({ x, y })), point(next))
+    }
+    return { waypoints, edge: legs.at(-1)?.edge }
   }
 
   stepAlongPath(path, idx, targetId) {
