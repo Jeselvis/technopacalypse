@@ -81,7 +81,7 @@ async function pokeKevin(text) {
 
 export const votes = {
   async cast(nodeId) {
-    await fetch('/api/vote', {
+    const res = await fetch('/api/vote', {
       method:  'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -89,6 +89,7 @@ export const votes = {
       },
       body: JSON.stringify({ roomCode: _roomCode, nodeId })
     })
+    if (!res.ok) throw new Error(`Vote failed (${res.status})`)
   },
   on(fn) {
     channel.subscribe('vote:update', msg => fn(msg.data))

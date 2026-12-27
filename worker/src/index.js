@@ -4,6 +4,7 @@ import { KEVIN_ID, KEVIN_NAME, kevinLine } from './kevin.js'
 import { replyAsKevin } from './kevinReply.js'
 
 const MAX_PLAYERS = 4
+const KEVIN_AGREE_MS = 2_000   // Kevin catches up, then the gang leaves
 
 export default {
   async fetch(request, env, ctx) {
@@ -88,25 +89,24 @@ async function handleRequest(request, env, ctx) {
       const voteMap  = Object.fromEntries(allVotes.results.map(r => [r.user_id, r.node_id]))
       await ablyPublish(`room:${roomCode}`, 'vote:update', { votes: voteMap }, env.ABLY_KEY)
 
-      // Check consensus — query Ably presence for connected player count
-      const members     = await ablyPresence(`room:${roomCode}`, env.ABLY_KEY)
-      const humanCount  = members.filter(m => m.clientId !== KEVIN_ID).length
-      const humanVotes  = allVotes.results.filter(r => r.user_id !== KEVIN_ID)
-      const uniqueNodes = new Set(humanVotes.map(r => r.node_id))
+      // Who is actually here? Presence lists a player twice while an old connection
+      // lingers after a rejoin, so count people, not connections.
+      const members = await ablyPresence(`room:${roomCode}`, env.ABLY_KEY)
+      const present = new Set(members.map(m => m.clientId))
+      present.add(payload.sub)
+      present.delete(KEVIN_ID)
 
-      if (humanVotes.length >= humanCount && uniqueNodes.size === 1) {
-        const resolved = [...uniqueNodes][0]
-        // Schedule Kevin's agreeing message then resolve
-        setTimeout(async () => {
-          await ablyPublish(`room:${roomCode}`, 'chat:message', {
-            userId: KEVIN_ID, username: KEVIN_NAME,
-            text: kevinLine('vote', { node: resolved }), ts: Date.now()
-          }, env.ABLY_KEY)
-          await ablyPublish(`room:${roomCode}`, 'vote:resolved', { nodeId: resolved }, env.ABLY_KEY)
-        }, 8_000 + Math.random() * 12_000)
+      // Only players who are here count — a vote left by someone who quit can't block the gang
+      const votesHere   = allVotes.results.filter(r => present.has(r.user_id))
+      const uniqueNodes = new Set(votesHere.map(r => r.node_id))
 
-        // Clear votes
-        await env.DB.prepare('DELETE FROM votes WHERE room_code = ?').bind(roomCode).run()
+      if (votesHere.length === present.size && uniqueNodes.size === 1) {
+        // Clearing the votes claims the result, so two simultaneous last votes resolve once
+        const cleared = await env.DB.prepare('DELETE FROM votes WHERE room_code = ?').bind(roomCode).run()
+        if (cleared.meta.changes > 0) {
+          // waitUntil keeps the Worker alive past the response; a bare setTimeout is dropped
+          ctx.waitUntil(resolveVote(roomCode, nodeId, env))
+        }
       }
 
       return json({ ok: true })
@@ -115,12 +115,26 @@ async function handleRequest(request, env, ctx) {
     return json({ error: 'Not found' }, 404)
 }
 
+async function resolveVote(roomCode, nodeId, env) {
+  await new Promise(resolve => setTimeout(resolve, KEVIN_AGREE_MS))
+  try {
+    await ablyPublish(`room:${roomCode}`, 'chat:message', {
+      userId: KEVIN_ID, username: KEVIN_NAME,
+      text: kevinLine('vote', { node: nodeId }), ts: Date.now()
+    }, env.ABLY_KEY)
+  } finally {
+    // Kevin's chat line failing must never strand the party
+    await ablyPublish(`room:${roomCode}`, 'vote:resolved', { nodeId }, env.ABLY_KEY)
+  }
+}
+
 async function ablyPresence(channel, key) {
   const res = await fetch(
     `https://rest.ably.io/channels/${encodeURIComponent(channel)}/presence`,
     { headers: { Authorization: 'Basic ' + btoa(key) } }
   )
-  if (!res.ok) return []
+  // Guessing "nobody's here" would let one vote move the whole gang
+  if (!res.ok) throw new Error(`Ably presence failed (${res.status})`)
   return res.json()
 }
 
