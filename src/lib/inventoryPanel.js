@@ -1,6 +1,7 @@
 import * as GS from './gameState.js'
 import { inventoryActions } from './socket.js'
-import { viewRect, COVER } from './viewport.js'
+import { isTouch, viewRect, COVER } from './viewport.js'
+import { openPhoneDialog, make, makeButton } from './phoneDialog.js'
 
 const PW       = 440
 const PH_ROW   = 64
@@ -35,6 +36,9 @@ export default class InventoryPanel {
 
   refresh() { if (this._options) this.open(this._options) }
 
+  // Screen changed shape. The phone version is HTML and adjusts by itself.
+  relayout() { if (this.isOpen && !isTouch()) this.refresh() }
+
   // ── Rendering ──────────────────────────────────────────────────────────────
 
   _render() {
@@ -45,6 +49,8 @@ export default class InventoryPanel {
     const items            = inventory
       .filter(i => i.qty > 0)
       .map(i => ({ ...i, ...(itemDefs[i.id] ?? {}) }))
+
+    if (isTouch()) return this._renderPhone(items)
 
     const panelH = PH_HEADER + Math.max(1, items.length) * PH_ROW + 16
     const cx = 480, cy = 270
@@ -127,6 +133,97 @@ export default class InventoryPanel {
     scene.tweens.add({ targets: this._container, alpha: 1, duration: 150 })
   }
 
+  // Phones: full screen, with the buttons under each item
+  _renderPhone(items) {
+    const { mode, nodeId } = this._options
+    const list = make('div', 'pd-items')
+
+    for (const item of items) {
+      const row  = make('div', 'pd-item')
+      const icon = make('img', '')
+      icon.onerror = () => { icon.style.visibility = 'hidden' }
+      icon.src = `assets/${item.icon ?? 'icon_' + item.id}.webp`
+
+      const selling    = this._confirmId === item.id + '_sell'
+      const confirming = selling || this._confirmId === item.id + '_drop'
+      const info = make('div', 'pd-item-info')
+      const btns = make('div', 'pd-item-btns')
+      info.append(make('div', 'pd-item-name', `${item.name ?? item.id}  ×${item.qty}`))
+
+      if (confirming) {
+        info.append(make('div', 'pd-item-desc', this._confirmText(item, nodeId)))
+        btns.append(
+          makeButton({ label: selling ? 'YES, SELL' : 'YES, DROP', kind: selling ? 'go' : 'danger', onTap: () => this._confirmYes(item, nodeId) }),
+          makeButton({ label: 'NO', onTap: () => this._ask(null) })
+        )
+      } else {
+        info.append(make('div', 'pd-item-desc', item.description))
+        const sellPrice = item.sellPrices?.[nodeId]
+        if (item.consumable) btns.append(makeButton({ label: 'USE', kind: 'go', onTap: () => this._use(item, mode) }))
+        if (sellPrice > 0)   btns.append(makeButton({ label: `SELL $${sellPrice}`, onTap: () => this._ask(item.id + '_sell') }))
+        btns.append(makeButton({ label: 'DROP', onTap: () => this._ask(item.id + '_drop') }))
+      }
+      row.append(icon, info, btns)
+      list.append(row)
+    }
+
+    this._container = openPhoneDialog(this.scene, {
+      title:    'THE BAG',
+      subtitle: `$${GS.getGold()} · shared with the gang`,
+      body:     [items.length ? list : make('div', 'pd-line', 'nothing in the bag.')],
+      actions:  [{ label: 'close the bag', onTap: () => this.close() }]
+    })
+    this._container.scroller.scrollTop = this._scrollTop ?? 0
+  }
+
+  // Ask "you sure?" on an item (null = never mind), without losing your place in the list
+  _ask(confirmId) {
+    this._confirmId = confirmId
+    this._scrollTop = this._container.scroller?.scrollTop
+    this.refresh()
+    this._scrollTop = 0
+  }
+
+  _use(item, mode) {
+    const { scene } = this
+    inventoryActions.use(item.id)
+    if (mode === 'battle') {
+      this._options?.onUse?.(item.id, item)
+    } else {
+      const { effects, notify } = resolveItemUse(item, 'map')
+      const results = applyItemEffectsMap(effects)
+      const msg = notify ?? results.join(', ')
+      if (msg) {
+        const toast = scene.add.text(480, 460, msg, {
+          fontFamily: 'monospace', fontSize: isTouch() ? 20 : 11, color: '#b6ff3b',
+          backgroundColor: '#0d0716', padding: { x: 8, y: 6 },
+          align: 'center', wordWrap: { width: viewRect(scene).w - 40 }
+        }).setOrigin(0.5).setDepth(99)
+        scene.time.delayedCall(1800, () => toast?.destroy())
+      }
+    }
+    this.close()
+  }
+
+  _sellPrice(item, nodeId) {
+    return item.sellPrices?.[nodeId] ?? Math.floor((item.cost ?? 20) * 0.5)
+  }
+
+  _confirmText(item, nodeId) {
+    return this._confirmId === item.id + '_sell'
+      ? `sell ${item.name} for $${this._sellPrice(item, nodeId)}?`
+      : `drop ${item.name}? gone forever.`
+  }
+
+  _confirmYes(item, nodeId) {
+    if (this._confirmId === item.id + '_sell')
+      inventoryActions.sell(item.id, this._sellPrice(item, nodeId), nodeId, item.returnChance ?? 0.4)
+    else
+      inventoryActions.drop(item.id, nodeId, item.returnChance ?? 0.5)
+    this._confirmId = null
+    this.close()
+  }
+
   _buildActions(item, mode, nodeId, cx, ry) {
     const { scene } = this
     const objs      = []
@@ -146,24 +243,7 @@ export default class InventoryPanel {
       btn.on('pointerout',  () => btn.setColor(color))
       btn.on('pointerdown', (p) => {
         p.event.stopPropagation()
-        if (mode === 'battle') {
-          inventoryActions.use(item.id)
-          this._options?.onUse?.(item.id, item)
-          this.close()
-        } else {
-          inventoryActions.use(item.id)
-          const { effects, notify } = resolveItemUse(item, 'map')
-          const results = applyItemEffectsMap(effects)
-          const msg = notify ?? results.join(', ')
-          if (msg) {
-            const toast = scene.add.text(480, 460, msg, {
-              fontFamily: 'monospace', fontSize: 11, color: '#b6ff3b',
-              backgroundColor: '#0d0716', padding: { x: 8, y: 6 }
-            }).setOrigin(0.5).setDepth(99)
-            scene.time.delayedCall(1800, () => toast?.destroy())
-          }
-          this.close()
-        }
+        this._use(item, mode)
       })
       objs.push(btn)
       offset += 44
@@ -179,8 +259,7 @@ export default class InventoryPanel {
       btn.on('pointerout',  () => btn.setColor('#7a6a9a'))
       btn.on('pointerdown', (p) => {
         p.event.stopPropagation()
-        this._confirmId = item.id + '_sell'
-        this.refresh()
+        this._ask(item.id + '_sell')
       })
       objs.push(btn)
       offset += 70
@@ -195,8 +274,7 @@ export default class InventoryPanel {
     dropBtn.on('pointerout',  () => dropBtn.setColor('#7a6a9a'))
     dropBtn.on('pointerdown', (p) => {
       p.event.stopPropagation()
-      this._confirmId = item.id + '_drop'
-      this.refresh()
+      this._ask(item.id + '_drop')
     })
     objs.push(dropBtn)
 
@@ -207,10 +285,9 @@ export default class InventoryPanel {
     const { scene } = this
     const objs  = []
     const isSell = this._confirmId === item.id + '_sell'
-    const sellPrice = item.sellPrices?.[nodeId] ?? Math.floor((item.cost ?? 20) * 0.5)
 
     const prompt = scene.add.text(cx - PW / 2 + 60, ry + 12,
-      isSell ? `sell ${item.name} for $${sellPrice}?` : `drop ${item.name}? gone forever.`, {
+      this._confirmText(item, nodeId), {
       fontFamily: 'monospace', fontSize: 11, color: isSell ? '#ffc93b' : '#ff4f6a'
     }).setOrigin(0, 0)
 
@@ -220,10 +297,7 @@ export default class InventoryPanel {
     }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true })
     yes.on('pointerdown', (p) => {
       p.event.stopPropagation()
-      if (isSell) inventoryActions.sell(item.id, sellPrice, nodeId, item.returnChance ?? 0.4)
-      else        inventoryActions.drop(item.id, nodeId, item.returnChance ?? 0.5)
-      this._confirmId = null
-      this.close()
+      this._confirmYes(item, nodeId)
     })
 
     const no = scene.add.text(cx + PW / 2 - 14, ry + PH_ROW / 2, 'NO', {
@@ -232,8 +306,7 @@ export default class InventoryPanel {
     }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true })
     no.on('pointerdown', (p) => {
       p.event.stopPropagation()
-      this._confirmId = null
-      this.refresh()
+      this._ask(null)
     })
 
     objs.push(prompt, yes, no)

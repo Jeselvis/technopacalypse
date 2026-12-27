@@ -843,3 +843,16 @@ input:focus { border-color: var(--green); }
   .pd-schemes { grid-template-columns: 1fr 1fr; }
   .pd-wide .pd-head, .pd-wide .pd-inner, .pd-wide .pd-actions { max-width: 48em; }
 }
+
+/* The bag */
+.pd-items { display: flex; flex-direction: column; gap: 0.6em; text-align: left; }
+.pd-item {
+  display: grid; grid-template-columns: 3.4em 1fr; gap: 0.3em 0.8em; align-items: center;
+  padding: 0.7em; background: var(--bg); border: 1px solid var(--border);
+}
+.pd-item img  { width: 3.4em; height: 3.4em; object-fit: contain; image-rendering: pixelated; }
+.pd-item-info { grid-column: 2; min-width: 0; }
+.pd-item-name { color: var(--gold); font-weight: bold; }
+.pd-item-desc { color: #a898c8; font-size: 0.85em; line-height: 1.35; margin-top: 0.2em; }
+.pd-item-btns { grid-column: 1 / -1; display: flex; gap: 0.5em; margin-top: 0.4em; }
+.pd-item-btns .pd-btn { min-height: 2.6em; padding: 0.4em; }

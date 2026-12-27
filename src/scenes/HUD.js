@@ -67,7 +67,7 @@ export default class HUD extends Phaser.Scene {
       backing.setPosition(cx, cy)
       bagBtn.setPosition(cx, cy)
       this._goldTxt.setPosition(cx + (SIZE + 8) / 2 + 8, cy)
-      if (this.inventoryPanel.isOpen) this.inventoryPanel.refresh()
+      this.inventoryPanel.relayout()
     }
     this.scale.on('resize', layout)
     this.events.once('shutdown', () => this.scale.off('resize', layout))
