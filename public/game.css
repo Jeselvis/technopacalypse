@@ -780,3 +780,55 @@ input:focus { border-color: var(--green); }
   .hc-arrow { height: 44px; }
   .hero-carousel .hc-pick { min-height: 44px; margin: 0 32px 12px; }
 }
+
+/* ── Phone dialogs (src/lib/phoneDialog.js) ───────────────────────────────── */
+/* Everything inside is sized in em, so this one font-size scales the lot */
+.pd {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column;
+  background: var(--panel);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: clamp(17px, 4.8vmin, 28px);
+  z-index: 32;   /* above chat and shop */
+  animation: pd-in 0.15s ease;
+}
+.pd[hidden] { display: none; }
+@keyframes pd-in { from { opacity: 0; } }
+
+.pd-head, .pd-inner, .pd-actions {
+  width: 100%; max-width: 34em;
+  margin: 0 auto; padding: 0 1.1em;
+}
+.pd-head  { padding-top: 1.1em; padding-bottom: 0.7em; text-align: center; }
+.pd-title { color: var(--gold); font-size: 1.35em; font-weight: bold; line-height: 1.2; }
+.pd-sub   { color: #a898c8; margin-top: 0.3em; }
+
+.pd-body  { flex: 1; min-height: 0; display: flex; overflow-y: auto; overscroll-behavior: contain; }
+.pd-inner { margin: auto; padding-top: 0.4em; padding-bottom: 0.4em; text-align: center; }
+
+.pd-speaker { color: var(--gold); font-weight: bold; font-size: 1.1em; }
+.pd-line    { color: #d8ccf0; font-size: 1.15em; line-height: 1.45; }
+.pd-gain    { color: var(--green); font-size: 1.15em; line-height: 1.4; }
+.pd-loss    { color: var(--danger); font-size: 1.15em; line-height: 1.4; }
+.pd-line + .pd-speaker, .pd-line + .pd-gain, .pd-line + .pd-loss { margin-top: 1.1em; }
+
+.pd-actions { display: flex; flex-direction: column; gap: 0.6em; padding-top: 0.7em; padding-bottom: 1.1em; }
+.pd-btn {
+  width: 100%; min-height: 3em;
+  padding: 0.6em 0.8em;
+  background: none; border: 1px solid var(--border);
+  color: #c8b8e8; font-family: var(--font); font-size: 1em; line-height: 1.25;
+  cursor: pointer;
+}
+.pd-btn.go     { background: var(--green); border-color: var(--green); color: var(--bg); font-weight: bold; }
+.pd-btn.danger { border-color: var(--danger); color: var(--danger); }
+.pd-btn:active { border-color: var(--gold); color: var(--gold); }
+.pd-btn.go:active { background: var(--gold); color: var(--bg); }
+.pd-note { display: block; margin-top: 0.3em; color: #a898c8; font-size: 0.85em; font-weight: normal; }
+
+@media (orientation: landscape) {
+  .pd-head    { padding-top: 0.7em; padding-bottom: 0.4em; }
+  .pd-actions { flex-direction: row; padding-top: 0.5em; padding-bottom: 0.7em; }
+  .pd-btn     { min-height: 2.7em; }
+}

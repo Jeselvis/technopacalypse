@@ -7,6 +7,7 @@ import { inventoryActions, exploreActions } from './socket.js'
 import ShopOverlay from './shopOverlay.js'
 import { queueImage } from './assets.js'
 import { isTouch, viewRect, COVER } from './viewport.js'
+import { openPhoneDialog, make } from './phoneDialog.js'
 
 // Desktop art panel — left side, full height
 const IMG_W = 460
@@ -292,6 +293,19 @@ export default class LocationMap {
   _showConfirm(hs, node) {
     this._confirmModal?.destroy()
     const { scene } = this
+
+    if (isTouch()) {
+      this._confirmModal = openPhoneDialog(scene, {
+        title: hs.confirm?.title ?? hs.label,
+        body:  [make('div', 'pd-line', hs.confirm?.body)],
+        actions: [
+          { label: 'Do it.', kind: 'go', onTap: () => this._executeAction(hs, node) },
+          { label: 'Never mind.' }
+        ]
+      })
+      return
+    }
+
     const modal     = scene.add.container(0, 0).setDepth(12)
     const cx = 480, cy = 270, mw = 400, mh = 180
 
@@ -396,6 +410,20 @@ export default class LocationMap {
     const notifies = sceneEvents.filter(e => e.type === 'notify' || e.type === 'return_event')
     const hasContent = dialogs.length > 0 || notifies.length > 0
 
+    if (isTouch()) {
+      const body = dialogs.flatMap(d => [
+        make('div', 'pd-speaker', d.speaker),
+        make('div', 'pd-line', `"${d.text}"`)
+      ])
+      body.push(...notifies.map(n => make('div', 'pd-gain', n.text)))
+      this._resultModal = openPhoneDialog(scene, {
+        title:   title ?? this._node?.name,
+        body:    hasContent ? body : [make('div', 'pd-line', 'nothing. absolutely nothing.')],
+        actions: [{ label: 'done', kind: 'go', onTap: () => { onClose?.(); this.refresh() } }]
+      })
+      return
+    }
+
     const close = () => { modal.destroy(); onClose?.(); this.refresh() }
 
     const modal  = scene.add.container(0, 0).setDepth(13)
@@ -473,6 +501,20 @@ export default class LocationMap {
     const itemDefs   = scene.cache.json.get('items') ?? {}
     const itemNames  = items.map(id => itemDefs[id]?.name ?? id)
     const hasItems   = itemNames.length > 0
+
+    if (isTouch()) {
+      const body = [
+        make('div', 'pd-line', text),
+        make('div', amount > 0 ? 'pd-gain' : 'pd-loss', amount > 0 ? `+$${amount}` : 'no earnings')
+      ]
+      if (hasItems) body.push(make('div', 'pd-gain', `found: ${itemNames.join(', ')}`))
+      this._resultModal = openPhoneDialog(scene, {
+        title, body,
+        actions: [{ label: 'ok', kind: 'go', onTap: () => this.refresh() }]
+      })
+      return
+    }
+
     const mh         = 190 + (hasItems ? 24 : 0)
     const modal      = scene.add.container(0, 0).setDepth(12)
     const cx = 480, cy = 270
