@@ -109,7 +109,7 @@ export default class Map extends Phaser.Scene {
     this.uiCam = this.cameras.add(0, 0, this.scale.width, this.scale.height, false, 'ui')
     const main  = this.cameras.main
     const toUi  = obj => { obj.cameraFilter = main.id }
-    const { ADDED_TO_SCENE, SLEEP, WAKE, SHUTDOWN } = Phaser.Scenes.Events
+    const { ADDED_TO_SCENE, WAKE, SHUTDOWN } = Phaser.Scenes.Events
 
     const onResize = () => {
       if (!this.sys.isActive()) return
@@ -117,16 +117,13 @@ export default class Map extends Phaser.Scene {
       this._layoutView()
     }
     const onWake = () => { useScreenCanvas(this); this._layoutView() }
-    const onSleep = () => useBaseCanvas(this)
 
     this.events.on(ADDED_TO_SCENE, toUi)
     this.events.on(WAKE, onWake)
-    this.events.on(SLEEP, onSleep)
     this.scale.on('resize', onResize)
     this.events.once(SHUTDOWN, () => {
       this.events.off(ADDED_TO_SCENE, toUi)
       this.events.off(WAKE, onWake)
-      this.events.off(SLEEP, onSleep)
       this.scale.off('resize', onResize)
       useBaseCanvas(this)
     })
@@ -879,7 +876,6 @@ export default class Map extends Phaser.Scene {
   // Field runs on top — Map sleeps, Field wakes us on completion
   _launchField(heroId, resumePath) {
     this._whenLoaded(() => {
-      useBaseCanvas(this)   // Field lays itself out on the standard canvas
       this.scene.launch('Field', { heroId, returnTo: 'Map', resumePath, nodeId: this.currentNode })
       this.scene.sleep('Map')
     })
