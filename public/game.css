@@ -832,3 +832,14 @@ input:focus { border-color: var(--green); }
   .pd-actions { flex-direction: row; padding-top: 0.5em; padding-bottom: 0.7em; }
   .pd-btn     { min-height: 2.7em; }
 }
+
+/* Scheme picker — each angle in its own color */
+.pd-schemes { display: grid; gap: 0.6em; text-align: left; }
+.pd-schemes .pd-btn { text-align: left; color: var(--tag); border-color: var(--tag); background: var(--bg); }
+.pd-schemes .pd-btn.default { background: #2a1a50; border-width: 2px; }
+.pd-timer     { height: 0.5em; margin-top: 0.7em; background: #2a1a4a; }
+.pd-timer-bar { height: 100%; width: 100%; background: var(--green); transition: width 1s linear; }
+@media (orientation: landscape) {
+  .pd-schemes { grid-template-columns: 1fr 1fr; }
+  .pd-wide .pd-head, .pd-wide .pd-inner, .pd-wide .pd-actions { max-width: 48em; }
+}
