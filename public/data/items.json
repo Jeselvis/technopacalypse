@@ -11,6 +11,8 @@
     },
     "consumable": true,
     "returnChance": 0.35,
+    "shopStock": 1,
+    "restocks": false,
     "sellPrices": {
       "paddy": 35,
       "wildwood": 65,

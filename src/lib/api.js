@@ -62,3 +62,23 @@ export function getSession() {
   if (!token || !user) return null
   return { token, user: JSON.parse(user) }
 }
+
+// ── Inventory ──────────────────────────────────────────────────────────────
+
+export async function fetchInventory(roomCode) {
+  const res  = await fetch(`/api/inventory?room=${roomCode}`, { headers: authHeader() })
+  const data = await safeJson(res)
+  if (!res.ok) throw new Error(data.error ?? `Inventory fetch failed (${res.status})`)
+  return data
+}
+
+export async function inventoryAction(roomCode, action, params = {}) {
+  const res  = await fetch('/api/inventory/action', {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeader() },
+    body:    JSON.stringify({ roomCode, action, ...params })
+  })
+  const data = await safeJson(res)
+  if (!res.ok) throw new Error(data.error ?? `Inventory action failed (${res.status})`)
+  return data
+}

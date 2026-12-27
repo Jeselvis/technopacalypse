@@ -120,11 +120,27 @@ export const presence = {
   }
 }
 
+// ── Inventory sync ─────────────────────────────────────────────────────────
+
+export const inventory = {
+  // Permanent subscription — stays alive (HUD, bag panel, etc.)
+  on(fn) {
+    channel.subscribe('inventory:sync', msg => fn(msg.data))
+    return () => channel.unsubscribe('inventory:sync', msg => fn(msg.data))
+  },
+  // One-shot — fires once then auto-unsubscribes (used by shop/panel to wait for confirm)
+  once(fn) {
+    const wrapper = msg => { channel.unsubscribe('inventory:sync', wrapper); fn(msg.data) }
+    channel.subscribe('inventory:sync', wrapper)
+    return () => channel.unsubscribe('inventory:sync', wrapper)
+  }
+}
+
 // ── Raw subscribe (for future game events) ─────────────────────────────────
 
 export function on(eventName, fn) {
   channel.subscribe(eventName, msg => fn(msg.data))
-  return () => channel.unsubscribe(eventName, fn)
+  return () => channel.unsubscribe(eventName, msg => fn(msg.data))
 }
 
 export function publish(eventName, data) {

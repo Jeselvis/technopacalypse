@@ -3,6 +3,7 @@ import { ablyPresence, ablyPublish } from './ably.js'
 import { runKevinCron } from './kevinCron.js'
 import { KEVIN_ID, KEVIN_NAME, kevinLine } from './kevin.js'
 import { replyAsKevin } from './kevinReply.js'
+import { handleInventoryGet, handleInventoryAction, initRoomInventory } from './inventoryHandler.js'
 
 const MAX_PLAYERS = 4
 const KEVIN_AGREE_MS = 2_000   // Kevin catches up, then the gang leaves
@@ -40,6 +41,7 @@ async function handleRequest(request, env, ctx) {
       const code = randomCode()
       await env.DB.prepare('INSERT INTO rooms (code, created_by) VALUES (?, ?)')
         .bind(code, payload.sub).run()
+      await initRoomInventory(code, env.DB)
       return json({ code })
     }
 
@@ -73,6 +75,16 @@ async function handleRequest(request, env, ctx) {
       // waitUntil keeps the Worker alive after we respond, long enough to "type"
       ctx.waitUntil(replyAsKevin(env, roomCode, payload.username, text.slice(0, 200)))
       return json({ ok: true })
+    }
+
+    // GET /api/inventory — fetch shared room state (called on join + before battle)
+    if (url.pathname === '/api/inventory' && request.method === 'GET') {
+      return handleInventoryGet(url, env)
+    }
+
+    // POST /api/inventory/action — buy / sell / use / drop / check
+    if (url.pathname === '/api/inventory/action' && request.method === 'POST') {
+      return handleInventoryAction(request, env, ctx)
     }
 
     // POST /api/vote — record vote, check consensus, publish if resolved

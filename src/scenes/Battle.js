@@ -4,7 +4,8 @@ import { makeActor, placeActor, play } from '../actors.js'
 import { queueActor, queueImage, registerAnims } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
 import { followScreen, fillRect } from '../lib/viewport.js'
-import { addGold, updateMember, getParty, getCurrentNode } from '../lib/gameState.js'
+import { addGold, updateMember, getParty, getCurrentNode, applyInventorySync } from '../lib/gameState.js'
+import { fetchInventory } from '../lib/api.js'
 import { resolveItemUse } from '../systems/ItemSystem.js'
 import { emit as busEmit } from '../systems/EventBus.js'
 import { checkTransition } from '../systems/LocationSystem.js'
@@ -66,6 +67,10 @@ export default class Battle extends Phaser.Scene {
     this.refresh()
     followScreen(this, v => this._layout(v))
     this._setLog('What do you do?')
+
+    // Snapshot shared inventory before first turn — ensures item counts are accurate
+    const roomCode = this.registry.get('roomCode')
+    if (roomCode) fetchInventory(roomCode).then(s => applyInventorySync(s)).catch(() => {})
   }
 
   // The fighters stand on the stage; everything you read or tap is in the panel

@@ -20,6 +20,37 @@ CREATE TABLE IF NOT EXISTS votes (
   PRIMARY KEY (room_code, user_id)
 );
 
+-- Shared party gold per room
+CREATE TABLE IF NOT EXISTS room_gold (
+  room_code TEXT PRIMARY KEY,
+  gold      INTEGER NOT NULL DEFAULT 100
+);
+
+-- Shared party inventory per room
+CREATE TABLE IF NOT EXISTS room_inventory (
+  room_code TEXT NOT NULL,
+  item_id   TEXT NOT NULL,
+  qty       INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (room_code, item_id)
+);
+
+-- Items left at locations (sold/dropped with returnChance)
+CREATE TABLE IF NOT EXISTS room_location_items (
+  room_code TEXT NOT NULL,
+  node_id   TEXT NOT NULL,
+  item_id   TEXT NOT NULL,
+  qty       INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (room_code, node_id, item_id)
+);
+
+-- Global shop stock for limited items (restocks: false)
+CREATE TABLE IF NOT EXISTS shop_stock (
+  item_id TEXT PRIMARY KEY,
+  qty     INTEGER NOT NULL
+);
+
+INSERT OR IGNORE INTO shop_stock (item_id, qty) VALUES ('rum_ham', 1);
+
 -- Kevin is a real boy
 INSERT OR IGNORE INTO users (id, username, pass_hash, salt)
 VALUES ('kevin-bot', 'Kevin', '', '');

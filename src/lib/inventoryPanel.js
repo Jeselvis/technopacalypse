@@ -1,5 +1,5 @@
 import * as GS from './gameState.js'
-import { inventoryActions } from './socket.js'
+import { inventoryAction } from './api.js'
 import { isTouch, viewRect, COVER } from './viewport.js'
 import { openPhoneDialog, make, makeButton } from './phoneDialog.js'
 
@@ -186,7 +186,10 @@ export default class InventoryPanel {
 
   _use(item, mode) {
     const { scene } = this
-    inventoryActions.use(item.id)
+    // Optimistic: remove locally immediately, sync to server in background
+    GS.useItem(item.id)
+    const roomCode = scene.registry.get('roomCode')
+    if (roomCode) inventoryAction(roomCode, 'use', { itemId: item.id }).catch(() => {})
     if (mode === 'battle') {
       this._options?.onUse?.(item.id, item)
     } else {
@@ -216,10 +219,21 @@ export default class InventoryPanel {
   }
 
   _confirmYes(item, nodeId) {
-    if (this._confirmId === item.id + '_sell')
-      inventoryActions.sell(item.id, this._sellPrice(item, nodeId), nodeId, item.returnChance ?? 0.4)
-    else
-      inventoryActions.drop(item.id, nodeId, item.returnChance ?? 0.5)
+    const roomCode = this.scene.registry.get('roomCode')
+    if (this._confirmId === item.id + '_sell') {
+      const price = this._sellPrice(item, nodeId)
+      // Optimistic local update
+      GS.useItem(item.id)
+      GS.addGold(price)
+      if (roomCode) inventoryAction(roomCode, 'sell', {
+        itemId: item.id, price, nodeId, returnChance: item.returnChance ?? 0.4
+      }).catch(() => {})
+    } else {
+      GS.useItem(item.id)
+      if (roomCode) inventoryAction(roomCode, 'drop', {
+        itemId: item.id, nodeId, returnChance: item.returnChance ?? 0.5
+      }).catch(() => {})
+    }
     this._confirmId = null
     this.close()
   }

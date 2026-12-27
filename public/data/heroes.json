@@ -24,7 +24,7 @@
     "ability": { "name": "Deterioration", "damage": [230, 300], "selfDamage": 70 } },
 
   { "id": "furlord", "name": "The Furlord",       "hp": 420, "attack": 90,  "speed": 160,
-    "description": "Short old goblin man. Enormous floor-length fur coat. Blue eyeshadow to the eyebrows. Smeared red lipstick. Bare ankles. Regal and unashamed.",
+    "description": "Short old goblin man. Enormous floor-length fur coat. Blue eyeshadow to the eyebrows. Smeared red lipstick. Bare ankles. An admirer sent him the coat, with a box of fresh peaches.",
     "ability": { "name": "The Flash", "damage": [200, 260] } },
 
   { "id": "kevin",   "name": "Kevin",             "hp": 400, "attack": 55,  "speed": 170,

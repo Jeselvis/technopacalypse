@@ -515,7 +515,9 @@ input:focus { border-color: var(--green); }
 .shop-btn-sell:hover:not(:disabled) { background: var(--gold);  color: var(--bg); }
 .shop-btn-cancel { border-color: var(--muted); color: var(--muted); }
 .shop-btn-cancel:hover { border-color: var(--danger); color: var(--danger); }
-.shop-btn-gap { width: 56px; flex-shrink: 0; }
+.shop-btn-gap  { width: 56px; flex-shrink: 0; }
+.shop-sold-out { font-size: 10px; color: var(--muted); letter-spacing: 1px; display: flex; align-items: center; justify-content: center; }
+.shop-stock-tag { font-size: 10px; color: var(--muted); margin-left: 6px; letter-spacing: 0; font-weight: normal; }
 
 .shop-empty { color: var(--muted); font-size: 12px; padding: 8px 0; }
 

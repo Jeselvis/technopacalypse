@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
-import { votes, presence } from '../lib/ably.js'
+import { votes, presence, inventory as ablyInventory } from '../lib/ably.js'
+import { fetchInventory } from '../lib/api.js'
 import { gameEvents } from '../lib/socket.js'
 import { setChatRoomCode, setChatHero, kevinMessage } from '../lib/chatPanel.js'
 import LocationMap from '../lib/locationMap.js'
@@ -54,7 +55,12 @@ export default class Map extends Phaser.Scene {
     this.pendingVotes = {}   // userId → nodeId (local mirror of server votes)
 
     const roomCode = this.registry.get('roomCode')
-    if (roomCode) setChatRoomCode(roomCode)
+    if (roomCode) {
+      setChatRoomCode(roomCode)
+      // Fetch shared inventory state and keep it live via Ably sync
+      fetchInventory(roomCode).then(s => GS.applyInventorySync(s)).catch(() => {})
+      this._invUnsub = ablyInventory.on(s => GS.applyInventorySync(s))
+    }
 
     this.locationPanel  = new LocationMap(this)
     this.inventoryPanel = new InventoryPanel(this)
@@ -129,6 +135,7 @@ export default class Map extends Phaser.Scene {
       this.events.off(WAKE, onWake)
       this.scale.off('resize', onResize)
       useBaseCanvas(this)
+      this._invUnsub?.()
     })
 
     useScreenCanvas(this)

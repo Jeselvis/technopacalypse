@@ -163,6 +163,7 @@ All five active — random pick per spawn.
 | `chat:message` | browser directly, or Worker for Kevin | `{ userId, username, text, ts }` |
 | `vote:update` | Worker | `{ votes: {userId→nodeId} }` |
 | `vote:resolved` | Worker | `{ nodeId }` |
+| `inventory:sync` | Worker (after every inventory mutation) | `{ inventory, gold, locationItems, shopStock }` |
 | presence | browser | `{ username, heroId, location }` |
 
 ### Votes
@@ -171,8 +172,25 @@ All five active — random pick per spawn.
 - Votes from players who have left are ignored. Kevin never counts as a voter.
 - Worker code that runs after the response **must** use `ctx.waitUntil`. A bare `setTimeout` is dropped, which is what used to strand votes.
 
-### Not connected: old WebSocket code
-`socket.js` `connect()` is never called, and `gameRoom.js` has no binding or `/ws` route. Anything sent through `socket.js` goes nowhere: shop buy/sell, `inventory:sync`, `explore:resolved`, `chaos:update`, `game:field` and hidden spot sync. Sections below that describe those as server-synced are the intended design, not what runs today. Found by reading the code on 2026-12-27; moving them to Ably + Worker routes is still to do.
+### Shared inventory
+Party gold and inventory are shared per room, stored in D1. All mutations go through the Worker; the Worker broadcasts `inventory:sync` to all room members after every change.
+
+**D1 tables:** `room_gold (room_code, gold)`, `room_inventory (room_code, item_id, qty)`, `room_location_items (room_code, node_id, item_id, qty)`, `shop_stock (item_id, qty)`.
+
+**Flow (buy/sell/use/drop):** browser → `POST /api/inventory/action` → Worker mutates D1 atomically → `ctx.waitUntil` broadcasts `inventory:sync` → all clients call `GS.applyInventorySync()`.
+
+**Shop buys:** client awaits `inventory:sync` (3s timeout) before re-rendering. If server rejects (insufficient gold, out of stock), error toast shown.
+
+**Item use / sell / drop from bag:** optimistic — local GS updated immediately, API call fires in background. Race condition (two players use same item simultaneously): second player's server UPDATE hits `AND qty > 0` guard, changes 0 rows; Ably sync corrects everyone's view.
+
+**Fetching on join:** `Map.js` calls `GET /api/inventory?room=CODE` on create + subscribes to `inventory:sync` for the session. `Battle.js` fetches a fresh snapshot at start of every fight.
+
+**Limited stock items:** defined by `shopStock` field in `items.json`. D1 `shop_stock` table is authoritative. `restocks: false` items stay depleted until manually reset via wrangler. Seed in `schema.sql` (`rum_ham: 1`). Stock counts included in every `inventory:sync` payload so clients always have current availability.
+
+**`socket.js` status:** `connect()` still never called. `gameRoom.js` still unused. `inventoryActions` from `socket.js` is no longer imported by shop/panel code — both now use `src/lib/api.js` helpers directly. The remaining socket.js exports (`chat`, `votes`, `presence`, `gameEvents`) are also dead; live equivalents are in `src/lib/ably.js`.
+
+### Not connected (still)
+`explore:resolved`, `chaos:update`, `game:field`, hidden spot sync still go through `socket.js` and do nothing. Moving those to Ably + Worker routes is still to do.
 
 ### Auth flow
 1. POST `/api/auth/register` or `/api/auth/login` → JWT
@@ -913,6 +931,6 @@ Cross-room chat so players can talk across groups. Ably already supports multipl
 Full-screen overlay replaces the old Phaser sub-panel shop.
 - **Left 60%:** Artemis pixel art background cycling through 3 animation frames every 2.6s (opacity crossfade). Frames: `shop_artemis_1/2/3.webp` in `public/assets/`.
 - **Right 40%:** scrollable item list — shop items (buy) + returned location items (take) + party inventory (sell).
-- **Sync flow:** `inventoryActions.check(nodeId)` fires before display, waits for `inventory:sync` before rendering. Same on every buy transaction.
-- **Race-condition-safe sell:** right before `inventoryActions.sell()` fires, re-checks state. If another player already sold the item between picker-open and confirm, shows toast "already gone — somebody got there first" and refreshes without selling.
+- **Buy flow:** `POST /api/inventory/action {action:'buy'}` → Worker checks gold + stock → D1 mutation → Ably `inventory:sync` → client re-renders. Shop waits up to 3s for sync before re-rendering.
+- **Race-condition-safe sell:** checks local GS before confirming. If item gone (another player sold it), shows toast "already gone — somebody got there first". Sell fires `POST /api/inventory/action {action:'sell'}`, awaits sync.
 - Art generated via OpenArt (Nano Banana 2 image2image from GPT Image 2.5 Sunburst base). Artemis: long curly red hair, behind a counter, pixel art shop shelves with Sunny items.

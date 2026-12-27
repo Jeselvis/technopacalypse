@@ -84,22 +84,45 @@ export function useItem(id) {
 // ── Server inventory sync ──────────────────────────────────────────────────
 // Server is authoritative. applyInventorySync overwrites local state.
 
-export function applyInventorySync({ inventory, gold, locationItems }) {
+export function applyInventorySync({ inventory, gold, locationItems, shopStock }) {
   const gs = get()
   if (!gs) return
   const patch = {}
   if (inventory     !== undefined) patch.inventory     = inventory
   if (gold          !== undefined) patch.gold          = gold
   if (locationItems !== undefined) patch.locationItems = locationItems
+  if (shopStock     !== undefined) patch.shopStock     = shopStock
   set(patch)
-  // Mark that server has synced — init() won't overwrite these fields again
   _serverSynced = true
+}
+
+export function getShopStock(itemId) {
+  const stock = get()?.shopStock
+  if (!stock || !(itemId in stock)) return Infinity
+  return stock[itemId]
 }
 
 let _serverSynced = false
 
 export function getLocationItems(nodeId) {
   return (get()?.locationItems ?? {})[nodeId] ?? []
+}
+
+export function addLocationItem(nodeId, itemId) {
+  const all  = { ...(get()?.locationItems ?? {}) }
+  const list = [...(all[nodeId] ?? [])]
+  const slot = list.find(i => i.id === itemId)
+  if (slot) slot.qty = (slot.qty ?? 1) + 1
+  else list.push({ id: itemId, qty: 1 })
+  set({ locationItems: { ...all, [nodeId]: list } })
+}
+
+export function removeLocationItem(nodeId, itemId) {
+  const all  = { ...(get()?.locationItems ?? {}) }
+  const list = (all[nodeId] ?? [])
+    .map(i => i.id === itemId ? { ...i, qty: (i.qty ?? 1) - 1 } : i)
+    .filter(i => (i.qty ?? 1) > 0)
+  set({ locationItems: { ...all, [nodeId]: list } })
 }
 
 // Kevin stole: local mirror only — server already removed it via inventory:sync

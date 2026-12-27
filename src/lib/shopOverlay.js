@@ -1,5 +1,6 @@
 import * as GS from './gameState.js'
-import { inventoryActions } from './socket.js'
+import { inventory as ablyInventory } from './ably.js'
+import { inventoryAction } from './api.js'
 import { keepTouches } from './phoneDialog.js'
 
 // Frame paths — Artemis idle animation
@@ -29,27 +30,8 @@ export default class ShopOverlay {
 
   // ── Sync before display ───────────────────────────────────────────────────
 
-  async _syncThenRender() {
-    this._showLoading()
-    inventoryActions.check(this._node.id)
-    await _waitForSync()
+  _syncThenRender() {
     this._render()
-  }
-
-  _showLoading() {
-    this._destroy()
-    this._el = document.createElement('div')
-    this._el.className = 'shop-overlay shop-visible'
-    this._el.innerHTML = `
-      <div class="shop-artemis">
-        <img class="shop-frame shop-frame-a" src="${FRAMES[0]}" alt="Artemis" />
-      </div>
-      <div class="shop-panel" style="display:flex;align-items:center;justify-content:center">
-        <div style="color:var(--muted);font-family:monospace;font-size:13px;letter-spacing:2px">checking inventory...</div>
-      </div>
-    `
-    keepTouches(this._el)
-    document.body.appendChild(this._el)
   }
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -105,13 +87,19 @@ export default class ShopOverlay {
     // Buy buttons
     this._el.querySelectorAll('[data-buy]').forEach(btn => {
       btn.addEventListener('click', async () => {
-        const id     = btn.dataset.buy
-        const price  = parseInt(btn.dataset.price)
-        const isRet  = btn.dataset.ret === '1'
+        const id    = btn.dataset.buy
+        const price = parseInt(btn.dataset.price)
+        const isRet = btn.dataset.ret === '1'
         if (GS.getGold() < price) return
-        if (isRet) inventoryActions.buyback(id, price, node.id)
-        else       inventoryActions.buy(id, price, node.id)
-        await _waitForSync()
+        btn.disabled = true
+        try {
+          const roomCode = this.scene.registry.get('roomCode')
+          const action   = isRet ? 'buyback' : 'buy'
+          await inventoryAction(roomCode, action, { itemId: id, price, nodeId: node.id })
+          await _waitForSync()
+        } catch (e) {
+          this._showToast(e.message?.includes('stock') ? 'sold out — somebody got there first' : 'buy failed, try again')
+        }
         this._render()
       })
     })
@@ -134,20 +122,30 @@ export default class ShopOverlay {
   }
 
   _buyRow(item, node) {
-    const price  = item.isReturn
+    const price    = item.isReturn
       ? (item.sellPrices?.[node.id] ?? Math.floor((item.cost ?? 20) * 0.6))
       : (item.cost ?? 0)
-    const canBuy = GS.getGold() >= price
-    const icon   = item.icon ?? ('icon_' + item.id)
+    const canAfford = GS.getGold() >= price
+    const stock     = item.isReturn ? Infinity : GS.getShopStock(item.id)
+    const inStock   = stock > 0
+    const canBuy    = canAfford && inStock
+    const icon      = item.icon ?? ('icon_' + item.id)
+    const stockTag  = (!item.isReturn && stock !== Infinity && inStock)
+      ? `<span class="shop-stock-tag">${stock} left</span>` : ''
     return `
       <div class="shop-row ${item.isReturn ? 'shop-row-return' : ''}">
         <img class="shop-item-icon" src="assets/${icon}.webp" onerror="this.style.display='none'" />
         <div class="shop-item-info">
-          <div class="shop-item-name">${item.name ?? item.id}</div>
+          <div class="shop-item-name">${item.name ?? item.id}${stockTag}</div>
           <div class="shop-item-desc">${item.description ?? ''}</div>
         </div>
-        <div class="shop-item-price ${canBuy ? 'can-afford' : 'cant-afford'}">$${price}</div>
-        ${canBuy ? `<button class="shop-btn shop-btn-buy" data-buy="${item.id}" data-price="${price}" data-ret="${item.isReturn ? 1 : 0}">${item.isReturn ? 'TAKE' : 'BUY'}</button>` : '<div class="shop-btn-gap"></div>'}
+        <div class="shop-item-price ${canAfford && inStock ? 'can-afford' : 'cant-afford'}">$${price}</div>
+        ${!inStock
+          ? '<div class="shop-btn-gap shop-sold-out">SOLD OUT</div>'
+          : canBuy
+            ? `<button class="shop-btn shop-btn-buy" data-buy="${item.id}" data-price="${price}" data-ret="${item.isReturn ? 1 : 0}">${item.isReturn ? 'TAKE' : 'BUY'}</button>`
+            : '<div class="shop-btn-gap"></div>'
+        }
       </div>`
   }
 
@@ -191,13 +189,6 @@ export default class ShopOverlay {
 
     modal.querySelector('#sell-cancel').addEventListener('click', () => modal.remove())
     modal.querySelector('#sell-confirm').addEventListener('click', async () => {
-      modal.querySelector('#sell-confirm').disabled = true
-      modal.querySelector('#sell-confirm').textContent = '...'
-
-      // Fresh sync right before firing — the distributed data check
-      inventoryActions.check(node.id)
-      await _waitForSync()
-
       const stillHave = GS.getInventory().find(i => i.id === item.id && i.qty > 0)
       if (!stillHave) {
         modal.remove()
@@ -205,9 +196,17 @@ export default class ShopOverlay {
         this._render()
         return
       }
-
-      inventoryActions.sell(item.id, price, node.id, item.returnChance ?? 0)
-      await _waitForSync()
+      modal.querySelector('#sell-confirm').disabled = true
+      modal.querySelector('#sell-confirm').textContent = '...'
+      try {
+        const roomCode = this.scene.registry.get('roomCode')
+        await inventoryAction(roomCode, 'sell', {
+          itemId: item.id, price, nodeId: node.id, returnChance: item.returnChance ?? 0
+        })
+        await _waitForSync()
+      } catch {
+        this._showToast('sell failed, try again')
+      }
       modal.remove()
       this._render()
     })
@@ -292,15 +291,12 @@ export default class ShopOverlay {
   }
 }
 
-// ── Wait for one inventory:sync from server ───────────────────────────────────
+// ── Wait for Ably inventory:sync (or timeout) ─────────────────────────────────
 
-function _waitForSync(timeout = 4000) {
+function _waitForSync(timeout = 3000) {
   return new Promise(resolve => {
-    const timer = setTimeout(resolve, timeout)
-    const off = inventoryActions.onSync(() => {
-      clearTimeout(timer)
-      if (typeof off === 'function') off()
-      resolve()
-    })
+    const off   = ablyInventory.once(() => { clearTimeout(timer); resolve() })
+    const timer = setTimeout(() => { off(); resolve() }, timeout)
   })
 }
+
