@@ -28,6 +28,20 @@ Desktop was showing a small Phaser sprite grid with a hover description strip. R
 
 The Phaser grid was removed from `Select.js` entirely — the carousel handles all picks. `Select.js` is now 10 lines.
 
+### Field.js — virtual joystick + attack button, cranked physics
+
+Replaced the old swipe-direction-latch control scheme with a virtual joystick component (`src/lib/joystick.js`).
+
+**Desktop:** hold + drag the joystick base to steer (direction + speed from knob offset). Release = spring back to center with `Back.Out` overshoot ("fwack"). Right-click anywhere = attack. Canvas mousedown, contextmenu, selectstart and dragstart are all preventDefault'd — no browser interference during play.
+
+**Mobile:** same joystick bottom-left (larger, thumb-sized). Attack button bottom-right so a second thumb can reach it without crossing.
+
+**Attack hit window:** first 75% of attack animation frames = active hit (mob.hp -2, strong 580px/s knockback + flash). Last 25% = recovery bump (mob.hp -0.25, velocity-proportional pushback). No attack = tiny velocity-based scratch proportional to run speed — running alone barely hurts mobs, attack is now the primary kill method.
+
+**Physics cranked:** `PLAYER_DRAG 900→350`, `MOB_DRAG 500→180`, `MOB_BOUNCE 0.55→0.78`, `KNOCKBACK_MULT 3.2→5.5`. Mobs sail much farther, chain reactions are more dramatic.
+
+**Sprites:** 4 pixel art assets generated via Spiral/GPT Image 2.5 Sunburst (~$0.26 total): `joystick_base.webp`, `joystick_knob.webp`, `attack_btn_idle.webp`, `attack_btn_pressed.webp`. Component falls back to colored geometry if sprites not loaded.
+
 ### Field.js — "Get Ready!" countdown before mobs spawn
 
 Previously mobs started spawning 700ms after the scene loaded, before the player had oriented themselves. Now a "GET READY!" → 5 → 4 → 3 → 2 → 1 countdown runs first (~6s total). Player movement and Kevin AI are blocked during the countdown. Mob spawner starts only after the countdown completes.

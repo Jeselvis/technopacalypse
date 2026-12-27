@@ -6,21 +6,26 @@ import { mobPool, queueField, registerAnims } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
 import { followScreen, fillRect } from '../lib/viewport.js'
 import { getActiveParty, updateMember, getChaosLevel } from '../lib/gameState.js'
+import Joystick from '../lib/joystick.js'
 
-const PLAYER_ACCEL    = 1800
-const PLAYER_DRAG     = 900
-const PLAYER_MAX_SPD  = 320
-const MOB_DRAG        = 500
-const MOB_BOUNCE      = 0.55
+// Physics — intentionally over the top for chaos
+const PLAYER_ACCEL    = 3200
+const PLAYER_DRAG     = 350    // low friction: slides everywhere
+const PLAYER_MAX_SPD  = 480
+const MOB_DRAG        = 180    // mobs sail far when hit
+const MOB_BOUNCE      = 0.78
 const MOB_SEEK_FORCE  = 22
 const MOB_MAX_SPD     = 130
-const MOB_DAMAGE_PS   = 18     // damage per second while touching player
-const KNOCKBACK_MULT  = 3.2    // how hard mobs fly when hit
-const MIN_HIT_SPEED   = 60     // min player speed to damage a mob
-const FRIENDLY_DMG    = 0.18   // fraction of speed converted to friendly damage
+const MOB_DAMAGE_PS   = 18
+const KNOCKBACK_MULT  = 5.5    // big launches
+const MIN_HIT_SPEED   = 60
+const FRIENDLY_DMG    = 0.18
 const ENCOUNTER_KILLS = 8
 const STANDALONE_KILLS= 25
-const MOB_ATTACK_RANGE= 55     // px — switch from walk to attack anim
+const MOB_ATTACK_RANGE= 55
+
+// Attack hit window: first 75% of frames = active damage; last 25% = recovery bump
+const ATTACK_ACTIVE_FRAC = 0.75
 
 // Walkable street — tune to match bg_field art (buildings above, gutters at sides).
 // Fighters' whole bodies stay inside, so y1 is where the top of a head can go.
@@ -41,6 +46,8 @@ export default class Field extends Phaser.Scene {
 
   preload() {
     queueField(this, getActiveParty().map(p => p.id), this.nodeId, this.chaos)
+    for (const key of ['joystick_base', 'joystick_knob', 'attack_btn_idle', 'attack_btn_pressed'])
+      if (!this.textures.exists(key)) this.load.image(key, `assets/${key}.webp`)
     showLoading(this)
   }
 
@@ -71,6 +78,12 @@ export default class Field extends Phaser.Scene {
 
     this.kevinRetarget = 0
     this.kevinGoal     = { x: this.mid.x, y: this.mid.y }
+
+    // Joystick + attack button
+    this.joystick = new Joystick(this, {
+      onMove:   ({ dx, dy }) => { this._dirX = dx; this._dirY = dy },
+      onAttack: () => this._doAttack(),
+    })
 
     // Countdown, then kick off spawning
     this._countdown(() => {
@@ -116,6 +129,7 @@ export default class Field extends Phaser.Scene {
     const { view: v, mid } = this
     const f = v.css > 1 ? 1.4 : 1   // phones get bigger text
     if (this.countdownTxt) this.countdownTxt.setPosition(mid.x, mid.y)
+    this.joystick?.layout(v)
     this.hpBars.forEach(({ bar, bg, lbl }, i) => {
       const x = v.x + 20, y = v.y + 20 + i * 32
       lbl.setPosition(x, y).setFontSize(11 * f)
@@ -147,12 +161,13 @@ export default class Field extends Phaser.Scene {
       s.body.setCollideWorldBounds(true)
       s.body.setBounce(0.25, 0.25)
 
-      s.memberId  = member.id
-      s.memberHp  = member.hp
-      s.maxHp     = member.maxHp
-      s.isLocal   = member.id === heroId
-      s.isKevin   = member.id === 'kevin'
-      s.isDown    = false
+      s.memberId   = member.id
+      s.memberHp   = member.hp
+      s.maxHp      = member.maxHp
+      s.isLocal    = member.id === heroId
+      s.isKevin    = member.id === 'kevin'
+      s.isDown     = false
+      s.attackPhase = 'none'  // 'active' | 'recovery' | 'none'
 
       this.players.push(s)
     })
@@ -195,41 +210,36 @@ export default class Field extends Phaser.Scene {
   }
 
   buildControls() {
-    this._dirX         = 0
-    this._dirY         = 0
-    this._lastPtrX     = this.input.mousePointer?.x ?? 480
-    this._lastPtrY     = this.input.mousePointer?.y ?? 270
-    this._lastMoveTime = 0
+    this._dirX = 0
+    this._dirY = 0
+    // Joystick handles all input — this method kept as a named hook for layout order
+  }
 
-    this.input.on('pointerdown', ptr => {
-      this._lastPtrX = ptr.x
-      this._lastPtrY = ptr.y
-      const me = this.players.find(p => p.isLocal)
-      if (me && !me.isDown) {
-        me.anims.stop()
-        // Furlord: 30% chance alt attack on click
-        let anim = 'attack'
-        if (me.memberId === 'furlord' && Math.random() < 0.3 && this.anims.exists('furlord:attack2')) {
-          anim = 'attack2'
-        } else if (me._facingRight && this.anims.exists(`${me.memberId}:attack_right`)) {
-          anim = 'attack_right'
-        }
-        play(me, me.memberId, anim)
-      }
-    })
+  _doAttack() {
+    const me = this.players.find(p => p.isLocal)
+    if (!me || me.isDown || this.countdownActive) return
+    me.anims.stop()
+    let anim = 'attack'
+    if (me.memberId === 'furlord' && Math.random() < 0.3 && this.anims.exists('furlord:attack2'))
+      anim = 'attack2'
+    else if (me._facingRight && this.anims.exists(`${me.memberId}:attack_right`))
+      anim = 'attack_right'
+    play(me, me.memberId, anim)
+  }
 
-    this.input.on('pointermove', ptr => {
-      const dx  = ptr.x - this._lastPtrX
-      const dy  = ptr.y - this._lastPtrY
-      const len = Math.hypot(dx, dy)
-      if (len > 4) {
-        this._dirX         = dx / len
-        this._dirY         = dy / len
-        this._lastMoveTime = this.time.now
+  updateAttackState() {
+    for (const p of this.players) {
+      const anim = p.anims.currentAnim?.key ?? ''
+      const isAtk = (anim.endsWith(':attack') || anim.endsWith(':attack_right') || anim.endsWith(':attack2'))
+                    && p.anims.isPlaying
+      if (isAtk) {
+        const idx   = p.anims.currentFrame?.index ?? 0
+        const total = p.anims.currentAnim?.frames?.length ?? 8
+        p.attackPhase = idx < Math.floor(total * ATTACK_ACTIVE_FRAC) ? 'active' : 'recovery'
+      } else {
+        p.attackPhase = 'none'
       }
-      this._lastPtrX = ptr.x
-      this._lastPtrY = ptr.y
-    })
+    }
   }
 
   buildUI() {
@@ -292,15 +302,27 @@ export default class Field extends Phaser.Scene {
   onPlayerMobCollide(player, mob) {
     if (mob.isDying) return
     const spd = Math.hypot(player.body.velocity.x, player.body.velocity.y)
-    if (spd < MIN_HIT_SPEED) return
-
-    mob.hp--
-    if (mob.hp <= 0) { this.killMob(mob); return }
-
-    // Knockback
     const ang = Math.atan2(mob.y - player.y, mob.x - player.x)
-    mob.body.setVelocity(Math.cos(ang) * spd * KNOCKBACK_MULT, Math.sin(ang) * spd * KNOCKBACK_MULT)
-    this.tweens.add({ targets: mob, alpha: 0.2, duration: 60, yoyo: true })
+
+    if (player.attackPhase === 'active') {
+      // Full hit — big damage, mob rockets away
+      mob.hp -= 2
+      if (mob.hp <= 0) { this.killMob(mob); return }
+      mob.body.setVelocity(Math.cos(ang) * 580, Math.sin(ang) * 580)
+      this.tweens.add({ targets: mob, alpha: 0.1, duration: 50, yoyo: true })
+    } else if (player.attackPhase === 'recovery') {
+      // Follow-through bump — tiny damage, proportional pushback
+      mob.hp -= 0.25
+      if (mob.hp <= 0) { this.killMob(mob); return }
+      mob.body.setVelocity(Math.cos(ang) * spd * 0.5, Math.sin(ang) * spd * 0.5)
+      this.tweens.add({ targets: mob, alpha: 0.35, duration: 50, yoyo: true })
+    } else {
+      // Pure physics bump — tiny scratch, velocity-based knockback
+      if (spd < MIN_HIT_SPEED) return
+      mob.hp -= spd / 3000
+      if (mob.hp <= 0) { this.killMob(mob); return }
+      mob.body.setVelocity(Math.cos(ang) * spd * KNOCKBACK_MULT, Math.sin(ang) * spd * KNOCKBACK_MULT)
+    }
   }
 
   killMob(mob) {
@@ -345,6 +367,7 @@ export default class Field extends Phaser.Scene {
     this.moveLocalPlayer()
     this.updateKevin(dt)
     this.updateMobs(dt)
+    this.updateAttackState()
     this.updateAnimations()
     this.updateShadows()
     this.updateUI()
@@ -576,6 +599,7 @@ export default class Field extends Phaser.Scene {
   exit(survived) {
     if (this.done) return
     this.done = true
+    this.joystick?.destroy()
     this.players.forEach(p => {
       // Survived: downed members crawl back with 1 HP. Lost: keep 0.
       const hp = (survived && p.isDown) ? 1 : Math.max(0, Math.ceil(p.memberHp))
