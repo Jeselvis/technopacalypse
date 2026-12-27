@@ -44,13 +44,17 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 │       ├── auth.js          — register/login handlers, PBKDF2, JWT sign/verify
 │       └── kevin.js         — Kevin bot lines, delay constants
 ├── public/
-│   ├── assets/              — spritesheets + static images (clean named)
+│   ├── assets/              — what players download: small .webp files, generated from art/ (never edit by hand)
 │   └── data/
 │       ├── sprites.json     — sprite config (file, frameSize, anims, scale, flip)
 │       ├── heroes.json      — hero stats
 │       └── bosses.json      — boss stats + moves
+├── art/                     — full-size originals (clean named), never shipped
+├── tools/compress_art.py    — art/*.png → public/assets/*.webp
 └── raw/                     — original source art (space-named, untouched)
 ```
+
+**Adding or changing art:** save the PNG in `art/`, run `python3 tools/compress_art.py`, reference the `.webp` name in `sprites.json`. Never put a PNG in `public/assets/`: the originals total 233 MB, the generated files 16 MB, and players are mostly on phones.
 
 ---
 
@@ -864,7 +868,7 @@ Cross-room chat so players can talk across groups. Ably already supports multipl
 
 ### Shop overlay (`src/lib/shopOverlay.js`) ✅ Built
 Full-screen overlay replaces the old Phaser sub-panel shop.
-- **Left 60%:** Artemis pixel art background cycling through 3 animation frames every 2.6s (opacity crossfade). Frames: `shop_artemis_1/2/3.png` in `public/assets/`.
+- **Left 60%:** Artemis pixel art background cycling through 3 animation frames every 2.6s (opacity crossfade). Frames: `shop_artemis_1/2/3.webp` in `public/assets/`.
 - **Right 40%:** scrollable item list — shop items (buy) + returned location items (take) + party inventory (sell).
 - **Sync flow:** `inventoryActions.check(nodeId)` fires before display, waits for `inventory:sync` before rendering. Same on every buy transaction.
 - **Race-condition-safe sell:** right before `inventoryActions.sell()` fires, re-checks state. If another player already sold the item between picker-open and confirm, shows toast "already gone — somebody got there first" and refreshes without selling.

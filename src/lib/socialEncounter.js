@@ -15,7 +15,7 @@ export default class SocialEncounter {
   }
 
   _render({ portrait, speakerName, text, choices }) {
-    const src = portrait ? `assets/${portrait}.png` : null
+    const src = portrait ? `assets/${portrait}.webp` : null
 
     this._el = document.createElement('div')
     this._el.className = 'se-overlay'

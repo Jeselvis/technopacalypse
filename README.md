@@ -13,14 +13,14 @@ npm run dev
 - Kevin
 
 ## Add your sprites
-1. Drop a sheet into `public/assets/` (PNG, transparent, frames in an even grid).
+1. Drop a sheet into `art/` (PNG, transparent, frames in an even grid) and run `python3 tools/compress_art.py`. That writes the small `.webp` the game loads into `public/assets/`.
 2. With the dev server running, open `http://localhost:5173/tools/sprites.html`.
 3. Open the sheet, set columns and rows, set the frame ranges, hit **Copy**.
 4. Paste over that character's line in `public/data/sprites.json`. Refresh.
 
 Sprite facing the wrong way? Add `"flip": true` to its line in `sprites.json`.
 
-Backgrounds: drop the image in `assets/` and set `"bg_milk": { "file": "milk-cathedral.png" }`.
+Backgrounds: drop the image in `art/`, run `python3 tools/compress_art.py`, and set `"bg_milk": { "file": "milk-cathedral.webp" }`.
 
 ## Where to change things
 | I want to | Edit |

@@ -32,9 +32,9 @@ export default class Field extends Phaser.Scene {
 
   preload() {
     if (!this.textures.exists('bg_victory'))
-      this.load.image('bg_victory', 'assets/bg_victory.png')
+      this.load.image('bg_victory', 'assets/bg_victory.webp')
     if (!this.textures.exists('bg_defeat'))
-      this.load.image('bg_defeat', 'assets/bg_defeat.png')
+      this.load.image('bg_defeat', 'assets/bg_defeat.webp')
   }
 
   create({ heroId, returnTo, resumePath, nodeId } = {}) {

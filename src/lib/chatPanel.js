@@ -177,7 +177,7 @@ function appendMessage({ userId, username, text, ts }, prepend = false) {
   // Resolve avatar sprite
   const heroId = isKevin ? 'kevin' : (isSelf ? _myHeroId : _userHeroes[userId] ?? null)
   const avatarHtml = heroId
-    ? `<img class="chat-avatar" src="assets/${heroId}-static.png" alt="${heroId}" />`
+    ? `<img class="chat-avatar" src="assets/${heroId}-static.webp" alt="${heroId}" />`
     : `<div class="chat-avatar chat-avatar-anon"></div>`
 
   const div = document.createElement('div')
