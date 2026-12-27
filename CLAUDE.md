@@ -8,7 +8,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 
 | Layer | Tech |
 |---|---|
-| Game engine | Phaser 3 (pixelArt mode, 960×540; Map swaps to a screen-shaped canvas on touch devices) |
+| Game engine | Phaser 3 (pixelArt mode, 960×540; Map, fights and Dead swap to a screen-shaped canvas on touch devices) |
 | Frontend build | Vite |
 | Backend | Cloudflare Workers (cron trigger for Kevin) |
 | Database | Cloudflare D1 (SQLite) |
@@ -207,7 +207,9 @@ All core scenes exist. Key ones:
 
 ### Phones
 - "Mobile" in CSS = `max-width: 600px` (portrait) and `max-height: 500px` (landscape). In JS, `isTouch()` from `viewport.js`.
-- **Map** swaps the 960×540 canvas for one shaped like the screen (`useScreenCanvas`) and restores it when it sleeps or stops. All other scenes keep 960×540, so fights are still small in portrait.
+- **Map** swaps the 960×540 canvas for one shaped like the screen (`useScreenCanvas`) and restores it when it stops. Login, Lobby and Select keep 960×540.
+- **Field, Battle and Dead** use `followScreen(scene, layout)`: `layout(v)` runs at the start and on every rotation, so position things there, never with fixed 960×540 numbers in `create()`. Desktop always gets 960×540.
+- **Character sizes in fights** come from the screen: `sprites.json` `scale` is the size on a 960×540 screen, multiplied to fit. A boss is also capped so all of it fits above the panel. Use `placeActor` / `resizeActor` from `actors.js`, not `setScale`, so the shadow and every animation stay matched.
 - Map has two cameras: one for the map (pans, zooms) and one fixed for UI. New objects land on the UI camera unless wrapped in `_world()`. UI coordinates stay 960×540 with (480, 270) mid-screen; use `viewRect()` to hug a screen edge.
 - Drag to pan; pinch, `+`/`−` or mouse wheel to zoom. Tapping picks the nearest location, so party sprites never block it.
 - **Hero picker** is a swipeable HTML overlay (`heroCarousel.js`), one hero per screen. Desktop keeps the grid.

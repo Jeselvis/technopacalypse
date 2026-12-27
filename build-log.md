@@ -69,6 +69,19 @@ The Worker now deploys from GitHub through Cloudflare Workers Builds, like the s
 
 ---
 
+## 2026-12-27 — Fights and the wipe screen fit phones (Battle.js, Field.js, Dead.js, viewport.js, actors.js)
+
+These were still the desktop picture shrunk to fit. They now lay themselves out for the screen, either way up, and re-fit when the phone is turned mid-fight. Checked in simulated phones only.
+
+- Bosses and heroes are sized from the screen, and a boss can never be bigger than the space above the panel. This applies on desktop too: the Milk Brothers' heads used to be cut off
+- The Mauler and Rickety changed size between moves because their standing pictures are bigger files than their attack frames. Every picture is now drawn at frame height
+- The bag used to sit on top of Guard and Be a Dick. The buttons are now beside it, or above it when upright
+- The party's moves run together in the fight log, so it stays readable
+
+**Street fights upright:** the street picture is cropped to the road, so the whole street is on screen and nothing has to scroll.
+
+---
+
 ## 2026-12-26 — Items vs gold design rule, suburbs + mall content
 
 ### Items vs gold design rule
