@@ -10,10 +10,15 @@ import { initReactiveEvents } from '../systems/EventBus.js'
 import { hiddenSpotActions } from '../lib/socket.js'
 import { tick as installTick } from '../systems/InstallationSystem.js'
 import * as GS from '../lib/gameState.js'
+import { isTouch, useScreenCanvas, useBaseCanvas, viewRect, centerUiCamera, pxPerCss, BASE_W, BASE_H } from '../lib/viewport.js'
 
 const NODE_R   = 10
 const COLORS   = { town: 0xffc93b, field: 0x7a6a9a, boss: 0x7a4a9a }
 const STEP_MS  = 1100  // ms per waypoint step during travel
+const TAP_R    = 30    // tap radius around a location, in real screen px
+const TAP_SLOP = 12    // finger can drift this far (screen px) and still count as a tap
+const MAX_ZOOM = 4
+const PARTY_H  = 46    // height of the party sprites standing on the current location
 
 export default class Map extends Phaser.Scene {
   constructor() { super('Map') }
@@ -27,7 +32,8 @@ export default class Map extends Phaser.Scene {
     setChatHero(resolvedHero)
     presence.setHero(resolvedHero)
 
-    if (this.textures.exists('bg_map')) this.add.image(480, 270, 'bg_map').setDisplaySize(960, 540)
+    this._setupCameras()
+    if (this.textures.exists('bg_map')) this._world(this.add.image(480, 270, 'bg_map').setDisplaySize(960, 540))
     this.mapData     = this.cache.json.get('map')
     this.currentNode = this.registry.get('currentNode') ?? this.mapData.start
     this.traveling   = false
@@ -57,9 +63,271 @@ export default class Map extends Phaser.Scene {
     this.subscribeVotes()
     this.subscribeGameEvents()
     this.updateNodeStates()
+    this._setupInput()
+    this._frameMap()
 
     // HUD runs on top permanently — launch once, never stop
     if (!this.scene.isActive('HUD')) this.scene.launch('HUD')
+  }
+
+  // ── Cameras ────────────────────────────────────────────────────────────────
+  // main camera = the map itself (pans and zooms)
+  // ui camera   = hint text, dialogs, panels (never moves)
+  // New objects land on the ui camera unless wrapped in _world().
+
+  _setupCameras() {
+    this.uiCam = this.cameras.add(0, 0, this.scale.width, this.scale.height, false, 'ui')
+    const main  = this.cameras.main
+    const toUi  = obj => { obj.cameraFilter = main.id }
+    const { ADDED_TO_SCENE, SLEEP, WAKE, SHUTDOWN } = Phaser.Scenes.Events
+
+    const onResize = () => {
+      if (!this.sys.isActive()) return
+      if (useScreenCanvas(this)) return   // fires resize again with the right size
+      this._layoutView()
+    }
+    const onWake = () => { useScreenCanvas(this); this._layoutView() }
+    const onSleep = () => useBaseCanvas(this)
+
+    this.events.on(ADDED_TO_SCENE, toUi)
+    this.events.on(WAKE, onWake)
+    this.events.on(SLEEP, onSleep)
+    this.scale.on('resize', onResize)
+    this.events.once(SHUTDOWN, () => {
+      this.events.off(ADDED_TO_SCENE, toUi)
+      this.events.off(WAKE, onWake)
+      this.events.off(SLEEP, onSleep)
+      this.scale.off('resize', onResize)
+      useBaseCanvas(this)
+    })
+
+    useScreenCanvas(this)
+    centerUiCamera(this, this.uiCam)
+  }
+
+  _world(obj) {
+    obj.cameraFilter = this.uiCam.id
+    return obj
+  }
+
+  // Screen changed shape (phone rotated, browser bars moved)
+  _layoutView() {
+    centerUiCamera(this, this.uiCam)
+    this._placeHint()
+    this._placeZoomButtons()
+    // Rotating reframes the map; a browser bar sliding away shouldn't lose your place
+    const portrait = this.scale.height > this.scale.width
+    if (this.view && portrait === this._portrait) this._setView(this.view.x, this.view.y, this.view.zoom)
+    else this._frameMap()
+    this._portrait = portrait
+    this.locationPanel?.relayout()
+  }
+
+  _zoomLimits() {
+    const { width, height } = this.scale.gameSize
+    const fit = Math.min(width / BASE_W, height / BASE_H)
+    return { fit, fill: Math.max(width / BASE_W, height / BASE_H) }
+  }
+
+  // Desktop: whole map. Touch: where you are plus everywhere you can go next.
+  _frameMap() {
+    if (!this.nodeSprites) return
+    const { fit, fill } = this._zoomLimits()
+    if (!isTouch()) return this._setView(BASE_W / 2, BASE_H / 2, fit)
+
+    const { nodes, edges } = this.mapData
+    const near = nodes.filter(n => n.id === this.currentNode || (this._isNodeVisible(n) && edges.some(e =>
+      (e.from === this.currentNode && e.to === n.id) || (e.to === this.currentNode && e.from === n.id))))
+    const xs = near.map(n => n.x), ys = near.map(n => n.y)
+    const x1 = Math.min(...xs), x2 = Math.max(...xs), y1 = Math.min(...ys), y2 = Math.max(...ys) + 50   // room for the name under it
+    const { width, height } = this.scale.gameSize
+    const zoom = Math.min(width / (x2 - x1 + 140), height / (y2 - y1 + 160))
+    this._setView((x1 + x2) / 2, (y1 + y2) / 2, Phaser.Math.Clamp(zoom, fit, fill))
+  }
+
+  _setView(x, y, zoom) {
+    const { width, height } = this.scale.gameSize
+    const halfW = width / zoom / 2, halfH = height / zoom / 2
+    // On touch the map can lift clear of the bag and chat buttons along the bottom
+    const lift = isTouch() ? 70 * pxPerCss(this) / zoom : 0
+    // Keep the map edge at the screen edge; center it on an axis it doesn't fill
+    const cx = halfW * 2 >= BASE_W ? BASE_W / 2 : Phaser.Math.Clamp(x, halfW, BASE_W - halfW)
+    const cy = halfH * 2 >= BASE_H ? BASE_H / 2 : Phaser.Math.Clamp(y, halfH, BASE_H - halfH + lift)
+    this.view = { x: cx, y: cy, zoom }
+    this.cameras.main.setZoom(zoom).centerOn(cx, cy)
+
+    // Location names stay readable however far out the map is
+    const labelScale = isTouch() ? Math.max(1, 12 * pxPerCss(this) / (11 * zoom)) : 1
+    for (const { label } of Object.values(this.nodeSprites)) label.setScale(labelScale)
+  }
+
+  // Zoom keeping whatever is under (px, py) in place. Defaults to mid-screen.
+  _zoomTo(zoom, px = this.scale.width / 2, py = this.scale.height / 2) {
+    const { fit } = this._zoomLimits()
+    const next = Phaser.Math.Clamp(zoom, fit, fit * MAX_ZOOM)
+    const dx = px - this.scale.width / 2, dy = py - this.scale.height / 2
+    const { x, y, zoom: old } = this.view
+    if (!isTouch()) this._closeVoteDialog()   // it sits next to its location, which just moved
+    this._setView(x + dx / old - dx / next, y + dy / old - dy / next, next)
+  }
+
+  _buildZoomButtons() {
+    this._zoomBtns = [['+', 1.5], ['−', 1 / 1.5]].map(([sign, factor]) => {
+      const bg = this.add.rectangle(0, 0, 10, 10, 0x2a1a4a, 0.9)
+        .setStrokeStyle(2, 0x5a4a7a).setDepth(6).setInteractive({ useHandCursor: true })
+      const txt = this.add.text(0, 0, sign, {
+        fontFamily: 'monospace', fontSize: isTouch() ? 28 : 20, color: '#ffc93b', fontStyle: 'bold'
+      }).setOrigin(0.5).setDepth(6)
+      bg.on('pointerdown', () => {
+        if (!this._uiOpen()) this._zoomTo(this.view.zoom * factor)
+      })
+      return { bg, txt }
+    })
+    this._placeZoomButtons()
+  }
+
+  // Touch: bottom right, above the chat button. Desktop: top left, since chat covers the right.
+  _placeZoomButtons() {
+    if (!this._zoomBtns) return
+    const v    = viewRect(this)
+    const css  = pxPerCss(this)
+    const size = isTouch() ? 46 * css : 32
+    const gap  = 8
+    const clearChat = v.h > v.w ? 68 * css : 12
+    this._zoomBtns.forEach(({ bg, txt }, i) => {
+      const x = isTouch() ? v.x + v.w - 12 - size / 2 : v.x + 12 + size / 2
+      const y = isTouch()
+        ? v.y + v.h - clearChat - size / 2 - (1 - i) * (size + gap)
+        : v.y + 12 + size / 2 + i * (size + gap)
+      bg.setPosition(x, y).setSize(size, size)
+      bg.input.hitArea.setSize(size, size)
+      txt.setPosition(x, y)
+    })
+  }
+
+  // Browsers on iPhone can't be forced sideways, so just suggest it. Once.
+  _mobileTip() {
+    if (!isTouch() || !this._portrait || sessionStorage.getItem('tp_map_tip')) return
+    sessionStorage.setItem('tp_map_tip', '1')
+    const tip = 'drag to look around, pinch to zoom.\nturn your phone sideways to see more. or don\'t.'
+    this.hintText.setText(tip)
+    this.time.delayedCall(7000, () => { if (this.hintText.text === tip) this.hintText.setText('') })
+  }
+
+  // Stay with the party on the road unless the whole map is already in view
+  update() {
+    if (!this.traveling || !this.view) return
+    if (this.view.zoom <= this._zoomLimits().fit * 1.01) return
+    const { x, y, zoom } = this.view
+    this._setView(
+      Phaser.Math.Linear(x, this.partyDot.x, 0.08),
+      Phaser.Math.Linear(y, this.partyDot.y, 0.08), zoom)
+  }
+
+  // ── Map input ──────────────────────────────────────────────────────────────
+  // Taps pick the nearest location instead of hitting a tiny zone, and the party
+  // standing on a location counts as part of it. Dragging pans, two fingers or
+  // the mouse wheel zoom.
+
+  _setupInput() {
+    this._press = null
+    this._pinch = null
+    this._hoverNode = null
+    const { pointer1, pointer2 } = this.input
+    const span = () => ({
+      dist: Math.max(1, Math.hypot(pointer1.x - pointer2.x, pointer1.y - pointer2.y)),
+      x: (pointer1.x + pointer2.x) / 2,
+      y: (pointer1.y + pointer2.y) / 2
+    })
+
+    this.input.on('pointerdown', (p, over) => {
+      if (pointer1.isDown && pointer2.isDown) {
+        this._pinch = this._press ? span() : null   // both fingers have to start on the map
+        this._press = null
+        return
+      }
+      this._pinch = null
+      this._press = (over.length || this._uiOpen()) ? null : { id: p.id, x: p.x, y: p.y, lastX: p.x, lastY: p.y }
+    })
+    this.input.on('pointerup', p => {
+      const press = this._press
+      this._press = null
+      this._pinch = null
+      if (!press || press.dragging || press.id !== p.id || this._uiOpen()) return
+      const node = this._nodeAt(p)
+      if (node) this.onNodeClick(node)
+      else this._closeVoteDialog()
+    })
+    this.input.on('wheel', (p, over, dx, dy) => {
+      if (!this._uiOpen()) this._zoomTo(this.view.zoom * Math.exp(-dy * 0.0015), p.x, p.y)
+    })
+    this.input.on('pointermove', (p, over) => {
+      if (this._uiOpen()) this._press = this._pinch = null
+
+      if (this._pinch) {
+        const now = span(), was = this._pinch
+        this._panBy(now.x - was.x, now.y - was.y)
+        this._zoomTo(this.view.zoom * now.dist / was.dist, now.x, now.y)
+        this._pinch = now
+        return
+      }
+
+      const press = this._press
+      if (press && press.id === p.id && p.isDown) {
+        if (!press.dragging && Math.hypot(p.x - press.x, p.y - press.y) > TAP_SLOP * pxPerCss(this)) {
+          press.dragging = true
+          if (!isTouch()) this._closeVoteDialog()
+        }
+        if (press.dragging) this._panBy(p.x - press.lastX, p.y - press.lastY)
+        press.lastX = p.x
+        press.lastY = p.y
+        return
+      }
+
+      if (p.wasTouch) return
+      this._setHover(over.length || this._uiOpen() ? null : this._nodeAt(p))
+    })
+  }
+
+  _uiOpen() {
+    return this.panelOpen || this.locationPanel.isOpen || this.schemePanel.isOpen
+  }
+
+  _panBy(dx, dy) {
+    if (this.traveling) return   // camera is following the party
+    const { x, y, zoom } = this.view
+    this._setView(x - dx / zoom, y - dy / zoom, zoom)
+  }
+
+  _setHover(node) {
+    if (node === this._hoverNode) return
+    this._hoverNode = node
+    this.input.setDefaultCursor(node ? 'pointer' : 'default')
+    if (node) this.onNodeHover(node)
+    else if (!this.traveling) this.onNodeOut()
+  }
+
+  _nodeAt(pointer) {
+    const pt = this.cameras.main.getWorldPoint(pointer.x, pointer.y)
+    let best = null
+    let bestDist = Math.max(18, isTouch() ? TAP_R * pxPerCss(this) / this.view.zoom : 0)
+    for (const node of this.mapData.nodes) {
+      if (!this._isNodeVisible(node)) continue
+      const top  = node.y - (node.id === this.currentNode ? PARTY_H : 0)
+      const dist = Math.hypot(pt.x - node.x, pt.y - Phaser.Math.Clamp(pt.y, top, node.y))
+      if (dist <= bestDist) { best = node; bestDist = dist }
+    }
+    return best
+  }
+
+  // Map position → ui camera position
+  _toUi(x, y) {
+    const { width, height } = this.scale.gameSize
+    const v = viewRect(this)
+    return {
+      x: v.x + width  / 2 + (x - this.view.x) * this.view.zoom,
+      y: v.y + height / 2 + (y - this.view.y) * this.view.zoom
+    }
   }
 
   // ── Visibility helpers ────────────────────────────────────────────────────
@@ -91,7 +359,7 @@ export default class Map extends Phaser.Scene {
     // Per-edge graphics so each path can be shown/hidden independently
     this.edgeGraphics = {}
     for (const edge of edges) {
-      const g    = this.add.graphics()
+      const g    = this._world(this.add.graphics())
       const from = nodes.find(n => n.id === edge.from)
       const to   = nodes.find(n => n.id === edge.to)
       const pts  = [{ x: from.x, y: from.y }, ...edge.waypoints.map(([x,y]) => ({ x,y })), { x: to.x, y: to.y }]
@@ -121,14 +389,10 @@ export default class Map extends Phaser.Scene {
       const glowCircle = this.add.circle(node.x, node.y, NODE_R + 6, color, 0)
         .setStrokeStyle(2, 0xffc93b).setAlpha(0).setVisible(visible)
 
-      const zone = this.add.zone(node.x, node.y, 36, 36)
-      if (visible) zone.setInteractive({ useHandCursor: true })
-      zone.on('pointerover', () => this.onNodeHover(node))
-      zone.on('pointerout',  () => this.onNodeOut())
-      zone.on('pointerdown', () => this.onNodeClick(node))
-
       const voteContainer = this.add.container(node.x - 20, node.y - NODE_R - 20)
-      this.nodeSprites[node.id] = { dot, dotBg, zone, voteContainer, label, pulseRing, glowCircle, _wasVisible: visible }
+      for (const o of [dotBg, dot, label, pulseRing, glowCircle, voteContainer]) this._world(o)
+      if (isTouch()) label.setResolution(3)
+      this.nodeSprites[node.id] = { dot, dotBg, voteContainer, label, pulseRing, glowCircle, _wasVisible: visible }
     }
   }
 
@@ -144,7 +408,6 @@ export default class Map extends Phaser.Scene {
     sprites.label.setVisible(true).setAlpha(0)
     sprites.pulseRing.setVisible(true)
     sprites.glowCircle.setVisible(true)
-    sprites.zone.setInteractive({ useHandCursor: true })
 
     // Flash gold then settle to normal color
     this.tweens.add({
@@ -229,12 +492,12 @@ export default class Map extends Phaser.Scene {
     const node = this.mapData.nodes.find(n => n.id === this.currentNode)
 
     // Pulsing ground ring (scene-level, tweened with container during travel)
-    this.ring = this.add.circle(node.x, node.y, 10, 0xb6ff3b, 0)
-      .setStrokeStyle(1.5, 0xb6ff3b).setDepth(4)
+    this.ring = this._world(this.add.circle(node.x, node.y, 10, 0xb6ff3b, 0)
+      .setStrokeStyle(1.5, 0xb6ff3b).setDepth(4))
     this.tweens.add({ targets: this.ring, scaleX: 2.5, scaleY: 2.5, alpha: 0, duration: 1200, repeat: -1 })
 
     // Container holds the tiny character sprites
-    this.partyDot = this.add.container(node.x, node.y).setDepth(5)
+    this.partyDot = this._world(this.add.container(node.x, node.y).setDepth(5))
     this._buildPartySprites()
   }
 
@@ -245,9 +508,9 @@ export default class Map extends Phaser.Scene {
 
     // Hero only — Kevin arrives separately after a delay
     if (this.textures.exists(tex)) {
-      this.partyDot.add(this.add.image(-5, 0, tex).setScale(SCALE).setOrigin(0.5, 1))
+      this.partyDot.add(this._world(this.add.image(-5, 0, tex).setScale(SCALE).setOrigin(0.5, 1)))
     } else {
-      this.partyDot.add(this.add.circle(-5, -4, 4, 0xb6ff3b))
+      this.partyDot.add(this._world(this.add.circle(-5, -4, 4, 0xb6ff3b)))
     }
 
     // Kevin always arrives — just not instantly
@@ -272,21 +535,34 @@ export default class Map extends Phaser.Scene {
     const tex   = 'kevin_static'
     const SCALE = 0.16
     if (this.textures.exists(tex)) {
-      this.partyDot?.add(this.add.image(5, 0, tex).setScale(SCALE).setOrigin(0.5, 1))
+      this.partyDot?.add(this._world(this.add.image(5, 0, tex).setScale(SCALE).setOrigin(0.5, 1)))
     } else {
-      this.partyDot?.add(this.add.circle(5, -4, 4, 0x7a6a9a))
+      this.partyDot?.add(this._world(this.add.circle(5, -4, 4, 0x7a6a9a)))
     }
   }
 
   drawUI() {
     // Vote / travel hint
     this.hintText = this.add.text(16, 500, '', {
-      fontFamily: 'monospace', fontSize: 12, color: '#8a7aaa'
+      fontFamily: 'monospace', fontSize: isTouch() ? 15 : 12, color: '#8a7aaa'
     })
+    if (isTouch()) this.hintText.setColor('#c8b8e8').setStroke('#0d0716', 5).setAlign('center')
+    this._placeHint()
+
+    this._portrait = this.scale.height > this.scale.width
+    this._buildZoomButtons()
+    this._mobileTip()
 
     // Location pin — sits above current node, moves on travel
-    this.locationPin = this.add.graphics().setDepth(3)
+    this.locationPin = this._world(this.add.graphics().setDepth(3))
     this._drawPin()
+  }
+
+  // Desktop: bottom left. Touch: top center, clear of the bag and chat buttons.
+  _placeHint() {
+    if (!isTouch() || !this.hintText) return
+    const v = viewRect(this)
+    this.hintText.setOrigin(0.5, 0).setPosition(BASE_W / 2, v.y + 14).setWordWrapWidth(v.w - 32)
   }
 
   _drawPin() {
@@ -365,6 +641,7 @@ export default class Map extends Phaser.Scene {
       const heroId = this.registry.get('heroId')
       this.hintText.setText('the gang is stirring things up...')
       this.time.delayedCall(600, () => {
+        useBaseCanvas(this)   // Field lays itself out on the standard canvas
         this.scene.launch('Field', { heroId, returnTo: 'Map', resumePath: null, nodeId: this.currentNode })
         this.scene.sleep('Map')
       })
@@ -400,7 +677,7 @@ export default class Map extends Phaser.Scene {
       const sprite = this.nodeSprites[nodeId]
       if (!sprite) continue
       for (let i = 0; i < count; i++) {
-        const pip = this.add.circle(i * 10, 0, 3.5, 0xb6ff3b)
+        const pip = this._world(this.add.circle(i * 10, 0, 3.5, 0xb6ff3b))
         sprite.voteContainer.add(pip)
       }
     }
@@ -416,15 +693,18 @@ export default class Map extends Phaser.Scene {
     const encounterPct = edge ? Math.round(edge.encounterRate * 100) : 0
     const typeLabel    = { town: 'Town', field: 'Field', boss: 'Unknown' }[node.type] ?? ''
 
-    // Position dialog near the node but keep it on screen
+    // Touch: big and mid-screen. Desktop: near the node, kept on screen.
     const DW = 220, DH = 110
-    const dx = Phaser.Math.Clamp(node.x + 16, 10, 960 - DW - 10)
-    const dy = Phaser.Math.Clamp(node.y - DH - 10, 10, 540 - DH - 10)
+    const v  = viewRect(this)
+    const at = this._toUi(node.x, node.y)
+    const s  = isTouch() ? 1.7 : 1
+    const dx = isTouch() ? (BASE_W - DW * s) / 2 : Phaser.Math.Clamp(at.x + 16, v.x + 10, v.x + v.w - DW - 10)
+    const dy = isTouch() ? (BASE_H - DH * s) / 2 : Phaser.Math.Clamp(at.y - DH - 10, v.y + 10, v.y + v.h - DH - 10)
 
-    this._voteDialog = this.add.container(dx, dy).setDepth(8)
+    this._voteDialog = this.add.container(dx, dy).setDepth(8).setScale(s)
 
     const bg = this.add.rectangle(DW / 2, DH / 2, DW, DH, 0x150c28)
-      .setStrokeStyle(1, 0x3a2060)
+      .setStrokeStyle(1, isTouch() ? 0xffc93b : 0x3a2060).setInteractive()
 
     const title = this.add.text(12, 10, node.name, {
       fontFamily: 'monospace', fontSize: 13, color: '#ffc93b', fontStyle: 'bold'
@@ -460,6 +740,7 @@ export default class Map extends Phaser.Scene {
     cancelBtn.on('pointerout',  () => cancelBtn.setColor('#8a7aaa'))
     cancelBtn.on('pointerdown', () => this._closeVoteDialog())
 
+    if (isTouch()) for (const t of [title, sub, voteBtn, cancelBtn]) t.setResolution(2)
     this._voteDialog.add([bg, title, sub, voteBtn, cancelBtn])
     this._voteDialog.setAlpha(0)
     this.tweens.add({ targets: this._voteDialog, alpha: 1, duration: 120 })
@@ -478,9 +759,9 @@ export default class Map extends Phaser.Scene {
     const node = this.mapData.nodes.find(n => n.id === this._myVote)
     if (!node) return
 
-    this._myVoteText = this.add.text(node.x + NODE_R + 4, node.y - NODE_R - 4, '✓', {
+    this._myVoteText = this._world(this.add.text(node.x + NODE_R + 4, node.y - NODE_R - 4, '✓', {
       fontFamily: 'monospace', fontSize: 13, color: '#ffc93b', fontStyle: 'bold'
-    }).setOrigin(0, 1).setDepth(4)
+    }).setOrigin(0, 1).setDepth(4))
 
     // Gentle pulse
     this.tweens.add({
@@ -565,6 +846,7 @@ export default class Map extends Phaser.Scene {
     const heroId = this.registry.get('heroId')
     this.hintText.setText('random encounter!')
     // Launch Field on top — Map sleeps, Field will wake us on completion
+    useBaseCanvas(this)   // Field lays itself out on the standard canvas
     this.scene.launch('Field', { heroId, returnTo: 'Map', resumePath: { path, idx, targetId }, nodeId: this.currentNode })
     this.scene.sleep('Map')
   }
@@ -576,6 +858,11 @@ export default class Map extends Phaser.Scene {
       this.hintText.setText('the gang regroups...')
       return
     }
+    // Fight came from stirring things up at a location, not from the road — nowhere to resume to
+    if (!path) {
+      this.hintText.setText('')
+      return
+    }
     this.stepAlongPath(path, idx + 1, targetId)
   }
 
@@ -584,6 +871,7 @@ export default class Map extends Phaser.Scene {
     this.registry.set('currentNode', nodeId)
     this.traveling   = false
     this._drawPin()
+    this._frameMap()
     this.hintText.setText('')
     this.updateNodeStates()
 

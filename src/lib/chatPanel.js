@@ -1,5 +1,6 @@
 import { chat, presence } from './ably.js'
 import { on } from './socket.js'
+import { isTouch } from './viewport.js'
 
 const KEVIN_ID = 'kevin-bot'
 let _userId       = null
@@ -48,7 +49,8 @@ export function initChat(userId) {
   document.body.appendChild(panel)
 
   // On mobile: start closed. Desktop: start open.
-  const isMobile = window.innerWidth <= 600
+  // (a sideways phone is wider than 600, and open chat would cover the map)
+  const isMobile = window.innerWidth <= 600 || isTouch()
   if (!isMobile) {
     panel.classList.add('open')
     toggle.classList.add('open')

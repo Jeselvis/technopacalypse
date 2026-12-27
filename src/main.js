@@ -27,5 +27,6 @@ window.game = new Phaser.Game({
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   physics: { default: 'arcade' },
   dom: { createContainer: true },
+  input: { activePointers: 2 },   // two fingers, for pinch zoom on the map
   scene: [Boot, Login, Lobby, Select, Map, Field, Battle, Dead, HUD]
 })
