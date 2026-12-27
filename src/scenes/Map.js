@@ -11,6 +11,7 @@ import { hiddenSpotActions } from '../lib/socket.js'
 import { tick as installTick } from '../systems/InstallationSystem.js'
 import { queueImage, queueField } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
+import { openPhoneDialog, make } from '../lib/phoneDialog.js'
 import * as GS from '../lib/gameState.js'
 import { isTouch, useScreenCanvas, useBaseCanvas, viewRect, centerUiCamera, pxPerCss, BASE_W, BASE_H } from '../lib/viewport.js'
 
@@ -721,18 +722,30 @@ export default class Map extends Phaser.Scene {
     const encounterPct = edge ? Math.round(edge.encounterRate * 100) : 0
     const typeLabel    = { town: 'Town', field: 'Field', boss: 'Unknown' }[node.type] ?? ''
 
-    // Touch: big and mid-screen. Desktop: near the node, kept on screen.
+    if (isTouch()) {
+      this._voteDialog = openPhoneDialog(this, {
+        title:    node.name,
+        subtitle: typeLabel,
+        body:     [make('div', 'pd-line', `${encounterPct}% chance of an encounter on the way`)],
+        actions:  [
+          { label: 'Vote for it', kind: 'go', onTap: () => this._castVote(node) },
+          { label: 'Nah' }
+        ]
+      })
+      return
+    }
+
+    // Near the node, kept on screen
     const DW = 220, DH = 110
     const v  = viewRect(this)
     const at = this._toUi(node.x, node.y)
-    const s  = isTouch() ? 1.7 : 1
-    const dx = isTouch() ? (BASE_W - DW * s) / 2 : Phaser.Math.Clamp(at.x + 16, v.x + 10, v.x + v.w - DW - 10)
-    const dy = isTouch() ? (BASE_H - DH * s) / 2 : Phaser.Math.Clamp(at.y - DH - 10, v.y + 10, v.y + v.h - DH - 10)
+    const dx = Phaser.Math.Clamp(at.x + 16, v.x + 10, v.x + v.w - DW - 10)
+    const dy = Phaser.Math.Clamp(at.y - DH - 10, v.y + 10, v.y + v.h - DH - 10)
 
-    this._voteDialog = this.add.container(dx, dy).setDepth(8).setScale(s)
+    this._voteDialog = this.add.container(dx, dy).setDepth(8)
 
     const bg = this.add.rectangle(DW / 2, DH / 2, DW, DH, 0x150c28)
-      .setStrokeStyle(1, isTouch() ? 0xffc93b : 0x3a2060).setInteractive()
+      .setStrokeStyle(1, 0x3a2060).setInteractive()
 
     const title = this.add.text(12, 10, node.name, {
       fontFamily: 'monospace', fontSize: 13, color: '#ffc93b', fontStyle: 'bold'
@@ -750,14 +763,7 @@ export default class Map extends Phaser.Scene {
     voteBtn.on('pointerout',  () => voteBtn.setColor('#b6ff3b'))
     voteBtn.on('pointerdown', () => {
       this._closeVoteDialog()
-      this._myVote = node.id
-      this._renderMyVote()
-      this.hintText.setText(`voted for ${node.name} — waiting for the gang...`)
-      votes.cast(node.id).catch(() => {
-        this._myVote = null
-        this._renderMyVote()
-        this.hintText.setText("your vote didn't go through. try again")
-      })
+      this._castVote(node)
     })
 
     const cancelBtn = this.add.text(DW - 12, DH - 16, `Nah`, {
@@ -768,10 +774,20 @@ export default class Map extends Phaser.Scene {
     cancelBtn.on('pointerout',  () => cancelBtn.setColor('#8a7aaa'))
     cancelBtn.on('pointerdown', () => this._closeVoteDialog())
 
-    if (isTouch()) for (const t of [title, sub, voteBtn, cancelBtn]) t.setResolution(2)
     this._voteDialog.add([bg, title, sub, voteBtn, cancelBtn])
     this._voteDialog.setAlpha(0)
     this.tweens.add({ targets: this._voteDialog, alpha: 1, duration: 120 })
+  }
+
+  _castVote(node) {
+    this._myVote = node.id
+    this._renderMyVote()
+    this.hintText.setText(`voted for ${node.name} — waiting for the gang...`)
+    votes.cast(node.id).catch(() => {
+      this._myVote = null
+      this._renderMyVote()
+      this.hintText.setText("your vote didn't go through. try again")
+    })
   }
 
   _closeVoteDialog() {
