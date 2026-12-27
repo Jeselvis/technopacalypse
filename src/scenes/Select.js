@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import HeroCarousel from '../lib/heroCarousel.js'
 import { makeActor } from '../actors.js'
 import { init as initGS } from '../lib/gameState.js'
 import { saveHeroPick } from '../lib/heroPick.js'
@@ -21,6 +22,8 @@ export default class Select extends Phaser.Scene {
 
     const heroes = this.cache.json.get('heroes').filter(h => h.id !== 'kevin')
 
+    const actors = {}
+
     heroes.forEach((h, i) => {
       const col = i % 4, row = Math.floor(i / 4)
       const cols   = row === 0 ? 4 : heroes.length - 4
@@ -29,6 +32,7 @@ export default class Select extends Phaser.Scene {
       const y = 190 + row * 150
 
       const s = makeActor(this, h.id, x, y).setInteractive({ useHandCursor: true })
+      actors[h.id] = s
 
       this.add.text(x, y + 24, h.name, { ...t, fontSize: 13, color: '#ffc93b' }).setOrigin(.5, 0)
 
@@ -40,5 +44,10 @@ export default class Select extends Phaser.Scene {
         this.scene.start('Map', { heroId: h.id })
       })
     })
+
+    // Phones get one hero per screen instead (game.css decides which picker shows).
+    // Picking there counts as tapping that hero here, so both go through one path.
+    const carousel = new HeroCarousel(heroes, this.cache.json.get('sprites'), id => actors[id].emit('pointerdown'))
+    this.events.once('shutdown', () => carousel.destroy())
   }
 }
