@@ -1,8 +1,8 @@
-// Phone-sized canvas for the map screen.
+// Phone-sized canvas for the map, fights and the wipe screen.
 //
-// Every scene is laid out on a fixed 960×540 canvas. Scaled down to a phone that
-// makes tap targets a few pixels wide, so on touch devices the Map scene swaps in
-// a canvas shaped like the screen and hands the 960×540 one back when it leaves.
+// Scenes start out on a fixed 960×540 canvas. Scaled down to a phone that makes
+// everything tiny, so on touch devices these scenes swap in a canvas shaped like
+// the screen and hand the 960×540 one back when they stop.
 //
 // UI keeps using 960×540 coordinates: UI cameras are scrolled so that (480, 270)
 // is always the middle of the screen, whatever the canvas size. Use viewRect()
@@ -53,4 +53,39 @@ export function centerUiCamera(scene, camera) {
 // Canvas pixels per real screen pixel — for sizing things to a fingertip
 export function pxPerCss(scene) {
   return scene.scale.gameSize.width / (scene.scale.displaySize.width || scene.scale.gameSize.width)
+}
+
+// Lay a scene out to fit the screen, now and whenever the screen changes shape.
+// layout(v) gets the visible area { x, y, w, h } plus:
+//   portrait — taller than wide
+//   css      — canvas pixels per real screen pixel
+// Desktop always gets 960×540. For scenes with a single camera; Map has its own.
+export function followScreen(scene, layout) {
+  let last = ''
+  const apply = () => {
+    const v = viewRect(scene)
+    const css = pxPerCss(scene)
+    if (last === (last = [v.w, v.h, css].join())) return
+    centerUiCamera(scene, scene.cameras.main)
+    layout({ ...v, css, portrait: v.h > v.w })
+  }
+  const onResize = () => {
+    if (!scene.sys.isActive()) return
+    if (!useScreenCanvas(scene)) apply()   // if it did change size, resize fires again
+  }
+  useScreenCanvas(scene)
+  scene.scale.on('resize', onResize)
+  scene.events.once('shutdown', () => {
+    scene.scale.off('resize', onResize)
+    useBaseCanvas(scene)
+  })
+  apply()
+}
+
+// Fill a rectangle with a picture without stretching it. It may spill over the
+// sides; the top edge always shows. contain = show all of it, centered.
+export function fillRect(img, { x, y, w, h }, contain = false) {
+  const sx = w / img.width, sy = h / img.height
+  const k = contain ? Math.min(sx, sy) : Math.max(sx, sy)
+  img.setOrigin(0.5, contain ? 0.5 : 0).setScale(k).setPosition(x + w / 2, contain ? y + h / 2 : y)
 }

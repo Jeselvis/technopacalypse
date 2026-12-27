@@ -1,9 +1,10 @@
 // Chaos brawl. Movement IS combat — sprint into things to damage them.
 // Real physics: mobs chain into mobs into players. Everything bounces.
 import Phaser from 'phaser'
-import { makeActor, play } from '../actors.js'
+import { makeActor, resizeActor, play } from '../actors.js'
 import { mobPool, queueField, registerAnims } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
+import { followScreen, fillRect } from '../lib/viewport.js'
 import { getActiveParty, updateMember, getChaosLevel } from '../lib/gameState.js'
 
 const PLAYER_ACCEL    = 1800
@@ -21,8 +22,13 @@ const ENCOUNTER_KILLS = 8
 const STANDALONE_KILLS= 25
 const MOB_ATTACK_RANGE= 55     // px — switch from walk to attack anim
 
-// Walkable street area — tune to match bg_field art (buildings above, gutters at sides)
-const STREET = { x1: 60, y1: 230, x2: 900, y2: 470 }
+// Walkable street — tune to match bg_field art (buildings above, gutters at sides).
+// Fighters' whole bodies stay inside, so y1 is where the top of a head can go.
+function streetFor(v, u) {
+  if (!v.portrait) return { x1: v.x + v.w * 0.0625, y1: v.y + v.h * 0.426, x2: v.x + v.w * 0.9375, y2: v.y + v.h * 0.87 }
+  // Upright, the picture is cropped to the road itself. Stay clear of the bag and chat buttons.
+  return { x1: v.x + 8, y1: v.y + v.h * 0.36 - 96 * u, x2: v.x + v.w - 8, y2: v.y + v.h - Math.max(80, 66 * v.css) }
+}
 
 export default class Field extends Phaser.Scene {
   constructor() { super('Field') }
@@ -47,18 +53,19 @@ export default class Field extends Phaser.Scene {
     this.kills      = 0
     this.target     = returnTo ? ENCOUNTER_KILLS : STANDALONE_KILLS
 
-    this.add.rectangle(480, 270, 960, 540, 0x0d0716)
-    if (this.textures.exists('bg_field'))
-      this.add.image(480, 270, 'bg_field').setDisplaySize(960, 540)
-
-    // Confine all physics to the walkable street (keeps characters off building faces)
-    this.physics.world.setBounds(STREET.x1, STREET.y1, STREET.x2 - STREET.x1, STREET.y2 - STREET.y1)
+    this.bg = this.textures.exists('bg_field') ? this.add.image(0, 0, 'bg_field') : null
+    this.players = []
+    this.mobs    = null
+    this.street  = null
+    this.outro   = null
+    followScreen(this, v => this._layout(v))
 
     this.buildPlayers(heroId)
     this.buildMobs()
     this.buildColliders()
     this.buildControls()
     this.buildUI()
+    this._layoutUI()
 
     // Mob spawner
     this.time.addEvent({
@@ -68,20 +75,69 @@ export default class Field extends Phaser.Scene {
 
     // Kevin wander timer
     this.kevinRetarget = 0
-    this.kevinGoal     = { x: 480, y: 270 }
+    this.kevinGoal     = { x: this.mid.x, y: this.mid.y }
+  }
+
+  // Fit the street and everyone on it to the screen. Rotating the phone mid-fight
+  // keeps everyone at the same spot on the street.
+  _layout(v) {
+    const was = this.street, wasSize = this.size
+    this.view   = v
+    this.size   = v.portrait ? Math.min(1.5, v.w / 560) : Math.min(v.w / 960, v.h / 540)
+    this.mid    = { x: v.x + v.w / 2, y: v.y + v.h / 2 }
+    const st = this.street = streetFor(v, this.size)
+    if (this.bg) fillRect(this.bg, v)
+    // Confine all physics to the walkable street (keeps characters off building faces)
+    this.physics.world.setBounds(st.x1, st.y1, st.x2 - st.x1, st.y2 - st.y1)
+
+    if (was) {
+      const move = s => {
+        const x = st.x1 + (s.x - was.x1) / (was.x2 - was.x1) * (st.x2 - st.x1)
+        const y = st.y1 + (s.y - was.y1) / (was.y2 - was.y1) * (st.y2 - st.y1)
+        if (s.body?.enable) s.body.reset(x, y)
+        else s.setPosition(x, y)
+      }
+      for (const p of this.players) { resizeActor(p, this.size); move(p) }
+      for (const m of this.mobs?.getChildren() ?? []) {
+        m.setScale(m.artScale * this.size)
+        m.shadow?.setScale(this.size)
+        move(m)
+      }
+      this.updateShadows()
+      if (this.kevinGoal) this.kevinGoal = { ...this.mid }
+    }
+    this._layoutUI()
+    this._layoutOutro()
+  }
+
+  _layoutUI() {
+    if (!this.killText) return
+    const { view: v, mid } = this
+    const f = v.css > 1 ? 1.4 : 1   // phones get bigger text
+    this.hpBars.forEach(({ bar, bg, lbl }, i) => {
+      const x = v.x + 20, y = v.y + 20 + i * 32
+      lbl.setPosition(x, y).setFontSize(11 * f)
+      bg.setPosition(x + 60 * f, y)
+      bar.setPosition(x + 60 * f, y)
+    })
+    // Upright there's no room beside the health bars mid-screen, so hug the right edge
+    const x = v.portrait ? v.x + v.w - 16 : mid.x
+    const ox = v.portrait ? 1 : 0.5
+    this.killText.setOrigin(ox, 0).setPosition(x, v.y + 12).setFontSize(15 * f)
+    this.encounterText?.setOrigin(ox, 0).setPosition(x, v.y + 12 + 22 * f).setFontSize(11 * f)
   }
 
   // ── Setup ──────────────────────────────────────────────────────────────────
 
   buildPlayers(heroId) {
-    this.players = []
     const party  = getActiveParty()
 
     party.forEach((member, i) => {
       const angle = (i / Math.max(party.length, 1)) * Math.PI * 2
-      const x = 480 + Math.cos(angle) * 110
-      const y = 270 + Math.sin(angle) * 80
+      const x = this.mid.x + Math.cos(angle) * 110 * this.size
+      const y = this.mid.y + Math.sin(angle) * 80 * this.size
       const s = makeActor(this, member.id, x, y)
+      resizeActor(s, this.size)
 
       this.physics.add.existing(s)
       s.body.setDrag(PLAYER_DRAG, PLAYER_DRAG)
@@ -175,22 +231,22 @@ export default class Field extends Phaser.Scene {
   }
 
   buildUI() {
-    this.killText = this.add.text(480, 14, '', {
+    this.killText = this.add.text(0, 0, '', {
       fontFamily: 'monospace', fontSize: 15, color: '#ffc93b'
     }).setOrigin(0.5, 0).setDepth(10)
 
-    this.hpBars = this.players.map((p, i) => {
-      const x = 20, y = 20 + i * 32
-      const bg  = this.add.rectangle(x + 60, y, 120, 14, 0x3a2060).setOrigin(0, 0.5).setDepth(10)
-      const bar = this.add.rectangle(x + 60, y, 120, 14, 0xb6ff3b).setOrigin(0, 0.5).setDepth(10)
-      const lbl = this.add.text(x, y, p.memberId, {
+    this.hpBars = this.players.map(p => {
+      const bg  = this.add.rectangle(0, 0, 120, 14, 0x3a2060).setOrigin(0, 0.5).setDepth(10)
+      const bar = this.add.rectangle(0, 0, 120, 14, 0xb6ff3b).setOrigin(0, 0.5).setDepth(10)
+      const lbl = this.add.text(0, 0, p.memberId, {
         fontFamily: 'monospace', fontSize: 11, color: '#f6ecff'
       }).setOrigin(0, 0.5).setDepth(10)
       return { bar, bg, lbl, player: p }
     })
 
+    this.encounterText = null
     if (this.returnTo) {
-      this.add.text(480, 36, '— random encounter —', {
+      this.encounterText = this.add.text(0, 0, '— random encounter —', {
         fontFamily: 'monospace', fontSize: 11, color: '#ff4f6a'
       }).setOrigin(0.5, 0).setDepth(10)
     }
@@ -201,13 +257,15 @@ export default class Field extends Phaser.Scene {
   spawnMob() {
     if (this.done || this.mobs.countActive(true) >= 25) return
     const a       = Math.random() * Math.PI * 2
-    const x       = Phaser.Math.Clamp(480 + Math.cos(a) * 560, STREET.x1, STREET.x2)
-    const y       = Phaser.Math.Clamp(270 + Math.sin(a) * 380, STREET.y1, STREET.y2)
+    const { street: st, view: v, mid } = this
+    const x       = Phaser.Math.Clamp(mid.x + Math.cos(a) * v.w * 0.58, st.x1, st.x2)
+    const y       = Phaser.Math.Clamp(mid.y + Math.sin(a) * v.h * 0.7, st.y1, st.y2)
     const mobType = Phaser.Utils.Array.GetRandom(this.pool)
     const cfg     = this.cache.json.get('sprites')[mobType] ?? {}
     const scale   = cfg.scale ?? 1.2
 
-    const mob = this.add.sprite(x, y, mobType + '_walk').setOrigin(0.5, 1).setScale(scale)
+    const mob = this.add.sprite(x, y, mobType + '_walk').setOrigin(0.5, 1).setScale(scale * this.size)
+    mob.artScale = scale
     this.physics.add.existing(mob)
     mob.body.setDrag(MOB_DRAG, MOB_DRAG)
     mob.body.setMaxVelocity(600, 600)
@@ -220,7 +278,7 @@ export default class Field extends Phaser.Scene {
     mob.isDying = false
 
     const sw = (cfg.frameWidth ?? 32) * scale * 0.6
-    mob.shadow = this.add.ellipse(x, y, sw, sw * 0.25, 0x000000, 0.3)
+    mob.shadow = this.add.ellipse(x, y, sw, sw * 0.25, 0x000000, 0.3).setScale(this.size)
 
     if (this.anims.exists(mobType + ':walk')) mob.play(mobType + ':walk')
 
@@ -323,9 +381,10 @@ export default class Field extends Phaser.Scene {
         this.kevinGoal = { x: target.x, y: target.y }
       } else {
         // Mostly wanders randomly — constrained to street area
+        const st = this.street
         this.kevinGoal = {
-          x: Phaser.Math.Between(STREET.x1 + 60, STREET.x2 - 60),
-          y: Phaser.Math.Between(STREET.y1 + 20, STREET.y2 - 20)
+          x: Phaser.Math.Between(st.x1 + 60, st.x2 - 60),
+          y: Phaser.Math.Between(st.y1 + 20, st.y2 - 20)
         }
       }
     }
@@ -362,7 +421,7 @@ export default class Field extends Phaser.Scene {
       const movingLeft       = mob.x > nearest.x
       const hasDirectionalWalk = this.anims.exists(mob.mobType + ':walk_right')
 
-      if (nearestD < MOB_ATTACK_RANGE) {
+      if (nearestD < MOB_ATTACK_RANGE * this.size) {
         // Switch to attack state
         if (mob.state !== 'attack') {
           mob.state = 'attack'
@@ -482,16 +541,17 @@ export default class Field extends Phaser.Scene {
     const color  = survived ? '#b6ff3b' : '#ff4f6a'
 
     // Painting full-screen, then dim overlay, then text at bottom
-    if (this.textures.exists(bgKey)) {
-      const painting = this.add.image(480, 270, bgKey).setDisplaySize(960, 540).setDepth(20).setAlpha(0)
-      this.tweens.add({ targets: painting, alpha: 1, duration: 700 })
-    }
-    const overlay = this.add.rectangle(480, 270, 960, 540, 0x000000, 0).setDepth(21)
+    const backdrop = this.add.rectangle(0, 0, 10, 10, 0x0d0716).setOrigin(0).setDepth(20).setAlpha(0)
+    const painting = this.textures.exists(bgKey) ? this.add.image(0, 0, bgKey).setDepth(20).setAlpha(0) : null
+    if (painting) this.tweens.add({ targets: [backdrop, painting], alpha: 1, duration: 700 })
+    const overlay = this.add.rectangle(0, 0, 10, 10, 0x000000).setOrigin(0).setDepth(21).setAlpha(0)
     this.tweens.add({ targets: overlay, alpha: 0.45, duration: 700 })
 
-    const txt = this.add.text(480, 480, label, {
+    const txt = this.add.text(0, 0, label, {
       fontFamily: 'monospace', fontSize: 28, color, fontStyle: 'bold'
     }).setOrigin(0.5).setDepth(22).setAlpha(0)
+    this.outro = { backdrop, painting, overlay, txt }
+    this._layoutOutro()
     this.tweens.add({
       targets: txt, alpha: 1, duration: 400, delay: 500,
       onComplete: () => {
@@ -509,5 +569,15 @@ export default class Field extends Phaser.Scene {
         })
       }
     })
+  }
+
+  _layoutOutro() {
+    if (!this.outro) return
+    const { backdrop, painting, overlay, txt } = this.outro
+    const { view: v, mid } = this
+    for (const r of [backdrop, overlay]) r.setPosition(v.x, v.y).setSize(v.w, v.h)
+    // Upright, show the whole painting rather than cropping the gang out of it
+    if (painting) fillRect(painting, v, v.portrait)
+    txt.setPosition(mid.x, v.portrait ? mid.y + v.w * 0.28 + 60 : v.y + v.h * 0.89)
   }
 }

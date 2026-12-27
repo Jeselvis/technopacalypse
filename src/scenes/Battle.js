@@ -1,8 +1,9 @@
 // Final Fantasy style: you pick, the bots pick in secret, everything resolves.
 import Phaser from 'phaser'
-import { makeActor, play, background } from '../actors.js'
+import { makeActor, placeActor, play } from '../actors.js'
 import { queueActor, queueImage, registerAnims } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
+import { followScreen, fillRect } from '../lib/viewport.js'
 import { addGold, updateMember, getParty, getCurrentNode } from '../lib/gameState.js'
 import { resolveItemUse } from '../systems/ItemSystem.js'
 import { emit as busEmit } from '../systems/EventBus.js'
@@ -36,41 +37,116 @@ export default class Battle extends Phaser.Scene {
   preload() {
     queueImage(this, this.bgId)
     queueActor(this, this.bossId)
-    for (const h of this.lineup) queueActor(this, h.id, ['file'])   // the party only ever attacks
+    for (const h of this.lineup) queueActor(this, h.id, ['attackRightFile'])   // the party only ever attacks, and the boss is on the right
     showLoading(this)
   }
   create({ bossId }) {
     registerAnims(this)
-    background(this, this.bgId)
+    this.bg = this.textures.exists(this.bgId) ? this.add.image(0, 0, this.bgId) : null
     this.boss = { ...this.cache.json.get('bosses')[bossId] }
     this.boss.max = this.boss.hp
-    this.boss.s = makeActor(this, bossId, 700, this.boss.bossY ?? 215)
+    this.boss.s = makeActor(this, bossId, 0, 0)
     this.party = this.lineup
-      .map((h, i) => ({ ...h, max: h.hp, s: makeActor(this, h.id, 130 + (i % 2) * 110, 120 + i * 85), guard: false }))
-    this.add.rectangle(480, 468, 950, 136, 0x120822, .92).setStrokeStyle(2, 0xffc93b)
+      .map(h => ({ ...h, max: h.hp, s: makeActor(this, h.id, 0, 0), guard: false }))
+    this.panel = this.add.rectangle(0, 0, 10, 10, 0x120822).setOrigin(0).setStrokeStyle(2, 0xffc93b)
     const st = { fontFamily: 'monospace', fontSize: 16, color: '#f6ecff' }
-    this.status = this.add.text(205, 412, '', { ...st, lineSpacing: 8 })
-    this.bossText = this.add.text(940, 12, '', { ...st, fontSize: 20, color: '#ffc93b' }).setOrigin(1, 0)
-    this.log = this.add.text(545, 412, 'What do you do?', { ...st, fontSize: 13, color: '#b6ff3b', wordWrap: { width: 395 } })
+    this.status = this.add.text(0, 0, '', st)
+    this.bossText = this.add.text(0, 0, '', { ...st, fontSize: 20, color: '#ffc93b', stroke: '#0d0716', strokeThickness: 5 })
+    this.log = this.add.text(0, 0, '', { ...st, color: '#b6ff3b' })
     this.busy = false
-    ;['Attack', 'Ability', 'Guard', 'Be a Dick'].forEach((a, i) => {
-      this.add.text(28, 412 + i * 32, '> ' + a, {
-        ...st, fontSize: 19, padding: { x: 8, y: 6 }
-      }).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.turn(a))
+    this.buttons = ['Attack', 'Ability', 'Guard', 'Be a Dick'].map(a => {
+      const box = this.add.rectangle(0, 0, 10, 10, 0x2a1a4a).setOrigin(0).setStrokeStyle(1, 0x5a4a7a)
+        .setInteractive({ useHandCursor: true }).on('pointerdown', () => this.turn(a))
+      return { box, label: this.add.text(0, 0, a, st).setOrigin(0.5) }
     })
 
     // HUD routes item use here via event — no pause, no busy check
     this.events.on('item:used', (_itemId, itemDef) => this._applyItem(itemDef))
 
     this.refresh()
+    followScreen(this, v => this._layout(v))
+    this._setLog('What do you do?')
   }
+
+  // The fighters stand on the stage; everything you read or tap is in the panel
+  // under it. Fighters are sized to the stage, and a boss never outgrows it.
+  _layout(v) {
+    const { portrait } = v
+    const right = v.x + v.w, bottom = v.y + v.h
+    const PAD = 12
+    const f = portrait ? Phaser.Math.Clamp(v.w / 500, 1, 1.4) : 1   // tablets get bigger text
+
+    // Panel. Portrait stacks party, log and buttons, and stays clear of the bag
+    // and chat buttons along the bottom. Landscape puts them side by side,
+    // starting right of the bag.
+    const btnH    = portrait ? 56 * f : v.css > 1 ? 68 : 58
+    const statusH = 100 * f
+    const logH    = Phaser.Math.Clamp(v.h * 0.17, 110, 170 * f)
+    const clear   = Math.max(80, 66 * v.css)
+    const panelH  = portrait ? PAD + statusH + 10 + logH + PAD + btnH * 2 + 8 + PAD + clear : v.css > 1 ? 156 : 136
+    const top     = bottom - panelH - 4
+    this.panel.setPosition(v.x + 4, top).setSize(v.w - 8, panelH)
+
+    const tight = !portrait && v.w < 900   // small phone, sideways: leave the log some room
+    const btnX = v.x + (portrait ? PAD + 4 : tight ? 120 : 128)
+    const btnW = portrait ? (v.w - PAD * 2 - 16) / 2 : tight ? 100 : 116
+    const btnY = portrait ? top + PAD + statusH + 10 + logH + PAD : top + 6
+    this.buttons.forEach(({ box, label }, i) => {
+      const x = btnX + (i % 2) * (btnW + 8), y = btnY + Math.floor(i / 2) * (btnH + 8)
+      box.setPosition(x, y).setSize(btnW, btnH)
+      box.input.hitArea.setSize(btnW, btnH)
+      label.setPosition(x + btnW / 2, y + btnH / 2).setFontSize(portrait ? 22 * f : tight ? 16 : 17)
+    })
+
+    const statusX = portrait ? v.x + PAD + 6 : btnX + btnW * 2 + (tight ? 20 : 26)
+    this.status.setPosition(statusX, top + PAD).setFontSize(portrait ? 18 * f : tight ? 13 : 15).setLineSpacing(portrait ? 4 * f : 9)
+
+    const logX = portrait ? statusX : statusX + (tight ? 200 : 232)
+    this.log.setPosition(logX, portrait ? top + PAD + statusH + 10 : top + PAD - 2)
+      .setWordWrapWidth(right - logX - PAD - (portrait ? 0 : 20))
+    this._logBox = { h: portrait ? logH : panelH - 18, size: portrait ? 18 * f : 16 }
+    this._setLog(this.log.text)
+
+    // Stage
+    const stageH = top - v.y
+    const u = Math.min(v.w / (portrait ? 500 : 960), stageH / 400)
+    this.stage = { x: v.x + v.w / 2, y: v.y + stageH * 0.6, w: v.w, u }
+    if (this.bg) fillRect(this.bg, portrait ? { x: v.x, y: v.y, w: v.w, h: stageH + 4 } : v)
+
+    const NAME_H = 34   // the boss's name and HP along the top
+    this.bossText.setOrigin(portrait ? 0.5 : 1, 0).setPosition(portrait ? v.x + v.w / 2 : right - 20, v.y + 10)
+
+    // Stop hit reactions first, or they'd drag everyone back to the old spots
+    this.tweens.killTweensOf([this.boss.s, ...this.party.map(h => h.s)])
+
+    const { s, bossY = 200 } = this.boss
+    const { frameWidth: fw = 300, frameHeight: fh = 250 } = this.cache.json.get('sprites')[this.bossId]
+    const full = Math.min(s.artScale * u, (stageH - NAME_H - 8) / fh, v.w * (portrait ? 0.62 : 0.5) / fw)
+    const bossH = fh * full, bossW = fw * full
+    placeActor(s,
+      Math.min(v.x + v.w * 0.73, right - bossW / 2),
+      v.y + Math.min(bossY / 400 * stageH + bossH / 2, stageH - 8),
+      full / s.artScale)
+
+    this.party.forEach((h, i) => placeActor(h.s,
+      v.x + v.w * (0.13 + (i % 2) * (portrait ? 0.2 : 0.115)),
+      v.y + stageH * (0.37 + i * 0.2), u))
+  }
+
+  // Shrinks the text until it fits its box
+  _setLog(msg) {
+    let { h, size } = this._logBox
+    this.log.setText(msg).setFontSize(size)
+    while (this.log.height > h && size > 9) this.log.setFontSize(--size)
+  }
+
   refresh() {
     this.bossText.setText(`${this.boss.name}   HP ${Math.max(0, this.boss.hp)}/${this.boss.max}`)
     this.status.setText(this.party.map(h => `${h.name.padEnd(8)} ${String(Math.max(0, h.hp)).padStart(3)}/${h.max}`).join('\n'))
     this.party.forEach(h => { h.s.setAlpha(h.hp > 0 ? 1 : .3); h.s.label?.setAlpha(h.hp > 0 ? 1 : .3) })
   }
   act(h, a, out) {
-    const hit = n => { this.boss.hp -= n; play(h.s, h.id, 'attack'); this._showHit(this.boss.s, n, '#ffc93b', 1); return n }
+    const hit = n => { this.boss.hp -= n; play(h.s, h.id, 'attack_right'); this._showHit(this.boss.s, n, '#ffc93b', 1); return n }
     if (a === 'Guard') { h.guard = true; out.push(`${h.name} guards.`) }
     else if (a === 'Attack') out.push(`${h.name} hits for ${hit(R(h.attack * .8, h.attack * 1.2))}.`)
     else if (a === 'Ability') {
@@ -104,6 +180,7 @@ export default class Battle extends Phaser.Scene {
       checkTransition(this.bossId, 'boss_cleared')
       return this.finish(this.boss.winText ?? `${this.boss.name} defeated.`, true)
     }
+    const log = [out.join(' ')]   // the party's moves run together so the log stays short
     const alive = this.party.filter(h => h.hp > 0)
     if (alive.length) {
       const moves = this.boss.moves
@@ -119,15 +196,15 @@ export default class Battle extends Phaser.Scene {
       play(this.boss.s, this.bossId, m.anim)
       this._flashAttackName(m.name)
       const targetName = m.aoe ? 'everyone' : targets[0].name
-      out.push('', `${m.name}\n${m.line.replace('{target}', targetName)}${totalDmg ? ` ${totalDmg}.` : ''}`)
+      log.push(`${m.name}: ${m.line.replace('{target}', targetName)}${totalDmg ? ` ${totalDmg}.` : ''}`)
       this.cameras.main.shake(180, .006)
     }
     const k = this.party.find(h => h.id === 'kevin')
-    if (k.hp > 0 && R(1, 3) === 1) out.push(`[Kevin] ${pick(KEVIN)}`)
+    if (k.hp > 0 && R(1, 3) === 1) log.push(`[Kevin] ${pick(KEVIN)}`)
     this.party.forEach(h => h.guard = false)
     this.refresh()
     if (this.party.every(h => h.hp <= 0)) return this.finish(this.boss.loseText ?? 'Defeated.', false)
-    this.log.setText(out.slice(-7).join('\n'))
+    this._setLog(log.join('\n'))
     this.time.delayedCall(700, () => {
       this.party.forEach(h => play(h.s, h.id, 'idle'))
       play(this.boss.s, this.bossId, 'idle')
@@ -135,7 +212,7 @@ export default class Battle extends Phaser.Scene {
     })
   }
   _flashAttackName(name) {
-    const txt = this.add.text(480, 240, name, {
+    const txt = this.add.text(this.stage.x, this.stage.y, name, {
       fontFamily: 'monospace', fontSize: 28, color: '#ffc93b', fontStyle: 'bold',
       stroke: '#000000', strokeThickness: 4
     }).setOrigin(0.5).setDepth(25).setAlpha(0)
@@ -156,11 +233,11 @@ export default class Battle extends Phaser.Scene {
 
     // Recoil
     const ox = sprite.x
-    this.tweens.add({ targets: sprite, x: ox + dir * -20, duration: 75, yoyo: true, ease: 'Cubic.easeOut' })
+    this.tweens.add({ targets: sprite, x: ox + dir * -20 * this.stage.u, duration: 75, yoyo: true, ease: 'Cubic.easeOut' })
 
     // Floating damage number
-    const txt = this.add.text(sprite.x, sprite.y - 30, `-${damage}`, {
-      fontFamily: 'monospace', fontSize: 22, color, fontStyle: 'bold'
+    const txt = this.add.text(sprite.x, sprite.y - sprite.displayHeight * 0.4, `-${damage}`, {
+      fontFamily: 'monospace', fontSize: 24, color, fontStyle: 'bold', stroke: '#0d0716', strokeThickness: 4
     }).setOrigin(0.5, 1).setDepth(20)
     this.tweens.add({
       targets: txt, y: txt.y - 60, alpha: 0, duration: 850, ease: 'Cubic.easeOut',
@@ -171,6 +248,7 @@ export default class Battle extends Phaser.Scene {
   _dragKevinForward(sprite) {
     const ox = sprite.x
     const oy = sprite.y
+    const front = ox + this.stage.w * 0.2
     play(sprite, 'kevin', 'drag')
     this.tweens.chain({
       targets: sprite,
@@ -181,10 +259,10 @@ export default class Battle extends Phaser.Scene {
         { x: ox - 10, duration: 55 },
         { x: ox + 10, duration: 55 },
         // Dragged forward toward the boss
-        { x: ox + 190, y: oy - 18, duration: 320, ease: 'Cubic.easeIn' },
+        { x: front, y: oy - 18, duration: 320, ease: 'Cubic.easeIn' },
         { y: oy, duration: 80 },
         // Exposed — holds while boss attack resolves
-        { x: ox + 190, duration: 360 },
+        { x: front, duration: 360 },
         // Slinks back, defeated
         { x: ox, duration: 320, ease: 'Cubic.easeOut',
           onComplete: () => play(sprite, 'kevin', 'idle') },
@@ -199,7 +277,7 @@ export default class Battle extends Phaser.Scene {
     const { effects, notify } = resolveItemUse(itemDef, { context: 'battle', bossId: this.bossId })
     if (!effects.length) return
     const log = this._applyBattleEffects(effects, alive)
-    this.log.setText(notify ?? (itemDef.name ? `Used ${itemDef.name}. ${log ?? ''}`.trim() : (log ?? '')))
+    this._setLog(notify ?? (itemDef.name ? `Used ${itemDef.name}. ${log ?? ''}`.trim() : (log ?? '')))
     this.refresh()
   }
 
@@ -253,7 +331,7 @@ export default class Battle extends Phaser.Scene {
     this.party.forEach(h => updateMember(h.id, { hp: h.hp, alive: h.hp > 0 }))
     if (won) busEmit('bossDefeated', { bossId: this.bossId, nodeId: getCurrentNode() })
     this.refresh()
-    this.log.setText(msg + '\n\n(tap to continue)')
+    this._setLog(msg + '\n\n(tap to continue)')
     this.time.delayedCall(1200, () => this.input.once('pointerdown', () => {
       if (won) this.scene.start('Map')
       else     this.scene.start('Dead', { party: this.party, bossId: this.bossId })

@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { followScreen } from '../lib/viewport.js'
 import { getGold, spendGold, healParty, getParty, getInventory, useItem, updateMember, setCurrentNode } from '../lib/gameState.js'
 import { clearHeroPick } from '../lib/heroPick.js'
 import { isTouch } from '../lib/viewport.js'
@@ -27,19 +28,17 @@ export default class Dead extends Phaser.Scene {
   constructor() { super('Dead') }
 
   create({ party = [], bossId } = {}) {
-    this.add.rectangle(480, 270, 960, 540, 0x0d0716)
-
     const st = { fontFamily: 'monospace', color: '#f6ecff' }
 
     // Death message
     const msg = CURDLED[Math.floor(Math.random() * CURDLED.length)]
-    this.add.text(480, 70, msg, { ...st, fontSize: 22, color: '#ff4f6a', fontStyle: 'bold' })
+    const title = this.add.text(480, 70, msg, { ...st, fontSize: 22, color: '#ff4f6a', fontStyle: 'bold' })
       .setOrigin(0.5)
 
     // Fallen heroes
-    this.add.text(480, 118, 'the fallen:', { ...st, fontSize: 13, color: '#5a4a7a' }).setOrigin(0.5)
+    const fallenLbl = this.add.text(480, 118, 'the fallen:', { ...st, fontSize: 13, color: '#5a4a7a' }).setOrigin(0.5)
     const fallen = party.filter(h => h.hp <= 0)
-    fallen.forEach((h, i) =>
+    const names = fallen.map((h, i) =>
       this.add.text(480, 142 + i * 22, h.name, { ...st, fontSize: 14, color: '#7a6a9a' }).setOrigin(0.5)
     )
 
@@ -47,7 +46,7 @@ export default class Dead extends Phaser.Scene {
     const inv     = getInventory().filter(i => i.qty > 0)
     const lastItem = inv[inv.length - 1] ?? null
 
-    this.add.text(480, 268, `gold: $${gold}`, { ...st, fontSize: 14, color: '#ffc93b' }).setOrigin(0.5)
+    const goldTxt = this.add.text(480, 268, `gold: $${gold}`, { ...st, fontSize: 14, color: '#ffc93b' }).setOrigin(0.5)
 
     // ── Rejoin ($50) — full heal, stay in place ──────────────────────────────
     const canRejoin = gold >= REJOIN_COST
@@ -121,10 +120,49 @@ export default class Dead extends Phaser.Scene {
     })
 
     // Kevin line
+    let kevin = null
     if (getParty().find(p => p.id === 'kevin')) {
       const line = KEVIN_LINES[Math.floor(Math.random() * KEVIN_LINES.length)]
-      this.add.text(480, 490, `[Kevin] ${line}`, { ...st, fontSize: 11, color: '#3a2a5a' }).setOrigin(0.5)
+      kevin = this.add.text(480, 490, `[Kevin] ${line}`, { ...st, fontSize: 11, color: '#3a2a5a' }).setOrigin(0.5)
     }
+
+    // Desktop keeps the positions above. Phones get bigger text and real buttons:
+    // one column upright, what happened | what now side by side when sideways.
+    followScreen(this, v => {
+      if (v.css <= 1) return
+      const f    = v.portrait ? Phaser.Math.Clamp(v.w / 500, 1, 1.5) : 0.95
+      const colW = v.portrait ? v.w : v.w / 2 - 20
+      const left  = v.x + (v.portrait ? v.w / 2 : v.w * 0.27)
+      const right = v.x + (v.portrait ? v.w / 2 : v.w * 0.71)
+      const place = (obj, x, y, size, color) => {
+        obj.setFontSize(size * f).setAlign('center').setWordWrapWidth(colW - 60).setPosition(x, v.y + y * v.h)
+        if (color) obj.setColor(color)
+      }
+      place(title, left, v.portrait ? 0.1 : 0.2, 30)
+      place(fallenLbl, left, v.portrait ? 0.2 : 0.38, 18, '#7a6a9a')
+      names.forEach((n, i) => {
+        place(n, left, 0, 19, '#a898c8')
+        n.setY(fallenLbl.y + (i + 1) * 27 * f)
+      })
+      place(goldTxt, left, v.portrait ? 0.42 : 0.8, 20)
+
+      const btnH = Math.max(60 * f, 46 * v.css)
+      const y0   = v.portrait ? 0.52 : 0.22
+      ;[rejoinBtn, crawlBtn, bailBtn].forEach((btn, i) => {
+        btn.setPadding(0).setBackgroundColor('#1a1035').setFixedSize(0, 0)
+        place(btn, right, y0, 18)
+        const w = colW - 32, h = Math.max(btnH, btn.height + 16)
+        btn.setPadding(0, (h - btn.height) / 2).setFixedSize(w, h)
+        btn.y += i * (btnH + 14)
+        btn.input?.hitArea.setSize(w, h)
+      })
+      bailBtn.off('pointerout').setColor('#8a7aaa')   // the desktop color is too dim for a phone
+      if (!canRejoin) rejoinBtn.setColor('#7a6a9a')
+      if (kevin) {
+        place(kevin, right, 0.85, 15, '#7a6a9a')
+        if (v.portrait) kevin.setY(v.y + v.h - Math.max(80, 66 * v.css) - 24)
+      }
+    })
   }
 
   // Returns label + zero-arg action thunk for the crawl button

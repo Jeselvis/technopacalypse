@@ -8,7 +8,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 
 | Layer | Tech |
 |---|---|
-| Game engine | Phaser 3 (pixelArt mode, 960×540; Map swaps to a screen-shaped canvas on touch devices) |
+| Game engine | Phaser 3 (pixelArt mode, 960×540; Map, fights and Dead swap to a screen-shaped canvas on touch devices) |
 | Frontend build | Vite |
 | Backend | Cloudflare Workers (cron trigger for Kevin) |
 | Database | Cloudflare D1 (SQLite) |
@@ -202,13 +202,15 @@ All core scenes exist. Key ones:
 - `Login.js` / `Lobby.js` / `Select.js` — auth + hero pick flow. Login tabs: "I have a game" / "New game". Register password placeholder: "create a password". Subtitle: "doing a game".
 - `Map.js` — world map, travel, encounters, vote system, node visual states (glow/pulse/dim), scheme panel, party sprites (hero + kevin_static, both at 0.1 scale, solo = hero only). Pan and zoom: see Phones below
 - `Field.js` — real-time trash mob phase. Mouse direction-latch controls (swipe to set heading, latch 300ms). Click restarts attack anim. Sprite-based mobs: walk→attack on proximity, death anim→vanish. Win/loss paintings full-screen on exit.
-- `Battle.js` — turn-based boss fight. Actions: Attack, Ability, Guard, Be a Dick. Boss moves weighted-random from `bosses.json`. Hit feedback: white flash + recoil tween + floating damage number (red party / gold boss). Attack name flashes center-screen in gold on each boss move. "Be a Dick" drags Kevin forward with `kevin:drag` anim + tween sequence (struggle → drag → hold → slink back). `item:used` event from HUD routes items in mid-fight.
+- `Battle.js` — turn-based boss fight. Party on the left, boss on the right: heroes use their `attack_right` sheets, bosses face left. Actions: Attack, Ability, Guard, Be a Dick. Boss moves weighted-random from `bosses.json`. Hit feedback: white flash + recoil tween + floating damage number (red party / gold boss). Attack name flashes center-screen in gold on each boss move. "Be a Dick" drags Kevin forward with `kevin:drag` anim + tween sequence (struggle → drag → hold → slink back). `item:used` event from HUD routes items in mid-fight.
 - `Dead.js` — party wipe. Tiered options: **Rejoin ($50)** full heal stay in place (if gold ≥ 50) + **Crawl to Paddy's** (cost scales with resources: free if gold ≥ 50, lose all gold if 0 < gold < 50, lose last item if gold = 0 + items, free floor if truly destitute) + **Bail** (full reset → Select). Crawl revives all party at 15% maxHp, sets currentNode to paddy.
 - `HUD.js` — persistent top overlay, dumpster bag button + live gold display (`$N` right of icon, polls update()), never pauses
 
 ### Phones
 - "Mobile" in CSS = `max-width: 600px` (portrait) and `max-height: 500px` (landscape). In JS, `isTouch()` from `viewport.js`.
-- **Map** swaps the 960×540 canvas for one shaped like the screen (`useScreenCanvas`) and restores it when it sleeps or stops. All other scenes keep 960×540, so fights are still small in portrait.
+- **Map** swaps the 960×540 canvas for one shaped like the screen (`useScreenCanvas`) and restores it when it stops. Login, Lobby and Select keep 960×540.
+- **Field, Battle and Dead** use `followScreen(scene, layout)`: `layout(v)` runs at the start and on every rotation, so position things there, never with fixed 960×540 numbers in `create()`. Desktop always gets 960×540.
+- **Character sizes in fights** come from the screen: `sprites.json` `scale` is the size on a 960×540 screen, multiplied to fit. A boss is also capped so all of it fits above the panel. Use `placeActor` / `resizeActor` from `actors.js`, not `setScale`, so the shadow and every animation stay matched.
 - Map has two cameras: one for the map (pans, zooms) and one fixed for UI. New objects land on the UI camera unless wrapped in `_world()`. UI coordinates stay 960×540 with (480, 270) mid-screen; use `viewRect()` to hug a screen edge.
 - Drag to pan; pinch, `+`/`−` or mouse wheel to zoom. Tapping picks the nearest location, so party sprites never block it.
 - **Dialogs** are full-screen HTML pages on touch devices (`openPhoneDialog` in `src/lib/phoneDialog.js`, `.pd-*` in `game.css`); desktop keeps the small canvas boxes. Any new pop-up needs both. Sizes are in em, so the one font-size on `.pd` scales everything. The shop and choice encounters are HTML everywhere and only get bigger on phones.

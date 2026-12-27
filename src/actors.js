@@ -3,10 +3,7 @@ export function makeActor(scene, id, x, y) {
   const c = scene.cache.json.get('sprites')[id]
   const scale = c.scale || 1
   const staticKey = id + '_static'
-  const texH = scene.textures.exists(staticKey)
-    ? scene.textures.get(staticKey).source[0].height
-    : (c.frameHeight || 64)
-  const feetY = y + texH * scale * 0.5
+  const feetY = y + (c.frameHeight || 64) * scale * 0.5
   const sw = (c.frameWidth || 64) * scale * 0.6
   const shadow = scene.add.ellipse(x, feetY, sw, sw * 0.25, 0x000000, 0.3)
   shadow._offsetY = feetY - y
@@ -27,20 +24,47 @@ export function makeActor(scene, id, x, y) {
     s.label = scene.add.text(x, y, id, { fontFamily: 'monospace', fontSize: 16, color: '#000' }).setOrigin(.5).setDepth(5)
   }
   s.shadow = shadow
+  s.artScale = s.baseScale = scale
+  // Placeholder boxes have no frame size to match
+  s.frameH = s.label ? null : c.frameHeight
   play(s, id, 'idle')
   return s
 }
+
+// Size a character to `k` times its sprites.json scale
+export function resizeActor(s, k) {
+  s.baseScale = s.artScale * k
+  s.shadow.setScale(k)
+  matchFrame(s)
+}
+
+// Resize a character and stand it at (x, feetY), shadow included
+export function placeActor(s, x, feetY, k) {
+  resizeActor(s, k)
+  s.setPosition(x, feetY)
+  s.shadow.setPosition(x, feetY)
+  s.label?.setPosition(x, feetY - s.displayHeight / 2)
+}
+
+// Some standing pictures were saved bigger than the animation frames. Draw every
+// picture at the height of one frame, so nobody changes size between moves.
+function matchFrame(s) {
+  s.setScale(s.baseScale * (s.frameH ? s.frameH / s.frame.realHeight : 1))
+}
+
 export function play(s, id, anim) {
   if (anim === 'idle') {
     s.stop()
     if (s.scene.textures.exists(id + '_static')) s.setTexture(id + '_static')
     else if (s.scene.textures.exists(id)) { s.setTexture(id); s.setFrame(0) }
+    matchFrame(s)
     return
   }
   const key = `${id}:${anim}`
   if (!s.scene.anims.exists(key)) return
   // Phaser auto-switches texture via each frame's textureKey — no manual setTexture needed
   s.play(key)
+  matchFrame(s)
   if (anim !== 'defeated')
     s.once('animationcomplete', () => play(s, id, 'idle'))
 }
