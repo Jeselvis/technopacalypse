@@ -192,6 +192,8 @@ All five active — random pick per spawn.
 - First message in a room uses `rejoin` lines, fires 0–6 min after players join (50% per 2-min cron tick)
 - After greeting, idle chatter at ~35% per tick
 
+**Worker → Ably:** always use `worker/src/ably.js`. Ably refuses API-key requests that don't declare `clientType=server`, and the helper throws on any refusal so it shows in the Worker logs.
+
 **LLM chat responses:** Chat goes browser → Ably and never touches the Worker, so when a message matches `/kevin/i` the sender's client (`src/lib/ably.js`) also calls `POST /api/kevin/mention`. `worker/src/kevinReply.js` waits 1–3s, pulls recent chat from Ably history (last 8 messages as context), and asks CF Workers AI (`@cf/google/gemma-4-26b-a4b-it`). If the AI errors or times out he says a canned `mention` line and the error is logged. One reply at a time per room. Cloudflare retires models regularly (llama-3.1-8b was retired May 2026), so check the model first if he only says canned lines. System prompt describes Kevin by character traits only — no Sunny reference (avoids mimicry). `[ai]` binding in `wrangler.toml`, no extra API key needed.
 
 ---
