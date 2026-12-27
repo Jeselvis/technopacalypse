@@ -20,7 +20,7 @@ Browser (Phaser 3 + HTML overlays)
 
 **Auth:** PBKDF2 (Web Crypto) + hand-rolled HS256 JWT stored in `localStorage` as `tp_token`.  
 **Real-time:** native WebSockets via Durable Objects — no Socket.io, no Ably.  
-**Deploy:** frontend → Cloudflare Pages (`npm run build && wrangler pages deploy dist`). Backend → `cd worker && wrangler deploy`.
+**Deploy:** frontend (Cloudflare Pages) and backend (Cloudflare Workers) both deploy automatically on merge to `main`. Settings and manual commands are in CLAUDE.md under Deploy.
 
 ---
 
