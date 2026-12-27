@@ -1,3 +1,5 @@
+import { keepTouches } from './phoneDialog.js'
+
 export default class SocialEncounter {
   constructor() {
     this._el      = null
@@ -37,6 +39,7 @@ export default class SocialEncounter {
       </div>
     `
 
+    keepTouches(this._el)
     document.body.appendChild(this._el)
 
     this._el.querySelectorAll('.se-choice').forEach(btn => {
