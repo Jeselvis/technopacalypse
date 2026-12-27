@@ -1,5 +1,6 @@
 import * as GS from './gameState.js'
 import { inventoryActions } from './socket.js'
+import { keepTouches } from './phoneDialog.js'
 
 // Frame paths — Artemis idle animation
 const FRAMES = [
@@ -47,6 +48,7 @@ export default class ShopOverlay {
         <div style="color:var(--muted);font-family:monospace;font-size:13px;letter-spacing:2px">checking inventory...</div>
       </div>
     `
+    keepTouches(this._el)
     document.body.appendChild(this._el)
   }
 
@@ -93,6 +95,7 @@ export default class ShopOverlay {
       </div>
     `
 
+    keepTouches(this._el)
     document.body.appendChild(this._el)
 
     this._el.querySelector('#shop-close').addEventListener('click', () => this.close())

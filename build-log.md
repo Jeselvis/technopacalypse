@@ -4,6 +4,18 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-27 — Full-screen dialogs on phones (src/lib/phoneDialog.js)
+
+Pop-ups were drawn on the game canvas, so they shrank with it. On touch devices each one now opens as a full-screen HTML page: vote, location confirm and results, scheme picker, bag, bail check. The shop and choice encounters were already HTML and got bigger text. Desktop is unchanged. Checked in simulated phones only.
+
+Bugs found on the way, fixed for desktop too:
+
+- Choices in encounters did nothing: the callback was cleared just before it was called.
+- The angle picked in "Stir Things Up" was never passed on, so no angle-specific outcome ever fired. More explore events will show up now than before.
+- The shop list couldn't scroll on an upright phone.
+
+---
+
 ## 2026-12-27 — Phone overhaul, votes and Kevin fixed, fast loading, auto deploys
 
 Came out of Tim testing on a phone. Checked in simulated phones and stubbed setups; not all of it has been confirmed on a real phone yet.

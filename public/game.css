@@ -665,27 +665,6 @@ input:focus { border-color: var(--green); }
   color: var(--gold); border-color: var(--gold); outline: none;
 }
 
-/* Mobile portrait */
-@media (max-width: 520px) {
-  .se-overlay { padding: 0; align-items: flex-end; }
-  .se-inner {
-    flex-direction: column; width: 100%; max-height: 92vh;
-    overflow-y: auto; border-left: none; border-right: none; border-bottom: none;
-  }
-  .se-portrait-wrap { width: 100%; min-width: unset; height: 160px; }
-  .se-portrait { width: auto; height: 100%; max-width: 160px; }
-  .se-choice { font-size: 14px; min-height: 48px; }
-}
-
-/* Landscape phone */
-@media (max-height: 500px) {
-  .se-overlay { padding: 0; }
-  .se-inner { max-height: 100vh; overflow-y: auto; }
-  .se-portrait-wrap { width: 140px; min-width: 140px; }
-  .se-content { padding: 12px 14px; gap: 7px; }
-  .se-choice { min-height: 40px; padding: 8px 12px; }
-}
-
 /* ── Hero carousel (phone version of the hero picker) ─────────────────────── */
 .hero-carousel { display: none; }
 
@@ -779,4 +758,137 @@ input:focus { border-color: var(--green); }
   .hc-nav   { padding: 0 24px; }
   .hc-arrow { height: 44px; }
   .hero-carousel .hc-pick { min-height: 44px; margin: 0 32px 12px; }
+}
+
+/* ── Phone dialogs (src/lib/phoneDialog.js) ───────────────────────────────── */
+/* Everything inside is sized in em, so this one font-size scales the lot */
+.pd {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column;
+  background: var(--panel);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: clamp(17px, 4.8vmin, 28px);
+  z-index: 32;   /* above chat and shop */
+  animation: pd-in 0.15s ease;
+}
+.pd[hidden] { display: none; }
+@keyframes pd-in { from { opacity: 0; } }
+
+.pd-head, .pd-inner, .pd-actions {
+  width: 100%; max-width: 34em;
+  margin: 0 auto; padding: 0 1.1em;
+}
+.pd-head  { padding-top: 1.1em; padding-bottom: 0.7em; text-align: center; }
+.pd-title { color: var(--gold); font-size: 1.35em; font-weight: bold; line-height: 1.2; }
+.pd-sub   { color: #a898c8; margin-top: 0.3em; }
+
+.pd-body  { flex: 1; min-height: 0; display: flex; overflow-y: auto; overscroll-behavior: contain; }
+.pd-inner { margin: auto; padding-top: 0.4em; padding-bottom: 0.4em; text-align: center; }
+
+.pd-speaker { color: var(--gold); font-weight: bold; font-size: 1.1em; }
+.pd-line    { color: #d8ccf0; font-size: 1.15em; line-height: 1.45; }
+.pd-gain    { color: var(--green); font-size: 1.15em; line-height: 1.4; }
+.pd-loss    { color: var(--danger); font-size: 1.15em; line-height: 1.4; }
+.pd-line + .pd-speaker, .pd-line + .pd-gain, .pd-line + .pd-loss { margin-top: 1.1em; }
+
+.pd-actions { display: flex; flex-direction: column; gap: 0.6em; padding-top: 0.7em; padding-bottom: 1.1em; }
+.pd-btn {
+  width: 100%; min-height: 3em;
+  padding: 0.6em 0.8em;
+  background: none; border: 1px solid var(--border);
+  color: #c8b8e8; font-family: var(--font); font-size: 1em; line-height: 1.25;
+  cursor: pointer;
+}
+.pd-btn.go     { background: var(--green); border-color: var(--green); color: var(--bg); font-weight: bold; }
+.pd-btn.danger { border-color: var(--danger); color: var(--danger); }
+.pd-btn:active { border-color: var(--gold); color: var(--gold); }
+.pd-btn.go:active { background: var(--gold); color: var(--bg); }
+.pd-note { display: block; margin-top: 0.3em; color: #a898c8; font-size: 0.85em; font-weight: normal; }
+
+@media (orientation: landscape) {
+  .pd-head    { padding-top: 0.7em; padding-bottom: 0.4em; }
+  .pd-actions { flex-direction: row; padding-top: 0.5em; padding-bottom: 0.7em; }
+  .pd-btn     { min-height: 2.7em; }
+}
+
+/* Scheme picker — each angle in its own color */
+.pd-schemes { display: grid; gap: 0.6em; text-align: left; }
+.pd-schemes .pd-btn { text-align: left; color: var(--tag); border-color: var(--tag); background: var(--bg); }
+.pd-schemes .pd-btn.default { background: #2a1a50; border-width: 2px; }
+.pd-timer     { height: 0.5em; margin-top: 0.7em; background: #2a1a4a; }
+.pd-timer-bar { height: 100%; width: 100%; background: var(--green); transition: width 1s linear; }
+@media (orientation: landscape) {
+  .pd-schemes { grid-template-columns: repeat(3, 1fr); font-size: 0.85em; }   /* all five in view: the clock is running */
+  .pd-wide .pd-head, .pd-wide .pd-inner, .pd-wide .pd-actions { max-width: 48em; }
+}
+
+/* The bag */
+.pd-items { display: flex; flex-direction: column; gap: 0.6em; text-align: left; }
+.pd-item {
+  display: grid; grid-template-columns: 3.4em 1fr; gap: 0.3em 0.8em; align-items: center;
+  padding: 0.7em; background: var(--bg); border: 1px solid var(--border);
+}
+.pd-item img  { width: 3.4em; height: 3.4em; object-fit: contain; image-rendering: pixelated; }
+.pd-item-info { grid-column: 2; min-width: 0; }
+.pd-item-name { color: var(--gold); font-weight: bold; }
+.pd-item-desc { color: #a898c8; font-size: 0.85em; line-height: 1.35; margin-top: 0.2em; }
+.pd-item-btns { grid-column: 1 / -1; display: flex; gap: 0.5em; margin-top: 0.4em; }
+.pd-item-btns .pd-btn { min-height: 2.6em; padding: 0.4em; }
+
+/* ── Choices and shop on phones: fill the screen, everything bigger ───────── */
+@media (max-width: 600px), (max-height: 500px), (pointer: coarse) {
+  .se-overlay, .shop-overlay { font-size: clamp(17px, 4.8vmin, 28px); }
+
+  .se-overlay { padding: 0; align-items: stretch; background: var(--panel); }
+  .se-inner   { max-width: none; border: none; overflow-y: auto; }
+  .se-content { padding: 1.1em; gap: 0.8em; }
+  .se-speaker { font-size: 1.1em; }
+  .se-text    { font-size: 1.15em; line-height: 1.45; }
+  .se-choices { gap: 0.6em; }
+  .se-choice  { font-size: 1em; min-height: 3em; padding: 0.6em 0.8em; color: #c8b8e8; }
+
+  .shop-panel         { min-width: 0; min-height: 0; }   /* lets the list scroll instead of running off screen */
+  .shop-title         { font-size: 1.2em; letter-spacing: 1px; }
+  .shop-close-btn     { font-size: 1.5em; }
+  .shop-section-label { font-size: 0.9em; }
+  .shop-row           { flex-wrap: wrap; gap: 0.5em 0.7em; padding: 0.7em; }
+  .shop-item-icon     { width: 3em; height: 3em; }
+  .shop-item-info     { flex: 1 1 calc(100% - 3.7em); }
+  .shop-item-name     { font-size: 1em; white-space: normal; }
+  .shop-item-desc     { font-size: 0.85em; line-height: 1.35; white-space: normal; }
+  .shop-item-price    { flex: 1; font-size: 1.15em; text-align: left; }
+  .shop-btn           { font-size: 0.95em; min-width: 6em; min-height: 2.8em; padding: 0.4em 1em; }
+  .shop-empty         { font-size: 1em; }
+  .shop-toast         { font-size: 0.9em; width: 90%; white-space: normal; text-align: center; }
+
+  .shop-modal     { background: var(--panel); }
+  .shop-modal-box { width: 100%; max-width: 34em; border: none; padding: 1.1em; gap: 1em; text-align: center; }
+  .shop-modal-title { font-size: 1.35em; }
+  .shop-modal-body  { font-size: 1.15em; }
+  .shop-modal-body span { font-size: 0.85em !important; }   /* set inline */
+  .shop-modal-btns  { gap: 0.6em; }
+  .shop-modal-btns .shop-btn { flex: 1; font-size: 1em; min-height: 3em; }
+}
+
+/* Upright: picture on top */
+@media (max-width: 600px) and (orientation: portrait), (pointer: coarse) and (orientation: portrait) {
+  .shop-overlay     { flex-direction: column; }
+  .se-inner         { flex-direction: column; }
+  .se-portrait-wrap { flex: 0 1 38%; width: 100%; min-height: 8em; }
+  .se-portrait      { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+  .se-content       { flex: 1 0 auto; }
+  .shop-artemis     { flex: 0 0 28%; }
+  .shop-panel       { flex: 1; border-left: none; border-top: 1px solid var(--border); }
+}
+
+/* Sideways: picture on the left */
+@media (max-height: 500px) and (orientation: landscape), (pointer: coarse) and (orientation: landscape) {
+  .shop-overlay     { flex-direction: row; }
+  .se-inner         { flex-direction: row; }
+  .se-portrait-wrap { width: 34%; min-width: 0; }
+  .se-portrait      { height: 100%; object-fit: contain; object-position: bottom; }
+  .se-content       { overflow-y: auto; }
+  .shop-artemis     { flex: 0 0 34%; }
+  .shop-panel       { flex: 1; border-top: none; border-left: 1px solid var(--border); }
 }

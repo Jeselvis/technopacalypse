@@ -1,5 +1,6 @@
 import { TAGS, setScheme, lockToDestination, clearScheme } from '../systems/SchemeSystem.js'
-import { COVER } from './viewport.js'
+import { isTouch, COVER } from './viewport.js'
+import { openPhoneDialog, make, makeButton } from './phoneDialog.js'
 
 const TAG_LABELS = {
   weird:      'wildcard, bitches!',
@@ -10,7 +11,7 @@ const TAG_LABELS = {
 }
 
 const TAG_DESC = {
-  weird:      'random item or random disaster — charlie decides',
+  weird:      'random item or random disaster — paladin decides',
   sneaky:     'free items, bonus gold, skip an encounter',
   aggressive: 'big gold payout — somebody is taking damage',
   defensive:  'party heals, next encounter skipped',
@@ -24,6 +25,8 @@ const TAG_COLORS = {
   defensive:  '#ffc93b',
   selfish:    '#c93bff',
 }
+
+const SECONDS = 15
 
 export default class SchemePanel {
   constructor(scene) {
@@ -44,18 +47,56 @@ export default class SchemePanel {
     this._destId   = node.id ?? node
     this._nodeName = node.name ?? null
     this._selected = TAGS[0]
-    this._render()
+    if (isTouch()) this._renderPhone()
+    else this._render()
 
-    let remaining = 15
+    let remaining = SECONDS
     this._timer = this.scene.time.addEvent({
-      delay: 1000, repeat: 14,
+      delay: 1000, repeat: SECONDS - 1,
       callback: () => {
         remaining--
+        this._phoneTimer?.(remaining)
         if      (remaining <= 5)  this._timerBar?.setFillStyle(0xff4f6a)
         else if (remaining <= 10) this._timerBar?.setFillStyle(0xffc93b)
         if (remaining <= 0) this._timeout()
       }
     })
+  }
+
+  // Phones: full screen. There's no hover on a phone, so every angle shows its description.
+  _renderPhone() {
+    const schemes = make('div', 'pd-schemes')
+    for (const tag of TAGS) {
+      const btn = makeButton({
+        label: TAG_LABELS[tag] ?? tag,
+        note:  TAG_DESC[tag],
+        kind:  tag === this._selected ? 'default' : '',
+        onTap: () => this._pick(tag)
+      })
+      btn.style.setProperty('--tag', TAG_COLORS[tag])
+      schemes.append(btn)
+    }
+
+    const bar   = make('div', 'pd-timer-bar')
+    const track = make('div', 'pd-timer')
+    track.append(bar)
+
+    this._container = openPhoneDialog(this.scene, {
+      title:    "what's the angle?",
+      subtitle: this._nodeName ? `stirring things up at ${this._nodeName}` : 'the gang has a scheme',
+      body:     [schemes],
+      actions:  [{ label: 'cancel — stay here', onTap: () => this._cancel() }]
+    })
+    this._container.el.classList.add('pd-wide')
+    this._container.el.querySelector('.pd-head').append(track)
+
+    // Each step slides over the next second, so aim for where the clock will be by then
+    this._phoneTimer = remaining => {
+      bar.style.width = `${Math.max(0, remaining - 1) / SECONDS * 100}%`
+      if      (remaining <= 5)  bar.style.background = 'var(--danger)'
+      else if (remaining <= 10) bar.style.background = 'var(--gold)'
+    }
+    requestAnimationFrame(() => this._phoneTimer?.(SECONDS))
   }
 
   _render() {
@@ -200,13 +241,14 @@ export default class SchemePanel {
     this._fadeAndClose(false)
   }
 
-  _finish(picked) {
+  _finish(callOnDone) {
     this._timer?.remove()
     this._timer = null
-    this._fadeAndClose(picked)
+    this._fadeAndClose(callOnDone)
   }
 
   _fadeAndClose(callOnDone) {
+    const picked  = this._selected
     const c       = this._container
     const onDone  = this._onDone
     this._container = null
@@ -214,13 +256,17 @@ export default class SchemePanel {
     this._descTxt   = null
     this._tagBgs    = {}
     this.isOpen     = false
-    if (c) {
+    if (this._phoneTimer) {
+      this._phoneTimer = null
+      c?.destroy()
+      if (callOnDone) onDone?.(picked)
+    } else if (c) {
       this.scene.tweens.add({
         targets: c, alpha: 0, duration: 200,
-        onComplete: () => { c.destroy(); if (callOnDone) onDone?.() }
+        onComplete: () => { c.destroy(); if (callOnDone) onDone?.(picked) }
       })
     } else {
-      if (callOnDone) onDone?.()
+      if (callOnDone) onDone?.(picked)
     }
   }
 
@@ -228,6 +274,7 @@ export default class SchemePanel {
     this._timer?.remove()
     this._container?.destroy()
     this._container = null
+    this._phoneTimer = null
     this._timerBar  = null
     this._descTxt   = null
     this._timer     = null

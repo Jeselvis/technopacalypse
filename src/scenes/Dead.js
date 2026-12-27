@@ -1,6 +1,8 @@
 import Phaser from 'phaser'
 import { getGold, spendGold, healParty, getParty, getInventory, useItem, updateMember, setCurrentNode } from '../lib/gameState.js'
 import { clearHeroPick } from '../lib/heroPick.js'
+import { isTouch } from '../lib/viewport.js'
+import { openPhoneDialog, make } from '../lib/phoneDialog.js'
 
 const REJOIN_COST = 50
 const CRAWL_HP_PCT = 0.15
@@ -86,6 +88,22 @@ export default class Dead extends Phaser.Scene {
     bailBtn.on('pointerout',  () => bailBtn.setColor('#3a2a5a'))
     bailBtn.on('pointerdown', () => {
       // Confirm — this is a destructive action
+      const bail = () => {
+        localStorage.removeItem('tp_last_room')
+        clearHeroPick(this.registry.get('userId'), this.registry.get('roomCode'))
+        this.scene.start('Select')
+      }
+      if (isTouch()) {
+        openPhoneDialog(this, {
+          title: 'You sure?',
+          body:  [make('div', 'pd-line', 'This ends your game and removes you from the room. The gang plays on without you. You lose access to this chat permanently.')],
+          actions: [
+            { label: 'Yeah, bail', kind: 'danger', onTap: bail },
+            { label: 'Never mind' }
+          ]
+        })
+        return
+      }
       const overlay = this.add.rectangle(480, 270, 960, 540, 0x000000, 0.7).setDepth(20).setInteractive()
       const box     = this.add.rectangle(480, 270, 380, 160, 0x0d0714).setDepth(21).setStrokeStyle(1, 0xff4f6a)
       const warn    = this.add.text(480, 220, 'You sure?', { ...st, fontSize: 15, color: '#ff4f6a', fontStyle: 'bold' }).setOrigin(0.5).setDepth(21)
@@ -98,11 +116,7 @@ export default class Dead extends Phaser.Scene {
         .setOrigin(0.5).setDepth(21).setInteractive({ useHandCursor: true })
       yes.on('pointerover', () => yes.setColor('#ffffff'))
       yes.on('pointerout',  () => yes.setColor('#ff4f6a'))
-      yes.on('pointerdown', () => {
-        localStorage.removeItem('tp_last_room')
-        clearHeroPick(this.registry.get('userId'), this.registry.get('roomCode'))
-        this.scene.start('Select')
-      })
+      yes.on('pointerdown', bail)
       no.on('pointerdown', () => [overlay, box, warn, sub, yes, no].forEach(o => o.destroy()))
     })
 
