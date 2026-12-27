@@ -20,7 +20,9 @@ const STEP_MS  = 1100  // ms per waypoint step during travel
 const TAP_R    = 30    // tap radius around a location, in real screen px
 const TAP_SLOP = 12    // finger can drift this far (screen px) and still count as a tap
 const MAX_ZOOM = 4
-const PARTY_H  = 46    // height of the party sprites standing on the current location
+const PARTY_SCALE = 0.1   // everyone on the map, Kevin included (all sheets are 320×320)
+const PARTY_GAP   = 9     // how far each side of center the hero and Kevin stand
+const PARTY_H     = 320 * PARTY_SCALE
 
 export default class Map extends Phaser.Scene {
   constructor() { super('Map') }
@@ -534,13 +536,12 @@ export default class Map extends Phaser.Scene {
   _buildPartySprites() {
     const heroId = this.registry.get('heroId') ?? 'paladin'
     const tex    = `${heroId}_static`
-    const SCALE  = 0.1
 
     // Hero only — Kevin arrives separately after a delay
     if (this.textures.exists(tex)) {
-      this.partyDot.add(this._world(this.add.image(-5, 0, tex).setScale(SCALE).setOrigin(0.5, 1)))
+      this.partyDot.add(this._world(this.add.image(-PARTY_GAP, 0, tex).setScale(PARTY_SCALE).setOrigin(0.5, 1)))
     } else {
-      this.partyDot.add(this._world(this.add.circle(-5, -4, 4, 0xb6ff3b)))
+      this.partyDot.add(this._world(this.add.circle(-PARTY_GAP, -4, 4, 0xb6ff3b)))
     }
 
     // Kevin always arrives — just not instantly
@@ -563,11 +564,10 @@ export default class Map extends Phaser.Scene {
 
     // Add Kevin's sprite to the party container
     const tex   = 'kevin_static'
-    const SCALE = 0.16
     if (this.textures.exists(tex)) {
-      this.partyDot?.add(this._world(this.add.image(5, 0, tex).setScale(SCALE).setOrigin(0.5, 1)))
+      this.partyDot?.add(this._world(this.add.image(PARTY_GAP, 0, tex).setScale(PARTY_SCALE).setOrigin(0.5, 1)))
     } else {
-      this.partyDot?.add(this._world(this.add.circle(5, -4, 4, 0x7a6a9a)))
+      this.partyDot?.add(this._world(this.add.circle(PARTY_GAP, -4, 4, 0x7a6a9a)))
     }
   }
 
