@@ -1,5 +1,5 @@
 import { KEVIN_ID, KEVIN_NAME, kevinLine } from './kevin.js'
-import { ablyPublish } from './kevinCron.js'
+import { ablyHistory, ablyPublish } from './ably.js'
 
 const MODEL       = '@cf/google/gemma-4-26b-a4b-it'
 const AI_TIMEOUT  = 15_000
@@ -72,15 +72,15 @@ async function generateReply(env, roomCode, username, text) {
 
 // Last few chat messages, oldest first. Empty if Ably history is unavailable.
 async function recentChat(roomCode, key) {
-  const res = await fetch(
-    `https://rest.ably.io/channels/${encodeURIComponent(`room:${roomCode}`)}/messages?limit=30&direction=backwards`,
-    { headers: { Authorization: 'Basic ' + btoa(key), Accept: 'application/json' } }
-  )
-  if (!res.ok) return []
-  return (await res.json())
-    .filter(m => m.name === 'chat:message')
-    .map(m => typeof m.data === 'string' ? JSON.parse(m.data) : m.data)
-    .filter(m => typeof m?.text === 'string' && !m.text.startsWith('/gang:'))
-    .slice(0, 8)
-    .reverse()
+  try {
+    return (await ablyHistory(`room:${roomCode}`, key, 30))
+      .filter(m => m.name === 'chat:message')
+      .map(m => typeof m.data === 'string' ? JSON.parse(m.data) : m.data)
+      .filter(m => typeof m?.text === 'string' && !m.text.startsWith('/gang:'))
+      .slice(0, 8)
+      .reverse()
+  } catch (err) {
+    console.error('Kevin could not read recent chat:', err)
+    return []
+  }
 }

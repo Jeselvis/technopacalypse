@@ -1,5 +1,6 @@
 import { handleAuth, verifyJWT } from './auth.js'
-import { runKevinCron, ablyPublish } from './kevinCron.js'
+import { ablyPresence, ablyPublish } from './ably.js'
+import { runKevinCron } from './kevinCron.js'
 import { KEVIN_ID, KEVIN_NAME, kevinLine } from './kevin.js'
 import { replyAsKevin } from './kevinReply.js'
 
@@ -91,6 +92,7 @@ async function handleRequest(request, env, ctx) {
 
       // Who is actually here? Presence lists a player twice while an old connection
       // lingers after a rejoin, so count people, not connections.
+      // If Ably can't say, this throws: guessing "nobody's here" would let one vote move everyone.
       const members = await ablyPresence(`room:${roomCode}`, env.ABLY_KEY)
       const present = new Set(members.map(m => m.clientId))
       present.add(payload.sub)
@@ -126,16 +128,6 @@ async function resolveVote(roomCode, nodeId, env) {
     // Kevin's chat line failing must never strand the party
     await ablyPublish(`room:${roomCode}`, 'vote:resolved', { nodeId }, env.ABLY_KEY)
   }
-}
-
-async function ablyPresence(channel, key) {
-  const res = await fetch(
-    `https://rest.ably.io/channels/${encodeURIComponent(channel)}/presence`,
-    { headers: { Authorization: 'Basic ' + btoa(key) } }
-  )
-  // Guessing "nobody's here" would let one vote move the whole gang
-  if (!res.ok) throw new Error(`Ably presence failed (${res.status})`)
-  return res.json()
 }
 
 function randomCode() {
