@@ -4,6 +4,71 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-27 — Phone overhaul, votes and Kevin fixed, fast loading, auto deploys
+
+Came out of Tim testing on a phone. Checked in simulated phones and stubbed setups; not all of it has been confirmed on a real phone yet.
+
+### Kevin answers in chat again (PR 1: src/lib/ably.js, worker/src/kevinReply.js)
+
+Chat goes straight from the browser to Ably, but Kevin's reply code was still in the old Durable Object, which nothing connects to. He never saw a message. His AI model had also been retired by Cloudflare in May.
+
+The sender's browser now pings `POST /api/kevin/mention` when a message says "Kevin". The Worker reads recent chat and answers with a current model (`@cf/google/gemma-4-26b-a4b-it`). If the AI fails he says a canned line, so he is never just silent.
+
+### Rejoining remembers your hero (PR 2: src/lib/heroPick.js, Lobby.js, Select.js, Dead.js)
+
+The pick only lived in memory, so closing the page lost it. It is now saved in the browser per player and room, and the lobby goes straight to the map. Bailing after a wipe or leaving with "Actually Never Mind" clears it.
+
+**Limit:** saved per device. Rejoining on a different phone asks again.
+
+### Location votes start the trip (PR 3: worker/src/index.js, src/scenes/Map.js)
+
+When everyone agreed, the Worker replied and then waited 8–20s for Kevin before sending the party off. Cloudflare stops a Worker once it has replied, so the trip never came, and the votes were already wiped.
+
+- `ctx.waitUntil` keeps the Worker alive; the wait is now 2s
+- Counts people, not connections, so a player who rejoined isn't counted twice
+- Ignores votes from players who have left
+- Two last votes landing together start one trip, not two
+- A player standing somewhere else walks to the voted location instead of staying put
+- The map says so when a vote didn't go through
+
+### Map works on phones (PR 4: src/lib/viewport.js, src/scenes/Map.js, locationMap.js, HUD.js)
+
+The map was the desktop canvas shrunk to fit, so locations were about 15px wide.
+
+- On touch devices the map fills the screen in either orientation. Drag to move, pinch or `+`/`−` to zoom, and the view follows the party if zoomed in
+- Taps pick the nearest location, so characters standing on a spot no longer block it
+- Location maps open as a full page with bigger labels and tap areas
+- One-time tip suggests turning the phone sideways, because iPhone browsers don't let a site force it
+- Chat starts closed on touch devices; in landscape it covered a third of the map
+- Also fixed: the game froze after winning a "Stir Things Up" fight, because the map tried to resume a journey that didn't exist
+
+**Why only the map gets a new canvas shape:** every other scene is laid out for 960×540. Fights still use it, so they are small in portrait.
+
+### Phone character picker (PR 5: src/lib/heroCarousel.js, Select.js, public/game.css)
+
+One hero per screen with art, description, stats and ability. Swipe or use the arrows; nothing is picked until "My Problem Now". Descriptions used to show only on mouse hover, so phones never saw them. Desktop is unchanged.
+
+### Fast loading (PR 6: tools/compress_art.py, src/lib/assets.js, src/lib/loadingScreen.js)
+
+Phones downloaded about 200 MB before the login screen. On a simulated iPhone, login went from 41s to 1.4s.
+
+- Art went from 233 MB to 16 MB: compressed WebP copies in `public/assets/`, originals in `art/` (not shipped)
+- Each scene loads its own art. While you're on the map, the likely next fight and location art download in the background
+- The loading screen is now part of the page, so it fills the phone and shows immediately. It was a small strip on the game canvas before
+- Browsers keep art for an hour (`public/_headers`)
+
+### Game server deploys on merge (PR 7: CLAUDE.md, ARCHITECTURE.md)
+
+The Worker now deploys from GitHub through Cloudflare Workers Builds, like the site already did. No deploy keys in the repo. The first builds failed because the build command was `npm run build`, which the Worker doesn't have; it must be empty.
+
+### Loose ends
+
+- Shop buy/sell, shared inventory, explore results, chaos and hidden spot sync still send through `socket.js`, which never connects. Found by reading the code, not yet confirmed in play
+- Fights are small in portrait
+- The Mauler's standing picture is 1024px instead of 320px, so he fills the screen between attacks
+
+---
+
 ## 2026-12-26 — Items vs gold design rule, suburbs + mall content
 
 ### Items vs gold design rule
