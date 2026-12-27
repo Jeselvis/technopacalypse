@@ -8,11 +8,11 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 
 | Layer | Tech |
 |---|---|
-| Game engine | Phaser 3 (pixelArt mode, 960×540) |
+| Game engine | Phaser 3 (pixelArt mode, 960×540; Map swaps to a screen-shaped canvas on touch devices) |
 | Frontend build | Vite |
-| Backend | Cloudflare Workers + Durable Objects |
+| Backend | Cloudflare Workers (cron trigger for Kevin) |
 | Database | Cloudflare D1 (SQLite) |
-| Real-time | Native WebSockets via Durable Objects (no Socket.io) |
+| Real-time | Ably (`@ably/pubsub-device` in the browser, Ably REST from the Worker) |
 | Auth | PBKDF2 (Web Crypto) + HS256 JWT (hand-rolled, no deps) |
 | Deploy: frontend | Cloudflare Pages, automatic on merge to `main` |
 | Deploy: backend | Cloudflare Workers, automatic on merge to `main` |
@@ -29,20 +29,26 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 │   ├── scenes/
 │   │   ├── Boot.js          — preloads JSON + hero standing pictures
 │   │   ├── Login.js         — register/login + create/join room (TODO)
-│   │   ├── Select.js        — hero picker
+│   │   ├── Select.js        — hero picker (grid on desktop, heroCarousel on phones)
 │   │   ├── Field.js         — real-time trash mob phase
 │   │   └── Battle.js        — boss fight (turn-based)
 │   └── lib/
 │       ├── api.js           — fetch wrapper (auth, rooms)
-│       ├── socket.js        — WebSocket wrapper (chat, votes, presence)
+│       ├── ably.js          — live chat, votes, presence
+│       ├── socket.js        — old WebSocket wrapper, never connected (see Multiplayer)
+│       ├── viewport.js      — screen-shaped canvas for Map on touch devices
+│       ├── heroCarousel.js  — phone hero picker (HTML overlay)
+│       ├── heroPick.js      — remembers each player's hero per room (localStorage)
 │       ├── loadingScreen.js — HTML loading screen (markup in index.html)
 │       └── assets.js        — on-demand art loading + animation setup
 ├── worker/
 │   ├── wrangler.toml        — CF config (fill in D1 database_id after create)
 │   ├── schema.sql           — D1 schema + Kevin seed row
 │   └── src/
-│       ├── index.js         — Worker entry: auth routes, room routes, WS upgrade
-│       ├── gameRoom.js      — Durable Object: WebSockets, chat, votes, Kevin alarm
+│       ├── index.js         — Worker entry: auth, rooms, Ably token, votes, Kevin mention
+│       ├── kevinCron.js     — Kevin's greeting + idle chatter (every 2 min)
+│       ├── kevinReply.js    — Kevin's AI replies when someone says his name
+│       ├── gameRoom.js      — old Durable Object, unused (no binding, no route)
 │       ├── auth.js          — register/login handlers, PBKDF2, JWT sign/verify
 │       └── kevin.js         — Kevin bot lines, delay constants
 ├── public/
@@ -145,28 +151,33 @@ All five active — random pick per spawn.
 ### Rooms
 - 4 real players max + Kevin per room
 - Room code = 4-char alphanum (e.g. `W4RP`)
-- One Durable Object instance per room, named by code
+- One Ably channel per room: `room:CODE`
 - First player creates room, gets code, starts immediately
-- Others join mid-game via code and **drop in at the current map location**
-- DO sends `game:state` to new joiners on connect (currentNode, party)
+- Others join mid-game via code. Each browser tracks its own map position, and joining or rejoining **starts at Paddy's**; there is no server copy of where the party is
+- The hero pick is saved in `localStorage` per user + room (`tp_hero:USER:CODE`), so rejoining on the same device skips the picker. Bailing after a wipe or leaving the room clears it
 
-### WebSocket message types
-| Type | Direction | Payload |
+### Live messages (Ably)
+| Event | Sent by | Payload |
 |---|---|---|
-| `chat:message` | server→all | `{ userId, username, text, ts }` |
-| `chat:send` | client→server | `{ text }` |
-| `vote:location` | client→server | `{ nodeId }` |
-| `vote:update` | server→all | `{ votes: {userId→nodeId} }` |
-| `vote:resolved` | server→all | `{ nodeId }` |
-| `presence` | server→all | `{ users: [{userId, username}] }` |
-| `game:state` | server→new joiner | `{ currentNode, party }` |
-| `party:update` | server→all | `{ party }` |
+| `chat:message` | browser directly, or Worker for Kevin | `{ userId, username, text, ts }` |
+| `vote:update` | Worker | `{ votes: {userId→nodeId} }` |
+| `vote:resolved` | Worker | `{ nodeId }` |
+| presence | browser | `{ username, heroId, location }` |
+
+### Votes
+`votes.cast()` → `POST /api/vote` → saved in D1 → `vote:update`. About 2s after every player present agrees, Kevin chimes in and `vote:resolved` goes out. Rules that matter:
+- Count people, not connections: presence lists a player twice for a while after a rejoin.
+- Votes from players who have left are ignored. Kevin never counts as a voter.
+- Worker code that runs after the response **must** use `ctx.waitUntil`. A bare `setTimeout` is dropped, which is what used to strand votes.
+
+### Not connected: old WebSocket code
+`socket.js` `connect()` is never called, and `gameRoom.js` has no binding or `/ws` route. Anything sent through `socket.js` goes nowhere: shop buy/sell, `inventory:sync`, `explore:resolved`, `chaos:update`, `game:field` and hidden spot sync. Sections below that describe those as server-synced are the intended design, not what runs today. Found by reading the code on 2026-12-27; moving them to Ably + Worker routes is still to do.
 
 ### Auth flow
 1. POST `/api/auth/register` or `/api/auth/login` → JWT
 2. JWT stored in `localStorage` as `tp_token`
-3. WS connect: `wss://host/ws?token=JWT&room=CODE`
-4. Worker verifies JWT → forwards user identity to DO via headers
+3. `GET /api/ably-token?room=CODE` → Worker verifies the JWT and signs an Ably token for that room only
+4. Browser connects to Ably with that token, using the user id as its client id
 
 ---
 
@@ -174,9 +185,8 @@ All five active — random pick per spawn.
 
 - Seeded in D1 as a real user row (`id: 'kevin-bot'`)
 - Never actually authenticates — server speaks for him directly
-- Lives in each GameRoom DO
-- Speaks via DO `alarm()` on a random 45–120s timer
-- Votes with the majority after a 15–40s delay (his vote appears to push consensus)
+- Speaks from the Worker, published to the room's Ably channel: `kevinCron.js` every 2 minutes, `kevinReply.js` when mentioned
+- Says a `vote` line about 2s after all players agree, and the trip starts right then. He has no real vote
 - Kevin is **never marked as a bot** to clients — appears in presence list normally
 - Lines in `worker/src/kevin.js`, contexts: idle / travel / vote / combat / arrive / death / rejoin
 - First message in a room uses `rejoin` lines, fires 0–6 min after players join (50% per 2-min cron tick)
@@ -189,11 +199,21 @@ All five active — random pick per spawn.
 ## Scenes — current status
 All core scenes exist. Key ones:
 - `Login.js` / `Lobby.js` / `Select.js` — auth + hero pick flow. Login tabs: "I have a game" / "New game". Register password placeholder: "create a password". Subtitle: "doing a game".
-- `Map.js` — world map, travel, encounters, vote system, node visual states (glow/pulse/dim), scheme panel, party sprites (hero + kevin_static at 0.16 scale, solo = hero only)
+- `Map.js` — world map, travel, encounters, vote system, node visual states (glow/pulse/dim), scheme panel, party sprites (hero + kevin_static at 0.16 scale, solo = hero only). Pan and zoom: see Phones below
 - `Field.js` — real-time trash mob phase. Mouse direction-latch controls (swipe to set heading, latch 300ms). Click restarts attack anim. Sprite-based mobs: walk→attack on proximity, death anim→vanish. Win/loss paintings full-screen on exit.
 - `Battle.js` — turn-based boss fight. Actions: Attack, Ability, Guard, Be a Dick. Boss moves weighted-random from `bosses.json`. Hit feedback: white flash + recoil tween + floating damage number (red party / gold boss). Attack name flashes center-screen in gold on each boss move. "Be a Dick" drags Kevin forward with `kevin:drag` anim + tween sequence (struggle → drag → hold → slink back). `item:used` event from HUD routes items in mid-fight.
 - `Dead.js` — party wipe. Tiered options: **Rejoin ($50)** full heal stay in place (if gold ≥ 50) + **Crawl to Paddy's** (cost scales with resources: free if gold ≥ 50, lose all gold if 0 < gold < 50, lose last item if gold = 0 + items, free floor if truly destitute) + **Bail** (full reset → Select). Crawl revives all party at 15% maxHp, sets currentNode to paddy.
 - `HUD.js` — persistent top overlay, dumpster bag button + live gold display (`$N` right of icon, polls update()), never pauses
+
+### Phones
+- "Mobile" in CSS = `max-width: 600px` (portrait) and `max-height: 500px` (landscape). In JS, `isTouch()` from `viewport.js`.
+- **Map** swaps the 960×540 canvas for one shaped like the screen (`useScreenCanvas`) and restores it when it sleeps or stops. All other scenes keep 960×540, so fights are still small in portrait.
+- Map has two cameras: one for the map (pans, zooms) and one fixed for UI. New objects land on the UI camera unless wrapped in `_world()`. UI coordinates stay 960×540 with (480, 270) mid-screen; use `viewRect()` to hug a screen edge.
+- Drag to pan; pinch, `+`/`−` or mouse wheel to zoom. Tapping picks the nearest location, so party sprites never block it.
+- **Hero picker** is a swipeable HTML overlay (`heroCarousel.js`), one hero per screen. Desktop keeps the grid.
+- **Loading screen** is HTML in `index.html`, driven by `loadingScreen.js`, so it shows before Phaser loads.
+- Phaser listens for touches on `window`. An HTML overlay must `stopPropagation` on touch/mouse events or taps also hit the canvas underneath.
+- iPhone browsers don't let a site force landscape. Make both orientations work.
 
 ### LocationMap (src/lib/locationMap.js)
 Spatial hotspot UI triggered when clicking current node. Shows top-down location background image with pulsing dots at positions defined in `map.json` (`hx`/`hy` normalized). Click dot → confirm modal. Each location's hotspots are fully data-driven.
@@ -229,8 +249,8 @@ Exists. Nodes: `paddy`, `wildwood`, `alley`, `mall`, `suburbs`, `dairy`. Each no
 
 ### Clicking a reachable node
 → Vote cast — pip appears on that node
-→ Other players + Kevin see it, vote
-→ Consensus (all players + Kevin same node) → travel (no scheme panel on travel anymore)
+→ Other players see it, vote
+→ Consensus (all players present, same node) → 2s later Kevin chimes in → travel (no scheme panel on travel anymore)
 → Tiny character sprites (hero + Kevin) move step-by-step along waypoints at 1100ms/step
 → Each step: roll encounter → if hit, Field scene → survive → resume
 → Arrive at destination → location panel opens
@@ -249,7 +269,7 @@ Five tags: `weird` `sneaky` `aggressive` `defensive` `selfish`
 
 Click → location panel closes → scheme panel → `_resolveExplore(node, schemePicked)`:
 - Snapshots GS state, calls `EventSystem.evaluate('onExplore', { nodeId, schemeTag })`, diffs state
-- Sends `explore:resolved` to server → server applies gold/items authoritatively, broadcasts dialog lines as `chat:message` to all players, broadcasts `game:field` if encounter effect present
+- _(Server sync not connected today, see Multiplayer)_ Sends `explore:resolved` to server → server applies gold/items authoritatively, broadcasts dialog lines as `chat:message` to all players, broadcasts `game:field` if encounter effect present
 - Initiating player sees result modal; all players see dialog in chat; inventory:sync updates everyone
 
 Each `tick_chaos` effect increments a per-location chaos counter (server-authoritative, synced via `chaos:update`). At `chaosLevel >= 3`, next `onArrive` fires the location boss event (`trigger_boss`).
@@ -287,7 +307,7 @@ Each location has a field boss — Sunny recurring character who shows up after 
 
 ## Location states
 
-Every location tracks state. Persisted in DO game state.
+Every location tracks state. Kept in each player's browser (`gameState.js`), not on the server.
 
 ```
 undiscovered → active → cleared → controlled
@@ -602,6 +622,8 @@ npx wrangler pages deploy dist --project-name=technopacalypse-app
 | Deploy command | `npx wrangler deploy` |
 | Builds for other branches | off (they would use the live database) |
 
+- Leave the build command empty. `npm run build` is the site's command; the Worker has no build script, so setting it fails every deploy (this happened on the first try).
+- A green check means the build finished. To confirm it's live, look for the active version under the Worker's Deployments tab.
 - `name` in `worker/wrangler.toml` must stay `technopacalypse`, or the build fails.
 - Deploys keep the Worker's secrets (`JWT_SECRET`, `ABLY_KEY`).
 - Deploys do not touch the database. Run changes to `worker/schema.sql` by hand before merging code that needs them.
