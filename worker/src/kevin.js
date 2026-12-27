@@ -19,6 +19,7 @@ const LINES = {
   combat: ['why is it looking at me', 'haha nice one', 'oh no', 'im helping right', 'guys'],
   arrive: ['we made it', 'that was fine', 'ok', 'nice'],
   death:  ['ow', 'guys', 'tell my dog i said hey', 'that hurt'],
+  mention: ['yeah?', 'im here', 'wait what did i do', 'sorry my dog was on the keyboard', 'did someone say kevin', 'hi yes', 'ok what'],
   rejoin: ['ok im back', 'sorry had to deal with something', 'what did i miss'],
 }
 

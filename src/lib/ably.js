@@ -51,10 +51,28 @@ export const chat = {
       userId: _userId, username: _username,
       text, ts: Date.now()
     })
+    // Chat skips the Worker, so tell it when someone says Kevin's name
+    if (/kevin/i.test(text) && !text.startsWith('/gang:')) pokeKevin(text)
   },
   on(fn) {
     channel.subscribe('chat:message', msg => fn(msg.data))
     return () => channel.unsubscribe('chat:message', fn)
+  }
+}
+
+async function pokeKevin(text) {
+  try {
+    const res = await fetch('/api/kevin/mention', {
+      method:  'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization:  `Bearer ${localStorage.getItem('tp_token')}`
+      },
+      body: JSON.stringify({ roomCode: _roomCode, text })
+    })
+    if (!res.ok) console.warn('Kevin did not hear that:', res.status)
+  } catch (err) {
+    console.warn('Kevin did not hear that:', err)
   }
 }
 
