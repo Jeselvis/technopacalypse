@@ -1,6 +1,5 @@
-// Phone version of the hero picker: one hero per screen, swipe for the next.
-// DOM overlay on top of the Select scene. game.css shows it only at the mobile
-// breakpoints, so rotating or resizing swaps pickers without any code here.
+// Hero picker: one hero per slide, swipe/arrow to browse, pick button to confirm.
+// DOM overlay on top of the Select scene. Shows on all screen sizes; CSS handles layout.
 
 export default class HeroCarousel {
   // heroes: rows from heroes.json. sprites: sprites.json. onPick(heroId)
@@ -10,14 +9,19 @@ export default class HeroCarousel {
     this._el = document.createElement('div')
     this._el.className = 'hero-carousel'
     this._el.innerHTML = `
-      <div class="hc-title">choose your problem</div>
+      <div class="hc-header">
+        <div class="hc-titles">
+          <div class="hc-game-title">TECHPOCALYPSE</div>
+          <div class="hc-subtitle">choose your problem</div>
+        </div>
+        <div class="hc-nav">
+          <button class="hc-arrow" data-step="-1" aria-label="Previous character">‹</button>
+          <div class="hc-dots">${heroes.map(() => '<span class="hc-dot"></span>').join('')}</div>
+          <button class="hc-arrow" data-step="1" aria-label="Next character">›</button>
+        </div>
+      </div>
       <div class="hc-track">
         ${heroes.map(h => _slide(h, sprites[h.id])).join('')}
-      </div>
-      <div class="hc-nav">
-        <button class="hc-arrow" data-step="-1" aria-label="Previous character">‹</button>
-        <div class="hc-dots">${heroes.map(() => '<span class="hc-dot"></span>').join('')}</div>
-        <button class="hc-arrow" data-step="1" aria-label="Next character">›</button>
       </div>
       <button class="btn hc-pick">My Problem Now</button>
     `
@@ -45,6 +49,14 @@ export default class HeroCarousel {
     }))
     this._el.querySelector('.hc-pick').addEventListener('click', () => onPick(heroes[this._index].id))
 
+    // Keyboard navigation on desktop
+    this._onKey = e => {
+      if (e.key === 'ArrowLeft')  this._track.scrollTo({ left: (this._index - 1) * this._track.clientWidth, behavior: 'smooth' })
+      else if (e.key === 'ArrowRight') this._track.scrollTo({ left: (this._index + 1) * this._track.clientWidth, behavior: 'smooth' })
+      else if (e.key === 'Enter') onPick(heroes[this._index].id)
+    }
+    window.addEventListener('keydown', this._onKey)
+
     // Rotating changes the slide width — stay on the same hero
     this._resize = new ResizeObserver(() => {
       this._track.scrollLeft = this._index * this._track.clientWidth
@@ -63,6 +75,7 @@ export default class HeroCarousel {
 
   destroy() {
     this._resize.disconnect()
+    window.removeEventListener('keydown', this._onKey)
     this._el.remove()
   }
 }
@@ -74,15 +87,24 @@ function _slide(h, sprite) {
       <div class="hc-info">
         <div class="hc-name">${h.name}</div>
         <div class="hc-desc">${h.description}</div>
-        <div class="hc-stats">
-          <span>HP <b>${h.hp}</b></span>
-          <span>ATTACK <b>${h.attack}</b></span>
-          <span>SPEED <b>${h.speed}</b></span>
+        <div class="hc-bars">
+          ${_bar('HP',  h.hp,     510)}
+          ${_bar('ATK', h.attack, 105)}
+          ${_bar('SPD', h.speed,  200)}
         </div>
-        <div class="hc-ability"><b>${h.ability.name}</b> ${_abilityText(h.ability)}</div>
+        <div class="hc-ability"><b>${h.ability.name}</b> — ${_abilityText(h.ability)}</div>
       </div>
     </div>
   `
+}
+
+function _bar(label, val, max) {
+  const pct = Math.round(val / max * 100)
+  return `<div class="hc-bar-row">
+    <span class="hc-bar-label">${label}</span>
+    <div class="hc-bar-track"><div class="hc-bar-fill" style="width:${pct}%"></div></div>
+    <span class="hc-bar-num">${val}</span>
+  </div>`
 }
 
 function _abilityText({ damage, heal, selfDamage }) {

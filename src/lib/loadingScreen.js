@@ -7,14 +7,16 @@ const LOAD_MESSAGES = [
   "Paladin is finding something in the walls.",
   "Deacon is doing a karate stance.",
   "Bard is practicing her acting.",
-  "Kevin is almost ready. He swears.",
   "Baron is eating something.",
   "Godling is being the best.",
   "Paladin is huffing something.",
   "Deacon is performing an ocular pat-down.",
   "Bard is being underestimated.",
-  "Kevin is handling a situation.",
-  "[Kevin] ok im here. what did i miss",
+  "The gang is failing through a HR Seminar.",
+  "Deacon is crotch-lifting Bard over his head.",
+  "Baron has only a little time left - he's getting weird with it.",
+  "Baron and Godling are browsing the buffet at an orgy.",
+  "Godling and Paladin are practicing for their band's, 'Electric Dream Machine', debut."
 ]
 
 const el  = document.getElementById('loading')
