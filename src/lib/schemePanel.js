@@ -241,13 +241,14 @@ export default class SchemePanel {
     this._fadeAndClose(false)
   }
 
-  _finish(picked) {
+  _finish(callOnDone) {
     this._timer?.remove()
     this._timer = null
-    this._fadeAndClose(picked)
+    this._fadeAndClose(callOnDone)
   }
 
   _fadeAndClose(callOnDone) {
+    const picked  = this._selected
     const c       = this._container
     const onDone  = this._onDone
     this._container = null
@@ -258,14 +259,14 @@ export default class SchemePanel {
     if (this._phoneTimer) {
       this._phoneTimer = null
       c?.destroy()
-      if (callOnDone) onDone?.()
+      if (callOnDone) onDone?.(picked)
     } else if (c) {
       this.scene.tweens.add({
         targets: c, alpha: 0, duration: 200,
-        onComplete: () => { c.destroy(); if (callOnDone) onDone?.() }
+        onComplete: () => { c.destroy(); if (callOnDone) onDone?.(picked) }
       })
     } else {
-      if (callOnDone) onDone?.()
+      if (callOnDone) onDone?.(picked)
     }
   }
 
