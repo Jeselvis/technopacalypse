@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import { makeActor } from '../actors.js'
 import { init as initGS } from '../lib/gameState.js'
+import { saveHeroPick } from '../lib/heroPick.js'
 
 export default class Select extends Phaser.Scene {
   constructor() { super('Select') }
@@ -34,6 +35,7 @@ export default class Select extends Phaser.Scene {
       s.on('pointerover', () => this.descText.setText(h.description))
       s.on('pointerout',  () => this.descText.setText(''))
       s.on('pointerdown', () => {
+        saveHeroPick(this.registry.get('userId'), this.registry.get('roomCode'), h.id)
         initGS(this.registry, h.id, this.cache.json.get('heroes'))
         this.scene.start('Map', { heroId: h.id })
       })

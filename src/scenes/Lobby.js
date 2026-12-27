@@ -2,6 +2,8 @@ import Phaser from 'phaser'
 import { getSession, logout, createRoom, joinRoom } from '../lib/api.js'
 import { connect as ablyConnect } from '../lib/ably.js'
 import { initChat } from '../lib/chatPanel.js'
+import { getHeroPick, clearHeroPick } from '../lib/heroPick.js'
+import { init as initGS } from '../lib/gameState.js'
 
 export default class Lobby extends Phaser.Scene {
   constructor() { super('Lobby') }
@@ -175,10 +177,18 @@ export default class Lobby extends Phaser.Scene {
 
   startGame() {
     this.destroy()
-    this.scene.start('Select')
+
+    // Already picked a hero in this room — skip the picker
+    const heroes = this.cache.json.get('heroes')
+    const heroId = getHeroPick(this.session.user.id, this.roomCode, heroes)
+    if (!heroId) return this.scene.start('Select')
+
+    initGS(this.registry, heroId, heroes)
+    this.scene.start('Map', { heroId })
   }
 
   leaveRoom() {
+    clearHeroPick(this.session.user.id, this.roomCode)
     this.roomCode = null
     this.registry.remove('roomCode')
     localStorage.removeItem('tp_last_room')
