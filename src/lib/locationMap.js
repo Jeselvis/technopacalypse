@@ -5,6 +5,7 @@ import SocialEncounter from './socialEncounter.js'
 import { hiddenSpotActions } from './socket.js'
 import { inventoryActions, exploreActions } from './socket.js'
 import ShopOverlay from './shopOverlay.js'
+import { queueImage } from './assets.js'
 import { isTouch, viewRect, COVER } from './viewport.js'
 
 // Desktop art panel — left side, full height
@@ -32,6 +33,7 @@ export default class LocationMap {
     this._node  = node
     this.isOpen = true
     this._render(node)
+    this._loadArt(node)
   }
 
   close() {
@@ -48,6 +50,16 @@ export default class LocationMap {
     if (!this.isOpen) return
     this._container?.destroy()
     this._render(this._node)
+  }
+
+  // Usually here already (Map fetches it in the background). If not, draw it in when it lands.
+  _loadArt(node) {
+    const { load, textures } = this.scene
+    const key = 'bg_' + node.id
+    if (textures.exists(key)) return
+    load.once('filecomplete-image-' + key, () => { if (this._node === node) this.relayout() })
+    queueImage(this.scene, key)
+    load.start()
   }
 
   // Where the location art goes, in UI coordinates

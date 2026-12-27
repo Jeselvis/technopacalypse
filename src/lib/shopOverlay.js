@@ -3,9 +3,9 @@ import { inventoryActions } from './socket.js'
 
 // Frame paths — Artemis idle animation
 const FRAMES = [
-  'assets/shop_artemis_1.png',
-  'assets/shop_artemis_2.png',
-  'assets/shop_artemis_3.png',
+  'assets/shop_artemis_1.webp',
+  'assets/shop_artemis_2.webp',
+  'assets/shop_artemis_3.webp',
 ]
 
 export default class ShopOverlay {
@@ -138,7 +138,7 @@ export default class ShopOverlay {
     const icon   = item.icon ?? ('icon_' + item.id)
     return `
       <div class="shop-row ${item.isReturn ? 'shop-row-return' : ''}">
-        <img class="shop-item-icon" src="assets/${icon}.png" onerror="this.style.display='none'" />
+        <img class="shop-item-icon" src="assets/${icon}.webp" onerror="this.style.display='none'" />
         <div class="shop-item-info">
           <div class="shop-item-name">${item.name ?? item.id}</div>
           <div class="shop-item-desc">${item.description ?? ''}</div>
@@ -153,7 +153,7 @@ export default class ShopOverlay {
     const icon      = item.icon ?? ('icon_' + item.id)
     return `
       <div class="shop-row">
-        <img class="shop-item-icon" src="assets/${icon}.png" onerror="this.style.display='none'" />
+        <img class="shop-item-icon" src="assets/${icon}.webp" onerror="this.style.display='none'" />
         <div class="shop-item-info">
           <div class="shop-item-name">${item.name ?? item.id} ${item.qty > 1 ? `<span class="shop-qty">×${item.qty}</span>` : ''}</div>
           <div class="shop-item-desc">${item.description ?? ''}</div>

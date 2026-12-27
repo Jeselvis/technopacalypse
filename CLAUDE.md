@@ -27,14 +27,16 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 │   ├── main.js              — Phaser bootstrap
 │   ├── actors.js            — makeActor, play, background helpers
 │   ├── scenes/
-│   │   ├── Boot.js          — preloads sprites.json, spritesheets, static images
+│   │   ├── Boot.js          — preloads JSON + hero standing pictures
 │   │   ├── Login.js         — register/login + create/join room (TODO)
 │   │   ├── Select.js        — hero picker
 │   │   ├── Field.js         — real-time trash mob phase
 │   │   └── Battle.js        — boss fight (turn-based)
 │   └── lib/
 │       ├── api.js           — fetch wrapper (auth, rooms)
-│       └── socket.js        — WebSocket wrapper (chat, votes, presence)
+│       ├── socket.js        — WebSocket wrapper (chat, votes, presence)
+│       ├── loadingScreen.js — HTML loading screen (markup in index.html)
+│       └── assets.js        — on-demand art loading + animation setup
 ├── worker/
 │   ├── wrangler.toml        — CF config (fill in D1 database_id after create)
 │   ├── schema.sql           — D1 schema + Kevin seed row
@@ -44,19 +46,23 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 │       ├── auth.js          — register/login handlers, PBKDF2, JWT sign/verify
 │       └── kevin.js         — Kevin bot lines, delay constants
 ├── public/
-│   ├── assets/              — spritesheets + static images (clean named)
+│   ├── assets/              — what players download: small .webp files, generated from art/ (never edit by hand)
 │   └── data/
 │       ├── sprites.json     — sprite config (file, frameSize, anims, scale, flip)
 │       ├── heroes.json      — hero stats
 │       └── bosses.json      — boss stats + moves
+├── art/                     — full-size originals (clean named), never shipped
+├── tools/compress_art.py    — art/*.png → public/assets/*.webp
 └── raw/                     — original source art (space-named, untouched)
 ```
+
+**Adding or changing art:** save the PNG in `art/`, run `python3 tools/compress_art.py`, reference the `.webp` name in `sprites.json`. Never put a PNG in `public/assets/`: the originals total 233 MB, the generated files 16 MB, and players are mostly on phones.
 
 ---
 
 ## Sprite system
 
-- `sprites.json` drives everything — Boot.js reads it dynamically
+- `sprites.json` drives everything. Boot.js loads only the heroes' standing pictures; each scene queues the rest in `preload()` via `src/lib/assets.js`, and Map fetches the likely next fight and location art in the background. A scene that shows new art must queue it, or it falls back to a placeholder box.
 - `file`: attack spritesheet → loaded as `id` texture
 - `staticFile`: standing image → loaded as `id_static` texture
 - `deadFile`: death spritesheet → loaded as `id_dead`, registered as `id:defeated` anim (plays once)
@@ -71,7 +77,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 - Sprite origin is **(0.5, 1)** (bottom-center) — prevents vertical jump on texture swap
 - Shadow ellipse created before sprite (renders beneath), synced to sprite position each frame in update()
 
-### Mob types (`MOB_TYPES` in Field.js)
+### Mob types (`MOB_TYPES` in src/lib/assets.js)
 All five active — random pick per spawn.
 - `mob_rat` — city rat. Walk→attack on proximity (55px), death anim 10 frames.
 - `mob_margaret` — Margaret McPoyle. 312×424 frame, scale 0.3, 6-frame anims.
@@ -864,7 +870,7 @@ Cross-room chat so players can talk across groups. Ably already supports multipl
 
 ### Shop overlay (`src/lib/shopOverlay.js`) ✅ Built
 Full-screen overlay replaces the old Phaser sub-panel shop.
-- **Left 60%:** Artemis pixel art background cycling through 3 animation frames every 2.6s (opacity crossfade). Frames: `shop_artemis_1/2/3.png` in `public/assets/`.
+- **Left 60%:** Artemis pixel art background cycling through 3 animation frames every 2.6s (opacity crossfade). Frames: `shop_artemis_1/2/3.webp` in `public/assets/`.
 - **Right 40%:** scrollable item list — shop items (buy) + returned location items (take) + party inventory (sell).
 - **Sync flow:** `inventoryActions.check(nodeId)` fires before display, waits for `inventory:sync` before rendering. Same on every buy transaction.
 - **Race-condition-safe sell:** right before `inventoryActions.sell()` fires, re-checks state. If another player already sold the item between picker-open and confirm, shows toast "already gone — somebody got there first" and refreshes without selling.

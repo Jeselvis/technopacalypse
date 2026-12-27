@@ -1,12 +1,12 @@
 {
   "_help": "Put a sheet in public/assets/, set file to its name, then paste frame sizes and anims from the slicer at /tools/sprites.html. file: null draws a placeholder box. For backgrounds just set file.",
   "paladin": {
-    "file": "paladin-attack.png",
-    "staticFile": "paladin-static.png",
-    "deadFile": "paladin-dead.png",
-    "walkFile": "paladin-walk.png",
-    "walkRightFile": "paladin-walk-right.png",
-    "attackRightFile": "paladin-attack-right.png",
+    "file": "paladin-attack.webp",
+    "staticFile": "paladin-static.webp",
+    "deadFile": "paladin-dead.webp",
+    "walkFile": "paladin-walk.webp",
+    "walkRightFile": "paladin-walk-right.webp",
+    "attackRightFile": "paladin-attack-right.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.3,
@@ -18,12 +18,12 @@
     }
   },
   "deacon": {
-    "file": "deacon-attack.png",
-    "staticFile": "deacon-static.png",
-    "deadFile": "deacon-dead.png",
-    "walkFile": "deacon-walk.png",
-    "walkRightFile": "deacon-walk-right.png",
-    "attackRightFile": "deacon-attack-right.png",
+    "file": "deacon-attack.webp",
+    "staticFile": "deacon-static.webp",
+    "deadFile": "deacon-dead.webp",
+    "walkFile": "deacon-walk.webp",
+    "walkRightFile": "deacon-walk-right.webp",
+    "attackRightFile": "deacon-attack-right.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.3,
@@ -32,12 +32,12 @@
     }
   },
   "godling": {
-    "file": "godling-attack.png",
-    "staticFile": "godling-static.png",
-    "deadFile": "godling-dead.png",
-    "walkFile": "godling-walk.png",
-    "walkRightFile": "godling-walk-right.png",
-    "attackRightFile": "godling-attack-right.png",
+    "file": "godling-attack.webp",
+    "staticFile": "godling-static.webp",
+    "deadFile": "godling-dead.webp",
+    "walkFile": "godling-walk.webp",
+    "walkRightFile": "godling-walk-right.webp",
+    "attackRightFile": "godling-attack-right.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.3,
@@ -46,12 +46,12 @@
     }
   },
   "bard": {
-    "file": "bard-attack.png",
-    "staticFile": "bard-static.png",
-    "deadFile": "bard-dead.png",
-    "walkFile": "bard-walk.png",
-    "walkRightFile": "bard-walk-right.png",
-    "attackRightFile": "bard-attack-right.png",
+    "file": "bard-attack.webp",
+    "staticFile": "bard-static.webp",
+    "deadFile": "bard-dead.webp",
+    "walkFile": "bard-walk.webp",
+    "walkRightFile": "bard-walk-right.webp",
+    "attackRightFile": "bard-attack-right.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.3,
@@ -63,12 +63,12 @@
     }
   },
   "baron": {
-    "file": "baron-attack.png",
-    "staticFile": "baron-static.png",
-    "deadFile": "baron-dead.png",
-    "walkFile": "baron-walk.png",
-    "walkRightFile": "baron-walk-right.png",
-    "attackRightFile": "baron-attack-right.png",
+    "file": "baron-attack.webp",
+    "staticFile": "baron-static.webp",
+    "deadFile": "baron-dead.webp",
+    "walkFile": "baron-walk.webp",
+    "walkRightFile": "baron-walk-right.webp",
+    "attackRightFile": "baron-attack-right.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.3,
@@ -77,12 +77,12 @@
     }
   },
   "cleric": {
-    "file": "cleric-attack.png",
-    "staticFile": "cleric-static.png",
-    "deadFile": "cleric-dead.png",
-    "walkFile": "cleric-walk.png",
-    "walkRightFile": "cleric-walk-right.png",
-    "attackRightFile": "cleric-attack-right.png",
+    "file": "cleric-attack.webp",
+    "staticFile": "cleric-static.webp",
+    "deadFile": "cleric-dead.webp",
+    "walkFile": "cleric-walk.webp",
+    "walkRightFile": "cleric-walk-right.webp",
+    "attackRightFile": "cleric-attack-right.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.3,
@@ -91,13 +91,13 @@
     }
   },
   "furlord": {
-    "file": "furlord-attack.png",
-    "staticFile": "furlord-static.png",
-    "deadFile": "furlord-dead.png",
-    "walkFile": "furlord-walk.png",
-    "walkRightFile": "furlord-walk-right.png",
-    "attackRightFile": "furlord-attack-right.png",
-    "altFile": "furlord-attack2.png",
+    "file": "furlord-attack.webp",
+    "staticFile": "furlord-static.webp",
+    "deadFile": "furlord-dead.webp",
+    "walkFile": "furlord-walk.webp",
+    "walkRightFile": "furlord-walk-right.webp",
+    "attackRightFile": "furlord-attack-right.webp",
+    "altFile": "furlord-attack2.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.3,
@@ -106,12 +106,12 @@
     }
   },
   "kevin": {
-    "file": "kevin-attack.png",
-    "staticFile": "kevin-static.png",
-    "deadFile": "kevin-dead.png",
-    "walkFile": "kevin-walk.png",
-    "walkRightFile": "kevin-walk-right.png",
-    "attackRightFile": "kevin-attack-right.png",
+    "file": "kevin-attack.webp",
+    "staticFile": "kevin-static.webp",
+    "deadFile": "kevin-dead.webp",
+    "walkFile": "kevin-walk.webp",
+    "walkRightFile": "kevin-walk-right.webp",
+    "attackRightFile": "kevin-attack-right.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.3,
@@ -119,13 +119,13 @@
       "attack": [0, 7]
     },
     "moves": [
-      { "id": "drag", "file": "kevin-drag.png" }
+      { "id": "drag", "file": "kevin-drag.webp" }
     ]
   },
   "milk": {
-    "file": "milk-attack.png",
-    "staticFile": "milk-static.png",
-    "deadFile": "milk-dead.png",
+    "file": "milk-attack.webp",
+    "staticFile": "milk-static.webp",
+    "deadFile": "milk-dead.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 2.5,
@@ -133,14 +133,14 @@
       "attack": [0, 7]
     },
     "moves": [
-      { "id": "jet",     "file": "milk-jet.png" },
-      { "id": "special", "file": "milk-special.png" }
+      { "id": "jet",     "file": "milk-jet.webp" },
+      { "id": "special", "file": "milk-special.webp" }
     ]
   },
   "cricket": {
-    "file": "mob_rickety_attack.png",
-    "staticFile": "mob_rickety_static.png",
-    "deadFile": "mob_rickety_dead.png",
+    "file": "mob_rickety_attack.webp",
+    "staticFile": "mob_rickety_static.webp",
+    "deadFile": "mob_rickety_dead.webp",
     "deadFrames": 6,
     "frameWidth": 657,
     "frameHeight": 735,
@@ -153,11 +153,11 @@
     }
   },
   "foxy": {
-    "file": "foxy-attack.png",
-    "staticFile": "foxy-static.png",
-    "walkFile": "foxy-walk.png",
-    "walkRightFile": "foxy-walk-right.png",
-    "deadFile": "foxy-dead.png",
+    "file": "foxy-attack.webp",
+    "staticFile": "foxy-static.webp",
+    "walkFile": "foxy-walk.webp",
+    "walkRightFile": "foxy-walk-right.webp",
+    "deadFile": "foxy-dead.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.5,
@@ -166,9 +166,9 @@
     }
   },
   "artemis": {
-    "file": "artemis-attack.png",
-    "staticFile": "artemis-static.png",
-    "deadFile": "artemis-dead.png",
+    "file": "artemis-attack.webp",
+    "staticFile": "artemis-static.webp",
+    "deadFile": "artemis-dead.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.5,
@@ -177,11 +177,11 @@
     }
   },
   "mob_snail": {
-    "file": "mob_snail-attack.png",
-    "staticFile": "mob_snail-static.png",
-    "walkFile": "mob_snail-walk.png",
-    "walkRightFile": "mob_snail-walk-right.png",
-    "deadFile": "mob_snail-dead.png",
+    "file": "mob_snail-attack.webp",
+    "staticFile": "mob_snail-static.webp",
+    "walkFile": "mob_snail-walk.webp",
+    "walkRightFile": "mob_snail-walk-right.webp",
+    "deadFile": "mob_snail-dead.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.5,
@@ -191,10 +191,10 @@
     }
   },
   "mob_rat": {
-    "file": "mob_rat-attack.png",
-    "staticFile": "mob_rat-static.png",
-    "walkFile": "mob_rat-walk.png",
-    "deadFile": "mob_rat-dead.png",
+    "file": "mob_rat-attack.webp",
+    "staticFile": "mob_rat-static.webp",
+    "walkFile": "mob_rat-walk.webp",
+    "deadFile": "mob_rat-dead.webp",
     "deadFrames": 10,
     "frameWidth": 48,
     "frameHeight": 80,
@@ -208,10 +208,10 @@
     }
   },
   "mob_margaret": {
-    "file": "mob_margaret_attack.png",
-    "staticFile": "mob_margaret_static.png",
-    "walkFile": "mob_margaret_walk.png",
-    "deadFile": "mob_margaret_dead.png",
+    "file": "mob_margaret_attack.webp",
+    "staticFile": "mob_margaret_static.webp",
+    "walkFile": "mob_margaret_walk.webp",
+    "deadFile": "mob_margaret_dead.webp",
     "walkFrames": 6,
     "deadFrames": 6,
     "frameWidth": 312,
@@ -226,10 +226,10 @@
     }
   },
   "mob_maureen": {
-    "file": "mob_maureen_attack.png",
-    "staticFile": "mob_maureen_static.png",
-    "walkFile": "mob_maureen_walk.png",
-    "deadFile": "mob_maureen_dead.png",
+    "file": "mob_maureen_attack.webp",
+    "staticFile": "mob_maureen_static.webp",
+    "walkFile": "mob_maureen_walk.webp",
+    "deadFile": "mob_maureen_dead.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.3,
@@ -242,10 +242,10 @@
     }
   },
   "mob_lepercorn": {
-    "file": "mob_lepercorn_attack.png",
-    "staticFile": "mob_lepercorn_static.png",
-    "walkFile": "mob_lepercorn_walk.png",
-    "deadFile": "mob_lepercorn_dead.png",
+    "file": "mob_lepercorn_attack.webp",
+    "staticFile": "mob_lepercorn_static.webp",
+    "walkFile": "mob_lepercorn_walk.webp",
+    "deadFile": "mob_lepercorn_dead.webp",
     "walkFrames": 6,
     "deadFrames": 6,
     "frameWidth": 170,
@@ -260,10 +260,10 @@
     }
   },
   "mob_rickety": {
-    "file": "mob_rickety_attack.png",
-    "staticFile": "mob_rickety_static.png",
-    "walkFile": "mob_rickety_walk.png",
-    "deadFile": "mob_rickety_dead.png",
+    "file": "mob_rickety_attack.webp",
+    "staticFile": "mob_rickety_static.webp",
+    "walkFile": "mob_rickety_walk.webp",
+    "deadFile": "mob_rickety_dead.webp",
     "walkFrames": 6,
     "deadFrames": 6,
     "frameWidth": 657,
@@ -278,11 +278,11 @@
     }
   },
   "mob_wayne": {
-    "file": "mob_wayne_attack.png",
-    "staticFile": "mob_wayne_static.png",
-    "walkFile": "mob_wayne_walk.png",
-    "walkRightFile": "mob_wayne_walk_right.png",
-    "deadFile": "mob_wayne_dead.png",
+    "file": "mob_wayne_attack.webp",
+    "staticFile": "mob_wayne_static.webp",
+    "walkFile": "mob_wayne_walk.webp",
+    "walkRightFile": "mob_wayne_walk_right.webp",
+    "deadFile": "mob_wayne_dead.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.5,
@@ -295,11 +295,11 @@
     }
   },
   "mob_lawyer": {
-    "file": "mob_lawyer_attack.png",
-    "staticFile": "mob_lawyer_static.png",
-    "walkFile": "mob_lawyer_walk.png",
-    "walkRightFile": "mob_lawyer_walk_right.png",
-    "deadFile": "mob_lawyer_dead.png",
+    "file": "mob_lawyer_attack.webp",
+    "staticFile": "mob_lawyer_static.webp",
+    "walkFile": "mob_lawyer_walk.webp",
+    "walkRightFile": "mob_lawyer_walk_right.webp",
+    "deadFile": "mob_lawyer_dead.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.5,
@@ -312,9 +312,9 @@
     }
   },
   "mob_macs_mom": {
-    "file": "mob_macs_mom_attack.png",
-    "staticFile": "mob_macs_mom_static.png",
-    "deadFile": "mob_macs_mom_dead.png",
+    "file": "mob_macs_mom_attack.webp",
+    "staticFile": "mob_macs_mom_static.webp",
+    "deadFile": "mob_macs_mom_dead.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.5,
@@ -326,103 +326,109 @@
     }
   },
   "portrait_bonnie": {
-    "file": "portrait_bonnie.png"
+    "file": "portrait_bonnie.webp"
   },
   "portrait_waitress": {
-    "file": "portrait_waitress.png"
+    "file": "portrait_waitress.webp"
   },
   "portrait_wally": {
-    "file": "portrait_wally.png"
+    "file": "portrait_wally.webp"
   },
   "icon_poppins": {
-    "file": "icon_poppins.png"
+    "file": "icon_poppins.webp"
   },
   "icon_dees_braid": {
-    "file": "icon_dees_braid.png"
+    "file": "icon_dees_braid.webp"
   },
   "bg_field": {
-    "file": "bg-field.png"
+    "file": "bg-field.webp"
+  },
+  "bg_victory": {
+    "file": "bg_victory.webp"
+  },
+  "bg_defeat": {
+    "file": "bg_defeat.webp"
   },
   "bg_milk": {
     "file": "bg-milk.webp"
   },
   "bg_map": {
-    "file": "bg-map.png"
+    "file": "bg-map.webp"
   },
   "bg_paddy": {
-    "file": "bg_paddy.png"
+    "file": "bg_paddy.webp"
   },
   "bg_alley": {
-    "file": "bg_alley.png"
+    "file": "bg_alley.webp"
   },
   "bg_battle_alley": {
-    "file": "bg_battle_alley.png"
+    "file": "bg_battle_alley.webp"
   },
   "bg_battle_mall": {
-    "file": "bg_battle_mall.png"
+    "file": "bg_battle_mall.webp"
   },
   "bg_battle_suburbs": {
-    "file": "bg_battle_suburbs.png"
+    "file": "bg_battle_suburbs.webp"
   },
   "bg_battle_wildwood": {
-    "file": "bg_battle_wildwood.png"
+    "file": "bg_battle_wildwood.webp"
   },
   "bg_battle_paddy": {
-    "file": "bg_battle_paddy.png"
+    "file": "bg_battle_paddy.webp"
   },
   "bg_battle_dairy": {
-    "file": "bg_battle_dairy.png"
+    "file": "bg_battle_dairy.webp"
   },
   "bg_mall": {
-    "file": "bg_mall.png"
+    "file": "bg_mall.webp"
   },
   "bg_suburbs": {
-    "file": "bg_suburbs.png"
+    "file": "bg_suburbs.webp"
   },
   "bg_wildwood": {
-    "file": "bg_wildwood.png"
+    "file": "bg_wildwood.webp"
   },
   "bg_dairy": {
-    "file": "bg_dairy.png"
+    "file": "bg_dairy.webp"
   },
   "icon_bag": {
-    "file": "icon_bag.png"
+    "file": "icon_bag.webp"
   },
   "icon_fight_milk": {
-    "file": "icon_fight_milk.png"
+    "file": "icon_fight_milk.webp"
   },
   "icon_wolf_cola": {
-    "file": "icon_wolf_cola.png"
+    "file": "icon_wolf_cola.webp"
   },
   "icon_green_man": {
-    "file": "icon_green_man.png"
+    "file": "icon_green_man.webp"
   },
   "icon_kitten_mittens": {
-    "file": "icon_kitten_mittens.png"
+    "file": "icon_kitten_mittens.webp"
   },
   "icon_mcpoyle_milk": {
-    "file": "icon_mcpoyle_milk.png"
+    "file": "icon_mcpoyle_milk.webp"
   },
   "icon_rum_ham": {
-    "file": "icon_rum_ham.png"
+    "file": "icon_rum_ham.webp"
   },
   "icon_beer": {
-    "file": "icon_beer.png"
+    "file": "icon_beer.webp"
   },
   "icon_trash_bag": {
-    "file": "icon_trash_bag.png"
+    "file": "icon_trash_bag.webp"
   },
   "icon_spray_tan": {
-    "file": "icon_spray_tan.png"
+    "file": "icon_spray_tan.webp"
   },
   "icon_blowout": {
-    "file": "icon_blowout.png"
+    "file": "icon_blowout.webp"
   },
   "mob_beach_dog": {
-    "file": "mob_beach_dog_attack.png",
-    "staticFile": "mob_beach_dog_static.png",
-    "walkFile": "mob_beach_dog_walk.png",
-    "deadFile": "mob_beach_dog_dead.png",
+    "file": "mob_beach_dog_attack.webp",
+    "staticFile": "mob_beach_dog_static.webp",
+    "walkFile": "mob_beach_dog_walk.webp",
+    "deadFile": "mob_beach_dog_dead.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.25,
@@ -435,10 +441,10 @@
     }
   },
   "mob_maureen_cat": {
-    "file": "mob_maureen_cat_attack.png",
-    "staticFile": "mob_maureen_cat_static.png",
-    "walkFile": "mob_maureen_cat_walk.png",
-    "deadFile": "mob_maureen_cat_dead.png",
+    "file": "mob_maureen_cat_attack.webp",
+    "staticFile": "mob_maureen_cat_static.webp",
+    "walkFile": "mob_maureen_cat_walk.webp",
+    "deadFile": "mob_maureen_cat_dead.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.3,
@@ -451,8 +457,8 @@
     }
   },
   "da_maniac": {
-    "file": "da_maniac_invigaron.png",
-    "staticFile": "da_maniac_static.png",
+    "file": "da_maniac_invigaron.webp",
+    "staticFile": "da_maniac_static.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 2.5,
@@ -465,11 +471,11 @@
     "moves": [
       {
         "id": "lamp",
-        "file": "da_maniac_lamp.png"
+        "file": "da_maniac_lamp.webp"
       },
       {
         "id": "demons",
-        "file": "da_maniac_demons.png"
+        "file": "da_maniac_demons.webp"
       }
     ]
   }
