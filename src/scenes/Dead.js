@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { getGold, spendGold, healParty, getParty, getInventory, useItem, updateMember, setCurrentNode } from '../lib/gameState.js'
+import { clearHeroPick } from '../lib/heroPick.js'
 
 const REJOIN_COST = 50
 const CRAWL_HP_PCT = 0.15
@@ -99,6 +100,7 @@ export default class Dead extends Phaser.Scene {
       yes.on('pointerout',  () => yes.setColor('#ff4f6a'))
       yes.on('pointerdown', () => {
         localStorage.removeItem('tp_last_room')
+        clearHeroPick(this.registry.get('userId'), this.registry.get('roomCode'))
         this.scene.start('Select')
       })
       no.on('pointerdown', () => [overlay, box, warn, sub, yes, no].forEach(o => o.destroy()))
