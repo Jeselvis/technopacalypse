@@ -839,6 +839,11 @@ export default class Map extends Phaser.Scene {
       this.hintText.setText('the gang regroups...')
       return
     }
+    // Fight came from stirring things up at a location, not from the road — nowhere to resume to
+    if (!path) {
+      this.hintText.setText('')
+      return
+    }
     this.stepAlongPath(path, idx + 1, targetId)
   }
 
