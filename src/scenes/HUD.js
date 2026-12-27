@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import InventoryPanel from '../lib/inventoryPanel.js'
 import * as GS from '../lib/gameState.js'
+import { viewRect, centerUiCamera } from '../lib/viewport.js'
 
 // Always-on-top scene. Never paused. Never stopped.
 // Renders over Field, Map, Battle — anything.
@@ -15,8 +16,11 @@ export default class HUD extends Phaser.Scene {
     // Dumpster icon — bottom-left, 54px, well clear of chat panel
     const SIZE = 54
     const PAD  = 12
-    const cx   = PAD + SIZE / 2
-    const cy   = 540 - PAD - SIZE / 2
+    const corner = () => {
+      const v = viewRect(this)
+      return { cx: v.x + PAD + SIZE / 2, cy: v.y + v.h - PAD - SIZE / 2 }
+    }
+    const { cx, cy } = corner()
 
     // Visible backing so icon reads against any background
     const backing = this.add.rectangle(cx, cy, SIZE + 8, SIZE + 8, 0x2a1a4a)
@@ -26,10 +30,10 @@ export default class HUD extends Phaser.Scene {
       ? this.add.image(cx, cy, 'icon_bag')
           .setDisplaySize(SIZE, SIZE).setDepth(100).setInteractive({ useHandCursor: true })
           .setAlpha(0.9)
-      : this.add.text(PAD, 540 - PAD - 20, '[ BAG ]', {
+      : this.add.text(cx, cy, '[ BAG ]', {
           fontFamily: 'monospace', fontSize: 13, color: '#7a6a9a',
           backgroundColor: '#2a1a4a', padding: { x: 6, y: 4 }
-        }).setOrigin(0, 1).setDepth(100).setInteractive({ useHandCursor: true })
+        }).setOrigin(0.5).setDepth(100).setInteractive({ useHandCursor: true })
 
     bagBtn.on('pointerover', () => { bagBtn.setAlpha(1); backing.setStrokeStyle(2, 0xffc93b) })
     bagBtn.on('pointerout',  () => { bagBtn.setAlpha(0.9); backing.setStrokeStyle(2, 0x5a4a7a) })
@@ -55,6 +59,19 @@ export default class HUD extends Phaser.Scene {
       fontFamily: 'monospace', fontSize: 11, color: '#b6ff3b',
       backgroundColor: '#0d0716', padding: { x: 4, y: 3 }
     }).setOrigin(0, 0.5).setDepth(100).setAlpha(0.9)
+
+    // The map uses a screen-shaped canvas on phones — stay in the corner
+    const layout = () => {
+      const { cx, cy } = corner()
+      centerUiCamera(this, this.cameras.main)
+      backing.setPosition(cx, cy)
+      bagBtn.setPosition(cx, cy)
+      this._goldTxt.setPosition(cx + (SIZE + 8) / 2 + 8, cy)
+      if (this.inventoryPanel.isOpen) this.inventoryPanel.refresh()
+    }
+    this.scale.on('resize', layout)
+    this.events.once('shutdown', () => this.scale.off('resize', layout))
+    layout()
   }
 
   update() {

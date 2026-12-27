@@ -1,4 +1,5 @@
 import { TAGS, setScheme, lockToDestination, clearScheme } from '../systems/SchemeSystem.js'
+import { COVER } from './viewport.js'
 
 const TAG_LABELS = {
   weird:      'wildcard, bitches!',
@@ -67,7 +68,7 @@ export default class SchemePanel {
     const top = cy - PH / 2
 
     // Dim
-    objs.push(scene.add.rectangle(0, 0, 960, 540, 0x000000, 0.55).setOrigin(0, 0))
+    objs.push(scene.add.rectangle(480, 270, COVER, COVER, 0x000000, 0.55))
 
     // Panel
     objs.push(scene.add.rectangle(cx, cy, PW, PH, 0x150c28).setStrokeStyle(1, 0x5a3a90))

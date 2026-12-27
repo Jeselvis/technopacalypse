@@ -1,5 +1,6 @@
 import * as GS from './gameState.js'
 import { inventoryActions } from './socket.js'
+import { viewRect, COVER } from './viewport.js'
 
 const PW       = 440
 const PH_ROW   = 64
@@ -52,8 +53,7 @@ export default class InventoryPanel {
     const objs = []
 
     // Dim backdrop — click outside closes
-    const dim = scene.add.rectangle(0, 0, 960, 540, 0x000000, 0.6)
-      .setOrigin(0, 0).setInteractive()
+    const dim = scene.add.rectangle(480, 270, COVER, COVER, 0x000000, 0.6).setInteractive()
     dim.on('pointerdown', () => this.close())
 
     // Panel
@@ -119,6 +119,10 @@ export default class InventoryPanel {
     }
 
     this._container.add(objs)
+
+    // A full bag can be taller than a sideways phone — shrink to fit, around the center
+    const fit = Math.min(1, (viewRect(scene).h - 16) / panelH)
+    this._container.setScale(fit).setPosition(cx * (1 - fit), cy * (1 - fit))
     this._container.setAlpha(0)
     scene.tweens.add({ targets: this._container, alpha: 1, duration: 150 })
   }

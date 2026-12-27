@@ -5,12 +5,15 @@ import SocialEncounter from './socialEncounter.js'
 import { hiddenSpotActions } from './socket.js'
 import { inventoryActions, exploreActions } from './socket.js'
 import ShopOverlay from './shopOverlay.js'
+import { isTouch, viewRect, COVER } from './viewport.js'
 
-// Image display area — left side, full height
-const IMG_X = 0
-const IMG_Y = 0
+// Desktop art panel — left side, full height
 const IMG_W = 460
 const IMG_H = 540
+
+// Touch layout — art fills the page, with room for the title and buttons
+const HEAD_H = 72
+const FOOT_H = 88
 
 export default class LocationMap {
   constructor(scene) {
@@ -18,6 +21,7 @@ export default class LocationMap {
     this._container = null
     this._shopPanel = null
     this._confirmModal = null
+    this._resultModal  = null
     this._shopOverlay      = new ShopOverlay(scene)
     this._socialEncounter  = new SocialEncounter()
     this.isOpen            = false
@@ -39,44 +43,70 @@ export default class LocationMap {
     if (this._node) this.open(this._node)
   }
 
+  // Screen changed shape — redraw the page, leave any open modal or shop alone
+  relayout() {
+    if (!this.isOpen) return
+    this._container?.destroy()
+    this._render(this._node)
+  }
+
+  // Where the location art goes, in UI coordinates
+  _artArea() {
+    if (!isTouch()) return { x: 0, y: 0, w: IMG_W, h: IMG_H }
+    const v = viewRect(this.scene)
+    if (v.h > v.w) {
+      const room = v.h - HEAD_H - FOOT_H
+      const h    = Math.min(v.w * 1.5, room)   // art is 2:3
+      return { x: v.x, y: v.y + HEAD_H + (room - h) / 2, w: v.w, h }
+    }
+    const w = Math.min(v.h * IMG_W / IMG_H, v.w * 0.55)
+    return { x: v.x + (v.w - w) / 2, y: v.y, w, h: v.h }
+  }
+
   // ── Render ──────────────────────────────────────────────────────────────────
 
   _render(node) {
     const { scene } = this
     this._container = scene.add.container(0, 0).setDepth(10)
-    const objs = []
+    const objs  = []
+    const touch = isTouch()
+    const view  = viewRect(scene)
+    const area  = this._area = this._artArea()
+    const midX  = area.x + area.w / 2
+    const midY  = area.y + area.h / 2
 
-    // Backdrop — click outside image area to close
-    const backdrop = scene.add.rectangle(480, 270, 960, 540, 0x000000, 0.55)
+    // Backdrop — click outside image area to close.
+    // On touch the location is a full page: only the button leaves, so a stray thumb can't.
+    const backdrop = scene.add.rectangle(480, 270, COVER, COVER, touch ? 0x0d0716 : 0x000000, touch ? 1 : 0.55)
       .setInteractive()
-    backdrop.on('pointerdown', () => this.close())
+    if (!touch) backdrop.on('pointerdown', () => this.close())
     objs.push(backdrop)
 
     // Background image or dark fill
     const bgKey = 'bg_' + node.id
     if (scene.textures.exists(bgKey)) {
-      const img = scene.add.image(IMG_W / 2, IMG_H / 2, bgKey)
-        .setDisplaySize(IMG_W, IMG_H)
+      const img = scene.add.image(midX, midY, bgKey)
+        .setDisplaySize(area.w, area.h)
       objs.push(img)
     } else {
-      objs.push(scene.add.rectangle(IMG_W / 2, IMG_H / 2, IMG_W, IMG_H, 0x0d0716))
+      objs.push(scene.add.rectangle(midX, midY, area.w, area.h, 0x0d0716))
     }
 
     // Panel absorber — blocks backdrop from firing on clicks within the panel area
-    const absorber = scene.add.zone(IMG_W / 2, IMG_H / 2, IMG_W, IMG_H).setInteractive()
+    const absorber = scene.add.zone(midX, midY, area.w, area.h).setInteractive()
     absorber.on('pointerdown', (p) => p.event.stopPropagation())
     objs.push(absorber)
 
     // Location name
-    objs.push(scene.add.text(16, 14, node.name, {
-      fontFamily: 'monospace', fontSize: 16, color: '#ffc93b', fontStyle: 'bold'
+    objs.push(scene.add.text(view.x + 16, view.y + 14, node.name, {
+      fontFamily: 'monospace', fontSize: touch ? 22 : 16, color: '#ffc93b', fontStyle: 'bold'
     }).setShadow(1, 1, '#000', 3))
 
     // State badge
     const state = GS.getLocationState(node.id)
     const { text: badgeTxt, color: badgeColor } = _stateBadge(node, state)
-    objs.push(scene.add.text(16, 36, badgeTxt, {
-      fontFamily: 'monospace', fontSize: 10, color: badgeColor
+    objs.push(scene.add.text(view.x + 16, view.y + (touch ? 42 : 36), badgeTxt, {
+      fontFamily: 'monospace', fontSize: touch ? 14 : 10, color: badgeColor
     }).setShadow(1, 1, '#000', 2))
 
     // Hotspots
@@ -89,8 +119,8 @@ export default class LocationMap {
     // Tap fires the event immediately. No dot is ever shown.
     // Players share the location in chat. The secret is the spot, not just the content.
     for (const hs of node.hotspots?.filter(h => h.hidden) ?? []) {
-      const hx = IMG_X + hs.hx * IMG_W
-      const hy = IMG_Y + hs.hy * IMG_H
+      const hx = area.x + hs.hx * area.w
+      const hy = area.y + hs.hy * area.h
       const zone = scene.add.zone(hx, hy, 56, 56).setInteractive()
       zone.on('pointerdown', (p) => {
         p.event.stopPropagation()
@@ -99,8 +129,12 @@ export default class LocationMap {
       objs.push(zone)
     }
 
-    // Hit the Road — always at bottom
-    const leaveBtn = scene.add.text(IMG_W / 2, IMG_H - 20, 'Hit the Road', {
+    // Hit the Road — always at bottom (beside the art on a sideways phone)
+    const leaveX = touch && view.w > view.h ? (area.x + area.w + view.x + view.w) / 2 : midX
+    const leaveBtn = scene.add.text(leaveX, view.y + view.h - 20, 'Hit the Road', touch ? {
+      fontFamily: 'monospace', fontSize: 16, color: '#c8b8e8',
+      backgroundColor: '#2a1a4a', padding: { x: 16, y: 16 }
+    } : {
       fontFamily: 'monospace', fontSize: 13, color: '#8a7aaa'
     }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true })
       .setShadow(1, 1, '#000', 2)
@@ -135,10 +169,11 @@ export default class LocationMap {
   // ── Hotspot rendering ────────────────────────────────────────────────────────
 
   _buildHotspot(hs, node) {
-    const { scene } = this
+    const { scene, _area: area } = this
+    const touch = isTouch()
     const objs = []
-    const hx = IMG_X + hs.hx * IMG_W
-    const hy = IMG_Y + hs.hy * IMG_H
+    const hx = area.x + hs.hx * area.w
+    const hy = area.y + hs.hy * area.h
 
     // Pulsing dot (visual only)
     const dot = scene.add.circle(hx, hy, 7, 0xffc93b).setStrokeStyle(2, 0xffffff)
@@ -151,11 +186,16 @@ export default class LocationMap {
 
     // Label — above dot
     const lbl = scene.add.text(hx, hy - 14, hs.label, {
-      fontFamily: 'monospace', fontSize: 10, color: '#ffc93b'
+      fontFamily: 'monospace', fontSize: touch ? 15 : 10, color: '#ffc93b'
     }).setOrigin(0.5, 1).setShadow(1, 1, '#000', 3)
+    if (touch) {
+      lbl.setStroke('#0d0716', 4)
+      const half = lbl.width / 2 + 4
+      lbl.x = Math.min(Math.max(hx, area.x + half), area.x + area.w - half)
+    }
 
-    // Large invisible hit zone — 48×48 for comfortable touch
-    const hitZone = scene.add.zone(hx, hy, 48, 48).setInteractive({ useHandCursor: true })
+    // Large invisible hit zone — comfortable touch, and the label counts too
+    const hitZone = (touch ? scene.add.zone(hx, hy - 10, 84, 76) : scene.add.zone(hx, hy, 48, 48)).setInteractive({ useHandCursor: true })
     hitZone.on('pointerover', () => { dot.setFillStyle(0xffffff); lbl.setColor('#ffffff') })
     hitZone.on('pointerout',  () => { dot.setFillStyle(0xffc93b); lbl.setColor('#ffc93b') })
     hitZone.on('pointerdown', (p) => { p.event.stopPropagation(); this._onHotspotClick(hs, node) })
@@ -243,7 +283,7 @@ export default class LocationMap {
     const modal     = scene.add.container(0, 0).setDepth(12)
     const cx = 480, cy = 270, mw = 400, mh = 180
 
-    const dim = scene.add.rectangle(480, 270, 960, 540, 0x000000, 0.5).setInteractive()
+    const dim = scene.add.rectangle(480, 270, COVER, COVER, 0x000000, 0.5).setInteractive()
     const bg  = scene.add.rectangle(cx, cy, mw, mh, 0x150c28).setStrokeStyle(1, 0xffc93b)
 
     const title = scene.add.text(cx, cy - mh / 2 + 18, hs.confirm?.title ?? hs.label, {
@@ -314,9 +354,10 @@ export default class LocationMap {
     if (this._discovering) return
     this._discovering = true
 
+    const area = this._area
     // Ghost dot flash — 500ms fade to hint something is here
-    const hx = IMG_X + hs.hx * IMG_W
-    const hy = IMG_Y + hs.hy * IMG_H
+    const hx = area.x + hs.hx * area.w
+    const hy = area.y + hs.hy * area.h
     const ghost = this.scene.add.circle(hx, hy, 7, 0xffffff, 0.6).setDepth(12)
     this.scene.tweens.add({ targets: ghost, alpha: 0, duration: 500, onComplete: () => ghost.destroy() })
 
@@ -350,7 +391,7 @@ export default class LocationMap {
     const contentH = hasContent ? dialogs.length * 54 + notifies.length * 24 : 30
     const cx = 480, cy = 270, mw = 460, mh = 80 + titleH + contentH
 
-    const dim = scene.add.rectangle(480, 270, 960, 540, 0x000000, 0.6).setInteractive()
+    const dim = scene.add.rectangle(480, 270, COVER, COVER, 0x000000, 0.6).setInteractive()
     // dim does NOT close — must use X or Done
     const bg  = scene.add.rectangle(cx, cy, mw, mh, 0x0d0714).setStrokeStyle(1, 0xffc93b)
     const objs = [dim, bg]
@@ -404,7 +445,7 @@ export default class LocationMap {
     modal.add(objs)
     modal.setAlpha(0)
     scene.tweens.add({ targets: modal, alpha: 1, duration: 150 })
-    this._container.add(modal)
+    this._resultModal = modal
   }
 
   async _doCollect(node) {
@@ -424,7 +465,7 @@ export default class LocationMap {
     const modal      = scene.add.container(0, 0).setDepth(12)
     const cx = 480, cy = 270
 
-    const dim = scene.add.rectangle(480, 270, 960, 540, 0x000000, 0.65).setInteractive()
+    const dim = scene.add.rectangle(480, 270, COVER, COVER, 0x000000, 0.65).setInteractive()
     const bg  = scene.add.rectangle(cx, cy, 420, mh, 0x150c28).setStrokeStyle(1, 0xffc93b)
     const top = cy - mh / 2
 
@@ -555,10 +596,12 @@ export default class LocationMap {
     this._container?.destroy()
     this._shopPanel?.destroy()
     this._confirmModal?.destroy()
+    this._resultModal?.destroy()
     this._shopOverlay?.close()
     this._container    = null
     this._shopPanel    = null
     this._confirmModal = null
+    this._resultModal  = null
     this.isOpen        = false
     this._node         = null
   }
