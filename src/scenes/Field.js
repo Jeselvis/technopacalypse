@@ -46,18 +46,20 @@ export default class Field extends Phaser.Scene {
 
   create({ heroId, returnTo, resumePath } = {}) {
     registerAnims(this)
-    this.heroId     = heroId
-    this.returnTo   = returnTo ?? null
-    this.resumePath = resumePath ?? null
-    this.done       = false
-    this.kills      = 0
-    this.target     = returnTo ? ENCOUNTER_KILLS : STANDALONE_KILLS
+    this.heroId          = heroId
+    this.returnTo        = returnTo ?? null
+    this.resumePath      = resumePath ?? null
+    this.done            = false
+    this.kills           = 0
+    this.target          = returnTo ? ENCOUNTER_KILLS : STANDALONE_KILLS
+    this.countdownActive = true
 
     this.bg = this.textures.exists('bg_field') ? this.add.image(0, 0, 'bg_field') : null
     this.players = []
     this.mobs    = null
     this.street  = null
     this.outro   = null
+    this.countdownTxt = null
     followScreen(this, v => this._layout(v))
 
     this.buildPlayers(heroId)
@@ -67,15 +69,14 @@ export default class Field extends Phaser.Scene {
     this.buildUI()
     this._layoutUI()
 
-    // Mob spawner
-    this.time.addEvent({
-      delay: 700, loop: true,
-      callback: this.spawnMob, callbackScope: this
-    })
-
-    // Kevin wander timer
     this.kevinRetarget = 0
     this.kevinGoal     = { x: this.mid.x, y: this.mid.y }
+
+    // Countdown, then kick off spawning
+    this._countdown(() => {
+      this.countdownActive = false
+      this.time.addEvent({ delay: 700, loop: true, callback: this.spawnMob, callbackScope: this })
+    })
   }
 
   // Fit the street and everyone on it to the screen. Rotating the phone mid-fight
@@ -114,6 +115,7 @@ export default class Field extends Phaser.Scene {
     if (!this.killText) return
     const { view: v, mid } = this
     const f = v.css > 1 ? 1.4 : 1   // phones get bigger text
+    if (this.countdownTxt) this.countdownTxt.setPosition(mid.x, mid.y)
     this.hpBars.forEach(({ bar, bg, lbl }, i) => {
       const x = v.x + 20, y = v.y + 20 + i * 32
       lbl.setPosition(x, y).setFontSize(11 * f)
@@ -352,7 +354,7 @@ export default class Field extends Phaser.Scene {
 
   moveLocalPlayer() {
     const me = this.players.find(p => p.isLocal)
-    if (!me || me.isDown) return
+    if (!me || me.isDown || this.countdownActive) return
 
     // Clear direction ~300ms after mouse stops moving — physics drag decelerates naturally
     if ((this._dirX !== 0 || this._dirY !== 0) && this.time.now - this._lastMoveTime > 300) {
@@ -369,7 +371,7 @@ export default class Field extends Phaser.Scene {
 
   updateKevin(dt) {
     const kevin = this.players.find(p => p.isKevin)
-    if (!kevin || kevin.isDown) return
+    if (!kevin || kevin.isDown || this.countdownActive) return
 
     this.kevinRetarget -= dt
     if (this.kevinRetarget <= 0) {
@@ -523,6 +525,50 @@ export default class Field extends Phaser.Scene {
     this.time.delayedCall(1000, () => {
       this.tweens.add({ targets: player, alpha: 0, duration: 400 })
     })
+  }
+
+  // ── Countdown ─────────────────────────────────────────────────────────────
+
+  _countdown(onDone) {
+    const steps = [
+      { text: 'GET READY!', color: '#b6ff3b', hold: 700 },
+      { text: '5', color: '#ffc93b', hold: 600 },
+      { text: '4', color: '#ffc93b', hold: 600 },
+      { text: '3', color: '#ffc93b', hold: 600 },
+      { text: '2', color: '#ff9b3b', hold: 600 },
+      { text: '1', color: '#ff4f6a', hold: 600 },
+    ]
+
+    this.countdownTxt = this.add.text(this.mid.x, this.mid.y, '', {
+      fontFamily: 'monospace', fontSize: 80, fontStyle: 'bold',
+      stroke: '#0d0716', strokeThickness: 10,
+    }).setOrigin(0.5).setDepth(30)
+
+    let i = 0
+    const next = () => {
+      if (i >= steps.length) {
+        this.countdownTxt.destroy()
+        this.countdownTxt = null
+        onDone()
+        return
+      }
+      const { text, color, hold } = steps[i++]
+      this.countdownTxt.setText(text).setColor(color).setAlpha(0).setScale(1.5)
+      this.tweens.add({
+        targets: this.countdownTxt, alpha: 1, scaleX: 1, scaleY: 1,
+        duration: 180, ease: 'Back.Out',
+        onComplete: () => {
+          this.time.delayedCall(hold, () => {
+            this.tweens.add({
+              targets: this.countdownTxt, alpha: 0, scaleX: 0.8, scaleY: 0.8,
+              duration: 120, onComplete: next
+            })
+          })
+        }
+      })
+    }
+
+    next()
   }
 
   // ── Exit ───────────────────────────────────────────────────────────────────

@@ -4,6 +4,36 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-27 — Multiplayer inventory, shop fixes, hero picker overhaul, Field countdown
+
+### Shared inventory wired (Worker + D1 + Ably)
+
+The shop buy button did nothing. Root cause: `inventoryActions` in `socket.js` called `ws.send()` on a WebSocket that was never connected. Every buy/sell/use/check was a silent no-op; `_waitForSync` waited 4 seconds then gave up.
+
+Inventory is now server-authoritative and shared per room. All mutations go through `POST /api/inventory/action` (Worker), which writes to D1 and broadcasts `inventory:sync` to all room members via Ably. `GET /api/inventory` fetches current state on join. Battle.js fetches a fresh snapshot before the first turn.
+
+**New D1 tables:** `room_gold`, `room_inventory`, `room_location_items`, `shop_stock`.
+
+**Client flow — shop buy:** call API → await Ably `inventory:sync` (3s timeout) → re-render. Server rejects insufficient gold or out-of-stock atomically (`UPDATE ... AND qty > 0 / AND gold >= ?`).
+
+**Client flow — bag use/sell/drop:** optimistic — local GS updated immediately, API fires in background. Race condition (two players use same item simultaneously) is handled server-side: second player's UPDATE hits `AND qty > 0` guard, Ably sync corrects everyone's view.
+
+**Limited stock items:** `shopStock` + `restocks` fields in `items.json`. D1 `shop_stock` table is authoritative; counts travel in every `inventory:sync` payload. `rum_ham` seeded at qty 1. `restocks: false` items stay depleted until manually reset via wrangler. `shopStock.js` (localStorage approach) deleted.
+
+`socket.js` inventory exports (`inventoryActions`) no longer imported by shop or bag panel — both use `src/lib/api.js` helpers directly. The WebSocket was never connected and is still dead for other features.
+
+### Hero picker — full-screen carousel on all devices
+
+Desktop was showing a small Phaser sprite grid with a hover description strip. Replaced with the same swipeable carousel already used on mobile, now shown everywhere. Desktop layout: landscape split (art left, rich info right). Stat bars (HP/ATK/SPD) added to all screen sizes. Keyboard left/right/enter navigation on desktop.
+
+The Phaser grid was removed from `Select.js` entirely — the carousel handles all picks. `Select.js` is now 10 lines.
+
+### Field.js — "Get Ready!" countdown before mobs spawn
+
+Previously mobs started spawning 700ms after the scene loaded, before the player had oriented themselves. Now a "GET READY!" → 5 → 4 → 3 → 2 → 1 countdown runs first (~6s total). Player movement and Kevin AI are blocked during the countdown. Mob spawner starts only after the countdown completes.
+
+---
+
 ## 2026-12-27 — Full-screen dialogs on phones (src/lib/phoneDialog.js)
 
 Pop-ups were drawn on the game canvas, so they shrank with it. On touch devices each one now opens as a full-screen HTML page: vote, location confirm and results, scheme picker, bag, bail check. The shop and choice encounters were already HTML and got bigger text. Desktop is unchanged. Checked in simulated phones only.
