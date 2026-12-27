@@ -1,13 +1,14 @@
 import { handleAuth, verifyJWT } from './auth.js'
 import { runKevinCron, ablyPublish } from './kevinCron.js'
 import { KEVIN_ID, KEVIN_NAME, kevinLine } from './kevin.js'
+import { replyAsKevin } from './kevinReply.js'
 
 const MAX_PLAYERS = 4
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     try {
-      return await handleRequest(request, env)
+      return await handleRequest(request, env, ctx)
     } catch (err) {
       console.error('Worker error:', err)
       return json({ error: err?.message ?? 'Internal server error' }, 500)
@@ -19,7 +20,7 @@ export default {
   }
 }
 
-async function handleRequest(request, env) {
+async function handleRequest(request, env, ctx) {
     const url = new URL(request.url)
 
     if (request.method === 'OPTIONS') return cors()
@@ -56,6 +57,20 @@ async function handleRequest(request, env) {
       const [keyName, keySecret] = env.ABLY_KEY.split(':')
       const token = await makeAblyToken(keyName, keySecret, payload.sub, roomCode)
       return json(token)
+    }
+
+    // POST /api/kevin/mention — someone said Kevin's name in chat, he answers
+    if (url.pathname === '/api/kevin/mention' && request.method === 'POST') {
+      const { roomCode, text } = await request.json()
+      if (!roomCode || typeof text !== 'string' || !/kevin/i.test(text)) {
+        return json({ error: 'Missing fields' }, 400)
+      }
+      const room = await env.DB.prepare('SELECT code FROM rooms WHERE code = ?').bind(roomCode).first()
+      if (!room) return json({ error: 'Room not found' }, 404)
+
+      // waitUntil keeps the Worker alive after we respond, long enough to "type"
+      ctx.waitUntil(replyAsKevin(env, roomCode, payload.username, text.slice(0, 200)))
+      return json({ ok: true })
     }
 
     // POST /api/vote — record vote, check consensus, publish if resolved
