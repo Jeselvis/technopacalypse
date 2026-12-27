@@ -37,6 +37,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 │       ├── ably.js          — live chat, votes, presence
 │       ├── socket.js        — old WebSocket wrapper, never connected (see Multiplayer)
 │       ├── viewport.js      — screen-shaped canvas for Map on touch devices
+│       ├── phoneDialog.js   — full-screen dialogs for touch devices
 │       ├── heroCarousel.js  — phone hero picker (HTML overlay)
 │       ├── heroPick.js      — remembers each player's hero per room (localStorage)
 │       ├── loadingScreen.js — HTML loading screen (markup in index.html)
@@ -210,6 +211,7 @@ All core scenes exist. Key ones:
 - **Map** swaps the 960×540 canvas for one shaped like the screen (`useScreenCanvas`) and restores it when it sleeps or stops. All other scenes keep 960×540, so fights are still small in portrait.
 - Map has two cameras: one for the map (pans, zooms) and one fixed for UI. New objects land on the UI camera unless wrapped in `_world()`. UI coordinates stay 960×540 with (480, 270) mid-screen; use `viewRect()` to hug a screen edge.
 - Drag to pan; pinch, `+`/`−` or mouse wheel to zoom. Tapping picks the nearest location, so party sprites never block it.
+- **Dialogs** are full-screen HTML pages on touch devices (`openPhoneDialog` in `src/lib/phoneDialog.js`, `.pd-*` in `game.css`); desktop keeps the small canvas boxes. Any new pop-up needs both. Sizes are in em, so the one font-size on `.pd` scales everything. The shop and choice encounters are HTML everywhere and only get bigger on phones.
 - **Hero picker** is a swipeable HTML overlay (`heroCarousel.js`), one hero per screen. Desktop keeps the grid.
 - **Loading screen** is HTML in `index.html`, driven by `loadingScreen.js`, so it shows before Phaser loads.
 - Phaser listens for touches on `window`. An HTML overlay must `stopPropagation` on touch/mouse events or taps also hit the canvas underneath.
