@@ -35,6 +35,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 │   └── lib/
 │       ├── api.js           — fetch wrapper (auth, rooms)
 │       ├── socket.js        — WebSocket wrapper (chat, votes, presence)
+│       ├── loadingScreen.js — HTML loading screen (markup in index.html)
 │       └── assets.js        — on-demand art loading + animation setup
 ├── worker/
 │   ├── wrangler.toml        — CF config (fill in D1 database_id after create)

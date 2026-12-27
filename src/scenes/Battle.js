@@ -2,6 +2,7 @@
 import Phaser from 'phaser'
 import { makeActor, play, background } from '../actors.js'
 import { queueActor, queueImage, registerAnims } from '../lib/assets.js'
+import { showLoading } from '../lib/loadingScreen.js'
 import { addGold, updateMember, getParty, getCurrentNode } from '../lib/gameState.js'
 import { resolveItemUse } from '../systems/ItemSystem.js'
 import { emit as busEmit } from '../systems/EventBus.js'
@@ -36,6 +37,7 @@ export default class Battle extends Phaser.Scene {
     queueImage(this, this.bgId)
     queueActor(this, this.bossId)
     for (const h of this.lineup) queueActor(this, h.id, ['file'])   // the party only ever attacks
+    showLoading(this)
   }
   create({ bossId }) {
     registerAnims(this)

@@ -10,6 +10,7 @@ import { initReactiveEvents } from '../systems/EventBus.js'
 import { hiddenSpotActions } from '../lib/socket.js'
 import { tick as installTick } from '../systems/InstallationSystem.js'
 import { queueImage, queueField } from '../lib/assets.js'
+import { showLoading } from '../lib/loadingScreen.js'
 import * as GS from '../lib/gameState.js'
 import { isTouch, useScreenCanvas, useBaseCanvas, viewRect, centerUiCamera, pxPerCss, BASE_W, BASE_H } from '../lib/viewport.js'
 
@@ -30,6 +31,7 @@ export default class Map extends Phaser.Scene {
     queueImage(this, 'bg_' + here)
     for (const id of Object.keys(this.cache.json.get('sprites')))
       if (id.startsWith('icon_')) queueImage(this, id)
+    showLoading(this)
   }
 
   create({ heroId } = {}) {
@@ -94,6 +96,7 @@ export default class Map extends Phaser.Scene {
   // the same files a second time
   _whenLoaded(fn) {
     if (!this.load.isLoading()) return fn()
+    showLoading(this)
     this.load.once('complete', fn)
   }
 

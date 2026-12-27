@@ -3,6 +3,7 @@
 import Phaser from 'phaser'
 import { makeActor, play } from '../actors.js'
 import { mobPool, queueField, registerAnims } from '../lib/assets.js'
+import { showLoading } from '../lib/loadingScreen.js'
 import { getActiveParty, updateMember, getChaosLevel } from '../lib/gameState.js'
 
 const PLAYER_ACCEL    = 1800
@@ -34,6 +35,7 @@ export default class Field extends Phaser.Scene {
 
   preload() {
     queueField(this, getActiveParty().map(p => p.id), this.nodeId, this.chaos)
+    showLoading(this)
   }
 
   create({ heroId, returnTo, resumePath } = {}) {
