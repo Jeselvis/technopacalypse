@@ -14,8 +14,8 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 | Database | Cloudflare D1 (SQLite) |
 | Real-time | Native WebSockets via Durable Objects (no Socket.io) |
 | Auth | PBKDF2 (Web Crypto) + HS256 JWT (hand-rolled, no deps) |
-| Deploy: frontend | Cloudflare Pages |
-| Deploy: backend | Cloudflare Workers (`wrangler deploy` from `worker/`) |
+| Deploy: frontend | Cloudflare Pages, automatic on merge to `main` |
+| Deploy: backend | Cloudflare Workers, automatic on merge to `main` |
 
 ---
 
@@ -584,14 +584,27 @@ Bad output = reject, not crash. Same upgrade path as Kevin's dialogue — hardco
 
 ## Deploy
 
-**Frontend (Cloudflare Pages):** GitHub auto-deploy not connected. Manual deploy:
+Both halves deploy themselves when a change is merged to `main`. Cloudflare does it through its GitHub connection, so there are no deploy keys or workflow files in this repo. Each deploy shows as a check on the commit in GitHub.
+
+**Frontend (Cloudflare Pages, `technopacalypse-app`):** build command `npm run build`, output `dist`. By hand:
 ```bash
 npm run build
 npx wrangler pages deploy dist --project-name=technopacalypse-app
 ```
-To connect auto-deploy: Cloudflare dashboard → Workers & Pages → technopacalypse-app → Settings → Builds & deployments → Connect to Git → GitHub → `Jeselvis/technopacalypse`. Build command: `npm run build`, output: `dist`.
 
-**Backend (Cloudflare Workers):** `cd worker && npx wrangler deploy`
+**Backend (Cloudflare Workers, `technopacalypse`):** Workers Builds, set in the Cloudflare dashboard → Workers & Pages → `technopacalypse` → Settings → Builds. By hand: `cd worker && npx wrangler deploy`
+
+| Setting | Value |
+|---|---|
+| Production branch | `main` |
+| Root directory | `worker` |
+| Build command | empty |
+| Deploy command | `npx wrangler deploy` |
+| Builds for other branches | off (they would use the live database) |
+
+- `name` in `worker/wrangler.toml` must stay `technopacalypse`, or the build fails.
+- Deploys keep the Worker's secrets (`JWT_SECRET`, `ABLY_KEY`).
+- Deploys do not touch the database. Run changes to `worker/schema.sql` by hand before merging code that needs them.
 
 ---
 
