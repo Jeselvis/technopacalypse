@@ -2,6 +2,7 @@
 // Real physics: mobs chain into mobs into players. Everything bounces.
 import Phaser from 'phaser'
 import { makeActor, play } from '../actors.js'
+import { mobPool, queueField, registerAnims } from '../lib/assets.js'
 import { getActiveParty, updateMember, getChaosLevel } from '../lib/gameState.js'
 
 const PLAYER_ACCEL    = 1800
@@ -18,11 +19,6 @@ const FRIENDLY_DMG    = 0.18   // fraction of speed converted to friendly damage
 const ENCOUNTER_KILLS = 8
 const STANDALONE_KILLS= 25
 const MOB_ATTACK_RANGE= 55     // px — switch from walk to attack anim
-const MOB_TYPES       = ['mob_rat', 'mob_margaret', 'mob_maureen', 'mob_lepercorn', 'mob_rickety']
-const LOCATION_MOBS   = {
-  wildwood: ['mob_beach_dog', 'mob_beach_dog', 'mob_beach_dog', 'mob_maureen', 'mob_rat'],
-  suburbs:  ['mob_rat', 'mob_margaret', 'mob_lepercorn', 'mob_rat', 'mob_maureen'],
-}
 
 // Walkable street area — tune to match bg_field art (buildings above, gutters at sides)
 const STREET = { x1: 60, y1: 230, x2: 900, y2: 470 }
@@ -30,15 +26,18 @@ const STREET = { x1: 60, y1: 230, x2: 900, y2: 470 }
 export default class Field extends Phaser.Scene {
   constructor() { super('Field') }
 
-  preload() {
-    if (!this.textures.exists('bg_victory'))
-      this.load.image('bg_victory', 'assets/bg_victory.webp')
-    if (!this.textures.exists('bg_defeat'))
-      this.load.image('bg_defeat', 'assets/bg_defeat.webp')
+  init({ nodeId } = {}) {
+    this.nodeId = nodeId
+    this.chaos  = getChaosLevel(nodeId)
+    this.pool   = mobPool(nodeId, this.chaos)
   }
 
-  create({ heroId, returnTo, resumePath, nodeId } = {}) {
-    this.nodeId = nodeId
+  preload() {
+    queueField(this, getActiveParty().map(p => p.id), this.nodeId, this.chaos)
+  }
+
+  create({ heroId, returnTo, resumePath } = {}) {
+    registerAnims(this)
     this.heroId     = heroId
     this.returnTo   = returnTo ?? null
     this.resumePath = resumePath ?? null
@@ -202,10 +201,7 @@ export default class Field extends Phaser.Scene {
     const a       = Math.random() * Math.PI * 2
     const x       = Phaser.Math.Clamp(480 + Math.cos(a) * 560, STREET.x1, STREET.x2)
     const y       = Phaser.Math.Clamp(270 + Math.sin(a) * 380, STREET.y1, STREET.y2)
-    const rawPool = LOCATION_MOBS[this.nodeId] ?? MOB_TYPES
-    const chaos   = getChaosLevel(this.nodeId)
-    const pool    = chaos >= 2 ? rawPool.map(m => m === 'mob_maureen' ? 'mob_maureen_cat' : m) : rawPool
-    const mobType = Phaser.Utils.Array.GetRandom(pool)
+    const mobType = Phaser.Utils.Array.GetRandom(this.pool)
     const cfg     = this.cache.json.get('sprites')[mobType] ?? {}
     const scale   = cfg.scale ?? 1.2
 

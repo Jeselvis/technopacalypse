@@ -1,6 +1,7 @@
 // Final Fantasy style: you pick, the bots pick in secret, everything resolves.
 import Phaser from 'phaser'
 import { makeActor, play, background } from '../actors.js'
+import { queueActor, queueImage, registerAnims } from '../lib/assets.js'
 import { addGold, updateMember, getParty, getCurrentNode } from '../lib/gameState.js'
 import { resolveItemUse } from '../systems/ItemSystem.js'
 import { emit as busEmit } from '../systems/EventBus.js'
@@ -24,15 +25,25 @@ const DICK_LINES = [
 ]
 export default class Battle extends Phaser.Scene {
   constructor() { super('Battle') }
-  create({ heroId, bossId }) {
-    background(this, this.cache.json.get('bosses')[bossId]?.bgId ?? 'bg_' + bossId)
-    this.bossId = bossId
+  init({ heroId, bossId }) {
+    const all    = this.cache.json.get('heroes')
+    const others = Phaser.Utils.Array.Shuffle(all.filter(h => h.id !== heroId && h.id !== 'kevin')).slice(0, 2)
+    this.lineup  = [all.find(h => h.id === heroId), ...others, all.find(h => h.id === 'kevin')]
+    this.bgId    = this.cache.json.get('bosses')[bossId]?.bgId ?? 'bg_' + bossId
+    this.bossId  = bossId
+  }
+  preload() {
+    queueImage(this, this.bgId)
+    queueActor(this, this.bossId)
+    for (const h of this.lineup) queueActor(this, h.id, ['file'])   // the party only ever attacks
+  }
+  create({ bossId }) {
+    registerAnims(this)
+    background(this, this.bgId)
     this.boss = { ...this.cache.json.get('bosses')[bossId] }
     this.boss.max = this.boss.hp
     this.boss.s = makeActor(this, bossId, 700, this.boss.bossY ?? 215)
-    const all = this.cache.json.get('heroes')
-    const others = Phaser.Utils.Array.Shuffle(all.filter(h => h.id !== heroId && h.id !== 'kevin')).slice(0, 2)
-    this.party = [all.find(h => h.id === heroId), ...others, all.find(h => h.id === 'kevin')]
+    this.party = this.lineup
       .map((h, i) => ({ ...h, max: h.hp, s: makeActor(this, h.id, 130 + (i % 2) * 110, 120 + i * 85), guard: false }))
     this.add.rectangle(480, 468, 950, 136, 0x120822, .92).setStrokeStyle(2, 0xffc93b)
     const st = { fontFamily: 'monospace', fontSize: 16, color: '#f6ecff' }

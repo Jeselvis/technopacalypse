@@ -13,6 +13,9 @@ export function makeActor(scene, id, x, y) {
   let s
   if (scene.textures.exists(id)) {
     s = scene.add.sprite(x, feetY, id).setOrigin(0.5, 1).setScale(scale).setFlipX(!!c.flip)
+  } else if (scene.textures.exists(staticKey)) {
+    // Only the standing picture is loaded, e.g. in the hero picker
+    s = scene.add.sprite(x, feetY, staticKey).setOrigin(0.5, 1).setScale(scale).setFlipX(!!c.flip)
   } else {
     const boss = id === 'milk', w = boss ? 300 : 90, h = boss ? 250 : 90, key = 'ph_' + id
     if (!scene.textures.exists(key)) {

@@ -343,6 +343,12 @@
   "bg_field": {
     "file": "bg-field.webp"
   },
+  "bg_victory": {
+    "file": "bg_victory.webp"
+  },
+  "bg_defeat": {
+    "file": "bg_defeat.webp"
+  },
   "bg_milk": {
     "file": "bg-milk.webp"
   },

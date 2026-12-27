@@ -27,14 +27,15 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 │   ├── main.js              — Phaser bootstrap
 │   ├── actors.js            — makeActor, play, background helpers
 │   ├── scenes/
-│   │   ├── Boot.js          — preloads sprites.json, spritesheets, static images
+│   │   ├── Boot.js          — preloads JSON + hero standing pictures
 │   │   ├── Login.js         — register/login + create/join room (TODO)
 │   │   ├── Select.js        — hero picker
 │   │   ├── Field.js         — real-time trash mob phase
 │   │   └── Battle.js        — boss fight (turn-based)
 │   └── lib/
 │       ├── api.js           — fetch wrapper (auth, rooms)
-│       └── socket.js        — WebSocket wrapper (chat, votes, presence)
+│       ├── socket.js        — WebSocket wrapper (chat, votes, presence)
+│       └── assets.js        — on-demand art loading + animation setup
 ├── worker/
 │   ├── wrangler.toml        — CF config (fill in D1 database_id after create)
 │   ├── schema.sql           — D1 schema + Kevin seed row
@@ -60,7 +61,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 
 ## Sprite system
 
-- `sprites.json` drives everything — Boot.js reads it dynamically
+- `sprites.json` drives everything. Boot.js loads only the heroes' standing pictures; each scene queues the rest in `preload()` via `src/lib/assets.js`, and Map fetches the likely next fight and location art in the background. A scene that shows new art must queue it, or it falls back to a placeholder box.
 - `file`: attack spritesheet → loaded as `id` texture
 - `staticFile`: standing image → loaded as `id_static` texture
 - `deadFile`: death spritesheet → loaded as `id_dead`, registered as `id:defeated` anim (plays once)
@@ -75,7 +76,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 - Sprite origin is **(0.5, 1)** (bottom-center) — prevents vertical jump on texture swap
 - Shadow ellipse created before sprite (renders beneath), synced to sprite position each frame in update()
 
-### Mob types (`MOB_TYPES` in Field.js)
+### Mob types (`MOB_TYPES` in src/lib/assets.js)
 All five active — random pick per spawn.
 - `mob_rat` — city rat. Walk→attack on proximity (55px), death anim 10 frames.
 - `mob_margaret` — Margaret McPoyle. 312×424 frame, scale 0.3, 6-frame anims.

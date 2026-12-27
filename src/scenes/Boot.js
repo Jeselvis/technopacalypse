@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { queueStatic } from '../lib/assets.js'
 
 const LOAD_MESSAGES = [
   "Baron is making a deal.",
@@ -22,22 +23,14 @@ export default class Boot extends Phaser.Scene {
     this._buildLoadingScreen()
 
     for (const f of ['heroes', 'bosses', 'sprites', 'map', 'items']) this.load.json(f, `data/${f}.json`)
-    this.load.once('filecomplete-json-sprites', (k, t, data) => {
-      for (const [id, c] of Object.entries(data)) {
-        if (!c || !c.file) continue
-        if (id.startsWith('bg_') || id.startsWith('icon_') || id.startsWith('portrait_') || !c.frameWidth)
-          this.load.image(id, `assets/${c.file}`)
-        else this.load.spritesheet(id, `assets/${c.file}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
-        if (c.staticFile) this.load.image(id + '_static', `assets/${c.staticFile}`)
-        if (c.deadFile)   this.load.spritesheet(id + '_dead', `assets/${c.deadFile}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
-        if (c.altFile)    this.load.spritesheet(id + '_alt',  `assets/${c.altFile}`,  { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
-        if (c.walkFile)        this.load.spritesheet(id + '_walk',         `assets/${c.walkFile}`,        { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
-        if (c.walkRightFile)   this.load.spritesheet(id + '_walk_right',   `assets/${c.walkRightFile}`,   { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
-        if (c.attackRightFile) this.load.spritesheet(id + '_attack_right', `assets/${c.attackRightFile}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
-        if (c.moves) for (const mv of c.moves)
-          this.load.spritesheet(id + '_' + mv.id, `assets/${mv.file}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
-      }
-    })
+    // Standing pictures of the heroes, for the picker and the map. All other art
+    // loads with the scene that shows it (see lib/assets.js).
+    const queueHeroes = () => {
+      const heroes = this.cache.json.get('heroes')
+      if (heroes && this.cache.json.has('sprites')) for (const h of heroes) queueStatic(this, h.id)
+    }
+    this.load.once('filecomplete-json-heroes', queueHeroes)
+    this.load.once('filecomplete-json-sprites', queueHeroes)
     this.load.on('loaderror', f => console.warn(`Couldn't load ${f.url}. Check the file name in sprites.json.`))
   }
 
@@ -96,46 +89,6 @@ export default class Boot extends Phaser.Scene {
   }
 
   create() {
-    for (const [id, c] of Object.entries(this.cache.json.get('sprites'))) {
-      if (!c?.anims || !this.textures.exists(id)) continue
-      for (const [name, [start, end]] of Object.entries(c.anims))
-        this.anims.create({ key: `${id}:${name}`, frameRate: 6,
-          frames: this.anims.generateFrameNumbers(id, { start, end }),
-          // mob flag: all anims loop (attack loops while in range)
-          repeat: (name === 'idle' || c.mob) ? -1 : 0 })
-      // Walk anim (looped) — mobs and any character with walkFile
-      if (c.walkFile && this.textures.exists(id + '_walk'))
-        this.anims.create({ key: `${id}:walk`, frameRate: 8,
-          frames: this.anims.generateFrameNumbers(id + '_walk', { start: 0, end: (c.walkFrames ?? 8) - 1 }),
-          repeat: -1 })
-      // Walk-right anim — asymmetric mobs with dedicated right-facing walk sheet
-      if (c.walkRightFile && this.textures.exists(id + '_walk_right'))
-        this.anims.create({ key: `${id}:walk_right`, frameRate: 8,
-          frames: this.anims.generateFrameNumbers(id + '_walk_right', { start: 0, end: (c.walkFrames ?? 8) - 1 }),
-          repeat: -1 })
-      // Death anim — use deadFrames if set, default 8
-      if (c.deadFile && this.textures.exists(id + '_dead'))
-        this.anims.create({ key: `${id}:defeated`, frameRate: 6,
-          frames: this.anims.generateFrameNumbers(id + '_dead', { start: 0, end: (c.deadFrames ?? 8) - 1 }),
-          repeat: 0 })
-      // Right-facing attack sheet
-      if (c.attackRightFile && this.textures.exists(id + '_attack_right'))
-        this.anims.create({ key: `${id}:attack_right`, frameRate: 6,
-          frames: this.anims.generateFrameNumbers(id + '_attack_right', { start: 0, end: 7 }),
-          repeat: 0 })
-      // Alt attack on separate texture
-      if (c.altFile && this.textures.exists(id + '_alt'))
-        this.anims.create({ key: `${id}:attack2`, frameRate: 6,
-          frames: this.anims.generateFrameNumbers(id + '_alt', { start: 0, end: 7 }),
-          repeat: 0 })
-      // Multi-move boss attack sheets
-      if (c.moves) for (const mv of c.moves) {
-        if (!this.textures.exists(id + '_' + mv.id)) continue
-        this.anims.create({ key: `${id}:${mv.id}`, frameRate: 6,
-          frames: this.anims.generateFrameNumbers(id + '_' + mv.id, { start: 0, end: 7 }),
-          repeat: 0 })
-      }
-    }
     this.scene.start('Login')
   }
 }

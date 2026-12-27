@@ -9,6 +9,7 @@ import { evaluate as evalEvents } from '../systems/EventSystem.js'
 import { initReactiveEvents } from '../systems/EventBus.js'
 import { hiddenSpotActions } from '../lib/socket.js'
 import { tick as installTick } from '../systems/InstallationSystem.js'
+import { queueImage, queueField } from '../lib/assets.js'
 import * as GS from '../lib/gameState.js'
 import { isTouch, useScreenCanvas, useBaseCanvas, viewRect, centerUiCamera, pxPerCss, BASE_W, BASE_H } from '../lib/viewport.js'
 
@@ -22,6 +23,14 @@ const PARTY_H  = 46    // height of the party sprites standing on the current lo
 
 export default class Map extends Phaser.Scene {
   constructor() { super('Map') }
+
+  preload() {
+    const here = this.registry.get('currentNode') ?? this.cache.json.get('map').start
+    queueImage(this, 'bg_map')
+    queueImage(this, 'bg_' + here)
+    for (const id of Object.keys(this.cache.json.get('sprites')))
+      if (id.startsWith('icon_')) queueImage(this, id)
+  }
 
   create({ heroId } = {}) {
     initReactiveEvents()
@@ -68,6 +77,24 @@ export default class Map extends Phaser.Scene {
 
     // HUD runs on top permanently — launch once, never stop
     if (!this.scene.isActive('HUD')) this.scene.launch('HUD')
+
+    this._prefetch()
+  }
+
+  // While you look at the map, fetch what's probably next: a fight here, then
+  // the other locations' art.
+  _prefetch() {
+    const party = GS.getActiveParty().map(p => p.id)
+    queueField(this, party, this.currentNode, GS.getChaosLevel(this.currentNode))
+    for (const node of this.mapData.nodes) queueImage(this, 'bg_' + node.id)
+    this.load.start()
+  }
+
+  // Let the prefetch finish before leaving, so the next scene doesn't download
+  // the same files a second time
+  _whenLoaded(fn) {
+    if (!this.load.isLoading()) return fn()
+    this.load.once('complete', fn)
   }
 
   // ── Cameras ────────────────────────────────────────────────────────────────
@@ -641,9 +668,7 @@ export default class Map extends Phaser.Scene {
       const heroId = this.registry.get('heroId')
       this.hintText.setText('the gang is stirring things up...')
       this.time.delayedCall(600, () => {
-        useBaseCanvas(this)   // Field lays itself out on the standard canvas
-        this.scene.launch('Field', { heroId, returnTo: 'Map', resumePath: null, nodeId: this.currentNode })
-        this.scene.sleep('Map')
+        this._launchField(heroId, null)
       })
     })
 
@@ -845,10 +870,20 @@ export default class Map extends Phaser.Scene {
   triggerEncounter(path, idx, targetId) {
     const heroId = this.registry.get('heroId')
     this.hintText.setText('random encounter!')
-    // Launch Field on top — Map sleeps, Field will wake us on completion
-    useBaseCanvas(this)   // Field lays itself out on the standard canvas
-    this.scene.launch('Field', { heroId, returnTo: 'Map', resumePath: { path, idx, targetId }, nodeId: this.currentNode })
-    this.scene.sleep('Map')
+    this._launchField(heroId, { path, idx, targetId })
+  }
+
+  // Field runs on top — Map sleeps, Field wakes us on completion
+  _launchField(heroId, resumePath) {
+    this._whenLoaded(() => {
+      useBaseCanvas(this)   // Field lays itself out on the standard canvas
+      this.scene.launch('Field', { heroId, returnTo: 'Map', resumePath, nodeId: this.currentNode })
+      this.scene.sleep('Map')
+    })
+  }
+
+  _startBattle(heroId, bossId) {
+    this._whenLoaded(() => this.scene.start('Battle', { heroId, bossId }))
   }
 
   // Called by Field scene when combat ends
@@ -874,6 +909,7 @@ export default class Map extends Phaser.Scene {
     this._frameMap()
     this.hintText.setText('')
     this.updateNodeStates()
+    this._prefetch()
 
     // Tick installations (income + complication rolls)
     await installTick()
@@ -889,7 +925,7 @@ export default class Map extends Phaser.Scene {
     if (node.type === 'boss') {
       // Brief pause before launching battle
       this.time.delayedCall(800, () => {
-        this.scene.start('Battle', { heroId, bossId: node.bossId })
+        this._startBattle(heroId, node.bossId)
       })
     } else {
       this._openPanel(node)
@@ -912,7 +948,7 @@ export default class Map extends Phaser.Scene {
       const heroId  = this.registry.get('heroId')
       const delay   = lines.length * 2800 + 800
       this.time.delayedCall(delay, () => {
-        this.scene.start('Battle', { heroId, bossId: bossTrigger.bossId })
+        this._startBattle(heroId, bossTrigger.bossId)
       })
     }
   }
