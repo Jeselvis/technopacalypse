@@ -37,7 +37,7 @@ export default class Battle extends Phaser.Scene {
   preload() {
     queueImage(this, this.bgId)
     queueActor(this, this.bossId)
-    for (const h of this.lineup) queueActor(this, h.id, ['file'])   // the party only ever attacks
+    for (const h of this.lineup) queueActor(this, h.id, ['attackRightFile'])   // the party only ever attacks, and the boss is on the right
     showLoading(this)
   }
   create({ bossId }) {
@@ -146,7 +146,7 @@ export default class Battle extends Phaser.Scene {
     this.party.forEach(h => { h.s.setAlpha(h.hp > 0 ? 1 : .3); h.s.label?.setAlpha(h.hp > 0 ? 1 : .3) })
   }
   act(h, a, out) {
-    const hit = n => { this.boss.hp -= n; play(h.s, h.id, 'attack'); this._showHit(this.boss.s, n, '#ffc93b', 1); return n }
+    const hit = n => { this.boss.hp -= n; play(h.s, h.id, 'attack_right'); this._showHit(this.boss.s, n, '#ffc93b', 1); return n }
     if (a === 'Guard') { h.guard = true; out.push(`${h.name} guards.`) }
     else if (a === 'Attack') out.push(`${h.name} hits for ${hit(R(h.attack * .8, h.attack * 1.2))}.`)
     else if (a === 'Ability') {
