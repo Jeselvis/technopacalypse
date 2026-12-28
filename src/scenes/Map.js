@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import { votes, presence, inventory as ablyInventory, battle as ablyBattle } from '../lib/ably.js'
+import { votes, presence, inventory as ablyInventory, battle as ablyBattle, places } from '../lib/ably.js'
 import { fetchInventory } from '../lib/api.js'
 import { gameEvents } from '../lib/socket.js'
 import { newFight, announce, watchFights } from '../lib/fieldNet.js'
@@ -11,6 +11,7 @@ import SchemePanel from '../lib/schemePanel.js'
 import { evaluate as evalEvents } from '../systems/EventSystem.js'
 import { initReactiveEvents } from '../systems/EventBus.js'
 import { hiddenSpotActions } from '../lib/socket.js'
+import { checkTransition } from '../systems/LocationSystem.js'
 import { tick as installTick } from '../systems/InstallationSystem.js'
 import { queueImage, queueField } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
@@ -706,7 +707,7 @@ export default class Map extends Phaser.Scene {
 
   subscribeGameEvents() {
     if (this.registry.get('roomCode')) {
-      const offs = [watchFights(m => this._joinFight(m)), ablyBattle.onStart(m => this._joinBattle(m))]
+      const offs = [watchFights(m => this._joinFight(m)), ablyBattle.onStart(m => this._joinBattle(m)), places.on(m => this._placeChanged(m))]
       this.events.once('shutdown', () => offs.forEach(off => off()))
     }
 
@@ -717,10 +718,12 @@ export default class Map extends Phaser.Scene {
         this._launchField(null)
       })
     })
+  }
 
-    gameEvents.onChaos(({ nodeId, level }) => {
-      GS.setChaosLevel(nodeId, level)
-    })
+  // A friend stirred something up, or beat a location's boss
+  _placeChanged({ nodeId, chaos, cleared }) {
+    GS.setChaosLevel(nodeId, chaos)
+    if (cleared && checkTransition(nodeId, 'boss_cleared') === 'cleared') this.updateNodeStates()
   }
 
   subscribeVotes() {

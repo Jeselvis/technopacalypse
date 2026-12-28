@@ -143,6 +143,15 @@ export const battle = {
   onEnd:    fn => on('battle:end',    fn),
 }
 
+// ── Places ─────────────────────────────────────────────────────────────────
+// How stirred up a location is, and whether its boss is beaten:
+// { nodeId, chaos, cleared? }. Each browser keeps its own copy and tells the others.
+
+export const places = {
+  share(data) { if (channel) publish('place:update', data) },
+  on:   fn => on('place:update', fn),
+}
+
 // ── Raw subscribe / publish ────────────────────────────────────────────────
 
 // Returns an unsubscribe. Ably only drops the exact function it was given.

@@ -4,9 +4,9 @@ import { makeActor, placeActor, play } from '../actors.js'
 import { queueActor, queueImage, registerAnims } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
 import { followScreen, fillRect } from '../lib/viewport.js'
-import { addGold, updateMember, getHp, condition, getCurrentNode, applyInventorySync } from '../lib/gameState.js'
+import { addGold, updateMember, getHp, condition, getCurrentNode, applyInventorySync, setChaosLevel } from '../lib/gameState.js'
 import { fetchInventory, battleRequest } from '../lib/api.js'
-import { battle as ablyBattle } from '../lib/ably.js'
+import { battle as ablyBattle, places } from '../lib/ably.js'
 import { resolveItemUse } from '../systems/ItemSystem.js'
 import { emit as busEmit } from '../systems/EventBus.js'
 import { checkTransition } from '../systems/LocationSystem.js'
@@ -236,9 +236,7 @@ export default class Battle extends Phaser.Scene {
     picks.sort((a, b) => (b[1] === 'Guard') - (a[1] === 'Guard'))
     for (const [h, a] of picks) if (h.hp > 0 && this.boss.hp > 0) this.act(h, a, out)
     if (this.boss.hp <= 0) {
-      play(this.boss.s, this.bossId, 'defeated')
       addGold(this.boss.goldReward ?? 0)
-      checkTransition(this.bossId, 'boss_cleared')
       return this.finish(this.boss.winText ?? `${this.boss.name} defeated.`, true)
     }
     const log = [out.join(' ')]   // the party's moves run together so the log stays short
@@ -649,6 +647,18 @@ export default class Battle extends Phaser.Scene {
     })
   }
 
+  // Beating a location's boss clears the location, which opens the road onward, and
+  // things there calm down. Mini bosses (`mini` in bosses.json) are just passing through.
+  _won() {
+    const nodeId = this.registry.get('currentNode') ?? getCurrentNode()
+    play(this.boss.s, this.bossId, 'defeated')
+    busEmit('bossDefeated', { bossId: this.bossId, nodeId })
+    if (this.boss.mini) return
+    checkTransition(nodeId, 'boss_cleared')
+    setChaosLevel(nodeId, 0)
+    places.share({ nodeId, chaos: 0, cleared: true })
+  }
+
   finish(msg, won) {
     if (this._finished) return
     this._finished = true
@@ -659,7 +669,7 @@ export default class Battle extends Phaser.Scene {
       const hp = Math.max(won ? 1 : 0, h.hp)
       updateMember(h.id, { hp, alive: hp > 0 })
     })
-    if (won) busEmit('bossDefeated', { bossId: this.bossId, nodeId: getCurrentNode() })
+    if (won) this._won()
     this.refresh()
     this._setLog(msg + '\n\n(tap to continue)')
     this.time.delayedCall(1200, () => this.input.once('pointerdown', () => {
