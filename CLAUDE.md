@@ -166,6 +166,7 @@ All five active — random pick per spawn.
 | `chat:message` | browser directly, or Worker for Kevin | `{ userId, username, text, ts }` |
 | `vote:update` | Worker | `{ votes: {userId→nodeId} }` |
 | `vote:resolved` | Worker | `{ nodeId, trip }` |
+| `gang:effects` | browser | `{ from, nodeId, effects[], arriving? }`, or `{ from, skipped }` when a trip used up a skipped encounter |
 | `spot:found` | browser | `{ id }`, a secret spot is now empty for everyone |
 | `inventory:sync` | Worker (after every inventory mutation) | `{ inventory, gold, locationItems, shopStock }` |
 | presence | browser | `{ username, heroId, location, hp, trip }` (`trip` = where you're travelling to, or null) |
@@ -374,7 +375,8 @@ Click → location panel closes → scheme panel → `_resolveExplore(node, sche
 1. `EventSystem.evaluate('onExplore')` collects every event that could happen here and `pickOutcome` (`src/systems/exploreMix.js`) picks **exactly one**.
 2. If it has choices, the player picks one. Effects apply on their phone.
 3. What it won or lost is saved to the room (`saveLoot` → `POST /api/inventory/action { action: 'loot', gold, items }`), and the dialog goes to everyone's chat (`chat.narrate`).
-4. Result page. If the outcome had an `encounter` or `trigger_boss` effect the button reads "it's on" and starts the fight, with everyone at the same location in it. An `encounter`'s `win` effects pay out afterwards, to the phone that started it.
+4. Healing, damage, buffs and skipped encounters reach everyone at the same location (`gang:effects`, `GANG_EFFECTS` in `EventSystem.js`). Ones that name a hero go to whoever plays them. Resting heals everyone there too.
+5. Result page. If the outcome had an `encounter` or `trigger_boss` effect the button reads "it's on" and starts the fight, with everyone at the same location in it. An `encounter`'s `win` effects pay out afterwards, to the phone that started it.
 
 **Chaos sets the mix.** Each event has a kind: `social`, `find`, `fight` or `boss` (`kind` field; default `social` with choices, `find` without). Odds by chaos level at the location, before the angle nudges them (aggressive ×1.6 on fights and bosses, sneaky and defensive ×0.6):
 

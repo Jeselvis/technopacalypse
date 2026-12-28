@@ -4,6 +4,7 @@ import { collect as collectInstallation } from './InstallationSystem.js'
 import { emit as busEmit } from './EventBus.js'
 import { hiddenSpotActions } from '../lib/socket.js'
 import { places, savePlace, saveEvent, saveOutcome, spots } from '../lib/progress.js'
+import { gang } from '../lib/ably.js'
 import { pickOutcome } from './exploreMix.js'
 
 const BOSS_CHAOS = 3
@@ -44,9 +45,12 @@ export async function evaluate(trigger, context = {}) {
 
     const before = GS.lootNow()
     // Collecting earnings takes a moment, so wait for it
-    const happened = await Promise.all(_processEvent(event, context))
+    const forGang  = []
+    const happened = await Promise.all(_processEvent(event, { ...context, forGang }))
     sceneEvents.push(...happened.flat().filter(Boolean))
     saveOutcome(event, before, context.trip)
+    // Everyone runs their own arrival, except what comes from the angle one player picked
+    if (event.conditions?.schemeTag) shareEffects(context.nodeId, forGang, true)
     if (event.once && trigger === 'onDiscover') spots.share(event.id)
   }
 
@@ -99,6 +103,15 @@ export function applyChoiceEffects(effects, context = {}) {
   return applyEffects(effects, context)
 }
 
+// What everyone with you gets too. Effects that name a hero go to whoever plays them.
+const GANG_EFFECTS = ['heal_party', 'damage_party', 'damage_member', 'stat_buff', 'encounter_skip']
+
+// Pass forGang: [] in the context to collect them, then share them.
+// arriving: friends still on the way here count as well.
+export function shareEffects(nodeId, effects, arriving = false) {
+  if (effects.length) gang.share({ nodeId, effects, arriving })
+}
+
 export function applyEffectsRaw(effects, context = {}) {
   return applyEffects(effects, context)
 }
@@ -134,6 +147,7 @@ function applyEffects(effects, context) {
   for (const fx of effects) {
     const handler = EFFECTS[fx.type]
     if (!handler) { console.warn(`EventSystem: unknown effect type "${fx.type}"`); continue }
+    if (GANG_EFFECTS.includes(fx.type) && fx.target !== 'self') context.forGang?.push(fx)
     const result = handler(fx, context)
     if (Array.isArray(result)) sceneEvents.push(...result)
     else if (result) sceneEvents.push(result)

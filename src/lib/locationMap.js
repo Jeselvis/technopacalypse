@@ -1,6 +1,6 @@
 import * as GS from './gameState.js'
 import { collect as collectInstallation, setup as setupInstallation } from '../systems/InstallationSystem.js'
-import { evaluate as evalEvents, applyChoiceEffects } from '../systems/EventSystem.js'
+import { evaluate as evalEvents, applyChoiceEffects, shareEffects } from '../systems/EventSystem.js'
 import SocialEncounter from './socialEncounter.js'
 import { hiddenSpotActions } from './socket.js'
 import { inventoryActions } from './socket.js'
@@ -251,7 +251,7 @@ export default class LocationMap {
 
   async _resolveExplore(node, schemePicked) {
     GS.setActiveScheme({ tags: [schemePicked], resolveAt: node.id })
-    const context     = { nodeId: node.id, schemeTag: schemePicked, heroId: this.scene.registry.get('heroId') }
+    const context     = { nodeId: node.id, schemeTag: schemePicked, heroId: this.scene.registry.get('heroId'), forGang: [] }
     const before      = GS.lootNow()
     const sceneEvents = await evalEvents('onExplore', context)
 
@@ -260,10 +260,12 @@ export default class LocationMap {
       this._socialEncounter.open(socialEvent, choiceEffects => {
         const now = GS.lootNow()   // a friend may have gone shopping while you were deciding
         this._finishExplore(node, applyChoiceEffects(choiceEffects, context), now)
+        shareEffects(node.id, context.forGang)
       })
       return
     }
     this._finishExplore(node, sceneEvents, before)
+    shareEffects(node.id, context.forGang)
   }
 
   // Say what happened, then start the fight if it came to that
@@ -286,8 +288,10 @@ export default class LocationMap {
   // You won the fight you started. Here's what you got out of it.
   showSpoils(effects) {
     const before      = GS.lootNow()
-    const sceneEvents = applyChoiceEffects(effects, { nodeId: this._node.id })
+    const context     = { nodeId: this._node.id, forGang: [] }
+    const sceneEvents = applyChoiceEffects(effects, context)
     saveSince(before)
+    shareEffects(context.nodeId, context.forGang)
     this._tellGang(sceneEvents)
     this._showEventResult(sceneEvents, this._node.name)
   }
@@ -375,6 +379,7 @@ export default class LocationMap {
         if (!GS.spendGold(cost)) { this.refresh(); return }
         saveSince(before)
         GS.healParty(hs.healAmount ?? 60)
+        shareEffects(node.id, [{ type: 'heal_party', amount: hs.healAmount ?? 60 }])
         GS.endBuffs('next_rest')
         this.refresh()
         break

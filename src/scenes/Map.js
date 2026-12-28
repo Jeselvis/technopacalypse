@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import { votes, presence, inventory as ablyInventory, battle as ablyBattle, places } from '../lib/ably.js'
+import { votes, presence, inventory as ablyInventory, battle as ablyBattle, places, gang } from '../lib/ably.js'
 import { restoreProgress, spots } from '../lib/progress.js'
 import { fetchInventory } from '../lib/api.js'
 import { newFight, announce, watchFights } from '../lib/fieldNet.js'
@@ -8,7 +8,7 @@ import LocationMap from '../lib/locationMap.js'
 import InventoryPanel from '../lib/inventoryPanel.js'
 import PartyStrip from '../lib/partyStrip.js'
 import SchemePanel from '../lib/schemePanel.js'
-import { evaluate as evalEvents } from '../systems/EventSystem.js'
+import { evaluate as evalEvents, applyEffectsRaw } from '../systems/EventSystem.js'
 import { initReactiveEvents, refillHiddenSpots } from '../systems/EventBus.js'
 import { hiddenSpotActions } from '../lib/socket.js'
 import { checkTransition } from '../systems/LocationSystem.js'
@@ -720,7 +720,8 @@ export default class Map extends Phaser.Scene {
 
   subscribeGameEvents() {
     if (this.registry.get('roomCode')) {
-      const offs = [watchFights(m => this._joinFight(m)), ablyBattle.onStart(m => this._joinBattle(m)), places.on(m => this._placeChanged(m)), spots.on(id => GS.spotFound(id))]
+      const offs = [watchFights(m => this._joinFight(m)), ablyBattle.onStart(m => this._joinBattle(m)), places.on(m => this._placeChanged(m)), spots.on(id => GS.spotFound(id)),
+        gang.on(m => this._gangEffects(m))]
       this.events.once('shutdown', () => offs.forEach(off => off()))
     }
   }
@@ -958,8 +959,16 @@ export default class Map extends Phaser.Scene {
 
   _slipBy() {
     if (!GS.skipEncounter()) return false
+    gang.share({ skipped: this._trip.targetId })   // everyone had it, so everyone's is used up
     this.hintText.setText('trouble up ahead. the gang knows a way around.')
     return true
+  }
+
+  // Something a friend did helped or hurt everyone with them
+  _gangEffects({ nodeId, effects, arriving, skipped }) {
+    const going = this.traveling && this._trip?.targetId
+    if (skipped) { if (going === skipped) GS.skipEncounter(); return }
+    if (going ? arriving && going === nodeId : this.currentNode === nodeId) applyEffectsRaw(effects)
   }
 
   triggerEncounter(path, idx, targetId) {

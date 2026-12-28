@@ -333,7 +333,8 @@ Items can have a `conditionalUse[]` array in `items.json`. First matching condit
 `onExplore` events are **group events**. When any player hits "Stir Things Up":
 - `dialog` effects → broadcast as chat messages to **all players** (everyone sees the story)
 - `gold_gain` / `item_grant` etc. → saved for the whole room
-- Healing, damage and buffs → only the player who stirred things up
+- `heal_party`, `damage_party`, `encounter_skip` → **everyone at that location**, each on their own hero (and Kevin)
+- `damage_member`, `stat_buff` → whoever at that location plays the named hero. Nobody plays them: nobody feels it. `self` is the player who stirred
 - `encounter` and `trigger_boss` → start the fight for **everyone at that location**
 - `tick_chaos` → shared with the room. Put one on anything loud: chaos is what brings fights, mini bosses and then the location's boss
 
