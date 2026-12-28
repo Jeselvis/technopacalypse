@@ -4211,5 +4211,108 @@
         ]
       }
     ]
+  },
+  {
+    "id": "bridge_doctor_checkup",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "bridge"
+    },
+    "kind": "boss",
+    "weight": 2,
+    "portrait": "bridge_doctor_static",
+    "speaker": "The Bridge Doctor",
+    "flavor": "Hey, come on in. Any friend of the Baron's is a friend of mine. Now, which one of you is the dog?",
+    "choices": [
+      {
+        "label": "Ask where he went to medical school.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "bridge"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "i asked where he went to school. he got real quiet. then he put his gloves on. they were oven mitts."
+          },
+          {
+            "type": "trigger_boss",
+            "bossId": "bridge_doctor"
+          }
+        ]
+      },
+      {
+        "label": "Let him take a look at you.",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.6,
+                "effects": [
+                  {
+                    "type": "heal_party",
+                    "amount": 90
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "kevin",
+                    "text": "he just told me to drink some water and sit down for a bit. i feel amazing. nobody's ever told me that before."
+                  }
+                ]
+              },
+              {
+                "weight": 0.4,
+                "effects": [
+                  {
+                    "type": "damage_party",
+                    "amount": 30
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "bard",
+                    "text": "he fixed my back. it's a different back now. i didn't ask for a different back."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Pay for a second opinion.",
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 20
+          },
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "he put on a different hat and gave us the second opinion. same opinion. he walked us out personally. nobody bothers you when you're with him."
+          }
+        ]
+      },
+      {
+        "label": "Have him check on Scraps.",
+        "schemeRequired": "weird",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "trash_bag"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "he said scraps is fine. then he pulled out an allen wrench and i said you just said he's fine. he said it's for the table. it was for the table. he gave me a bag."
+          }
+        ]
+      }
+    ]
   }
 ]

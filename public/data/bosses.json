@@ -488,5 +488,58 @@
         "line": "He offers to represent {target}. He tries to hand over a card. He can't pick up the card."
       }
     ]
+  },
+  "bridge_doctor": {
+    "name": "The Bridge Doctor",
+    "hp": 850,
+    "mini": true,
+    "bgId": "bg_battle_bridge",
+    "bossY": 200,
+    "goldReward": 70,
+    "winText": "He sits down. He says that's enough medicine for today.\n\n[doctor] i'm gonna be honest with you. i'm not a doctor.\n[kevin] he gave me a prescription. it's a drawing of a dog.\n[baron] great guy. i've known him for years.",
+    "loseText": "The gang has been treated.\n\nHe says to come back in two weeks. He was very nice about it.",
+    "moves": [
+      {
+        "name": "The Allen Wrench",
+        "anim": "attack",
+        "weight": 3,
+        "damage": [
+          45,
+          75
+        ],
+        "line": "He operates on {target} with an Allen wrench. Nobody had an appointment."
+      },
+      {
+        "name": "This Won't Hurt",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          70,
+          105
+        ],
+        "line": "He tells {target} this won't hurt. It's the only thing he got wrong. It's a big one."
+      },
+      {
+        "name": "Group Checkup",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          25,
+          45
+        ],
+        "aoe": true,
+        "line": "He checks everybody's reflexes at once. With a car door."
+      },
+      {
+        "name": "Shorts Advice",
+        "anim": "attack",
+        "weight": 1,
+        "damage": [
+          0,
+          0
+        ],
+        "line": "He tells {target} about some jean shorts he used to have. You gotta take them off sometimes. It's good advice."
+      }
+    ]
   }
 }

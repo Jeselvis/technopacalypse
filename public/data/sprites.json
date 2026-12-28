@@ -350,6 +350,20 @@
       ]
     }
   },
+  "bridge_doctor": {
+    "file": "bridge_doctor_attack.webp",
+    "staticFile": "bridge_doctor_static.webp",
+    "deadFile": "bridge_doctor_dead.webp",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.5,
+    "anims": {
+      "attack": [
+        0,
+        7
+      ]
+    }
+  },
   "portrait_bonnie": {
     "file": "portrait_bonnie.webp"
   },
