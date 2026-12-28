@@ -219,8 +219,9 @@ export default class Battle extends Phaser.Scene {
     else if (a === 'Attack') out.push(`${h.name} hits for ${hit(R(h.attack * .8, h.attack * 1.2))}.`)
     else if (a === 'Ability') {
       const ab = h.ability
-      if (ab.heal) { this.party.forEach(p => { if (p.hp > 0) p.hp = Math.min(p.max, p.hp + ab.heal) }); out.push(`${h.name}: ${ab.name}. Party heals ${ab.heal}.`) }
-      else out.push(`${h.name}: ${ab.name}, ${hit(R(...ab.damage))} damage.`)
+      play(h.s, h.id, 'ability')
+      if (ab.heal) { this.party.forEach(p => { if (p.hp > 0) p.hp = Math.min(p.max, p.hp + ab.heal) }); out.push(ab.line ?? `${h.name}: ${ab.name}. Party heals ${ab.heal}.`) }
+      else out.push(ab.line ?? `${h.name}: ${ab.name}, ${hit(R(...ab.damage))} damage.`)
       if (ab.selfDamage) h.hp -= ab.selfDamage
     } else {
       const k = this.party.find(p => p.id === 'kevin' && p.hp > 0)
@@ -666,9 +667,12 @@ export default class Battle extends Phaser.Scene {
       const h = this.party.find(p => p.key === key)
       if (!h || h.hp <= 0) continue
 
-      if (action === 'Attack' || (action === 'Ability' && damage > 0)) {
+      if (action === 'Attack' || (action === 'Ability' && damage > 0 && !this.party.find(p => p.key === key)?.ability?.heal)) {
         play(h.s, h.id, 'attack_right')
         if (damage > 0) this._showHit(this.boss.s, damage, '#ffc93b', 1)
+      }
+      if (action === 'Ability') {
+        play(h.s, h.id, 'ability')
       }
       if (healed > 0) {
         this.party.filter(p => (hpAfter.party[p.key] ?? 0) > 0)

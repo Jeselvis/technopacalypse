@@ -276,7 +276,7 @@ function _playRound(session, picks) {
             if ((partyHp[h.key] ?? 0) > 0)
               partyHp[h.key] = Math.min(h.maxHp, (partyHp[h.key] ?? 0) + healed)
           }
-          log.push(`${hero.name}: ${ab.name}. Party heals ${healed}.`)
+          log.push(ab.line ?? `${hero.name}: ${ab.name}. Party heals ${healed}.`)
         } else if (ab.damage) {
           damage = _rand(...ab.damage)
           bossHp -= damage
@@ -284,7 +284,7 @@ function _playRound(session, picks) {
             selfDamage = ab.selfDamage
             partyHp[hero.key] = Math.max(0, (partyHp[hero.key] ?? 0) - selfDamage)
           }
-          log.push(`${hero.name}: ${ab.name}, ${damage} damage.${ab.selfDamage ? ` (costs ${selfDamage} HP)` : ''}`)
+          log.push(ab.line ?? `${hero.name}: ${ab.name}, ${damage} damage.${ab.selfDamage ? ` (costs ${selfDamage} HP)` : ''}`)
         }
         break
       }
