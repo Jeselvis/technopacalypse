@@ -215,7 +215,8 @@ export function wipeCheck() {
 // ── Location ──────────────────────────────────────────────────────────────
 
 export function getCurrentNode()  { return get()?.currentNode ?? 'paddy' }
-export function setCurrentNode(id){ set({ currentNode: id }) }
+// The map keeps where you are in the registry
+export function setCurrentNode(id){ _reg?.set('currentNode', id) }
 
 // ── Game tick ─────────────────────────────────────────────────────────────
 
