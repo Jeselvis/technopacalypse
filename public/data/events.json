@@ -4105,5 +4105,430 @@
         ]
       }
     ]
+  },
+  {
+    "id": "alley_paladins_uncle",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "alley"
+    },
+    "kind": "boss",
+    "weight": 2,
+    "portrait": "paladins_uncle_static",
+    "speaker": "Paladin's Uncle",
+    "flavor": "There's my nephew! Notice anything? Take your time. They're at the ends of my arms.",
+    "choices": [
+      {
+        "label": "Ask if those are his real hands.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "alley"
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "i asked one question. one. he said they've always been this size and then he took a swing at me with one."
+          },
+          {
+            "type": "trigger_boss",
+            "bossId": "paladins_uncle"
+          }
+        ]
+      },
+      {
+        "label": "Say they look huge.",
+        "effects": [
+          {
+            "type": "gold_gain",
+            "amount": 35
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "i told him they were huge. he got emotional and tried to give me money. it took him six minutes to get it out of his pocket."
+          }
+        ]
+      },
+      {
+        "label": "Hire him as your lawyer.",
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 25
+          },
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "twenty-five bucks. worst lawyer in the city. but nobody bothers you when you're standing next to those hands."
+          }
+        ]
+      },
+      {
+        "label": "Steal a hand.",
+        "schemeRequired": "sneaky",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "random_item"
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "bard",
+                    "text": "i got the hand. there was stuff in it. he's been using it like a purse."
+                  }
+                ]
+              },
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "tick_chaos",
+                    "nodeId": "alley"
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "bard",
+                    "text": "i pulled and it squeaked. everybody heard the squeak."
+                  },
+                  {
+                    "type": "trigger_boss",
+                    "bossId": "paladins_uncle"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bridge_doctor_checkup",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "bridge"
+    },
+    "kind": "boss",
+    "weight": 2,
+    "portrait": "bridge_doctor_static",
+    "speaker": "The Bridge Doctor",
+    "flavor": "Hey, come on in. Any friend of the Baron's is a friend of mine. Now, which one of you is the dog?",
+    "choices": [
+      {
+        "label": "Ask where he went to medical school.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "bridge"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "i asked where he went to school. he got real quiet. then he put his gloves on. they were oven mitts."
+          },
+          {
+            "type": "trigger_boss",
+            "bossId": "bridge_doctor"
+          }
+        ]
+      },
+      {
+        "label": "Let him take a look at you.",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.6,
+                "effects": [
+                  {
+                    "type": "heal_party",
+                    "amount": 90
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "kevin",
+                    "text": "he just told me to drink some water and sit down for a bit. i feel amazing. nobody's ever told me that before."
+                  }
+                ]
+              },
+              {
+                "weight": 0.4,
+                "effects": [
+                  {
+                    "type": "damage_party",
+                    "amount": 30
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "bard",
+                    "text": "he fixed my back. it's a different back now. i didn't ask for a different back."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Pay for a second opinion.",
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 20
+          },
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "he put on a different hat and gave us the second opinion. same opinion. he walked us out personally. nobody bothers you when you're with him."
+          }
+        ]
+      },
+      {
+        "label": "Have him check on Scraps.",
+        "schemeRequired": "weird",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "trash_bag"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "he said scraps is fine. then he pulled out an allen wrench and i said you just said he's fine. he said it's for the table. it was for the table. he gave me a bag."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alley_landlord",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "alley"
+    },
+    "kind": "boss",
+    "weight": 2,
+    "portrait": "landlord_static",
+    "speaker": "The Landlord",
+    "flavor": "You are late. You are all late. Some of you don't even live there and you are late.",
+    "choices": [
+      {
+        "label": "Say you'll pay when he fixes the heat.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "alley"
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "i pay when he fixes the heat. he fixes the heat when i pay. it's a perfect system. nobody's done anything since 2013."
+          },
+          {
+            "type": "trigger_boss",
+            "bossId": "landlord"
+          }
+        ]
+      },
+      {
+        "label": "Pay the rent.",
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 40
+          },
+          {
+            "type": "heal_party",
+            "amount": 70
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "we paid it and he turned the heat on. i didn't know we had heat. i slept for like a whole day."
+          }
+        ]
+      },
+      {
+        "label": "Blame bad investments.",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "encounter_skip",
+                    "count": 1
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "paladin",
+                    "text": "i said the market's down. he said which market. i said the one by the bridge. he gave us till tomorrow."
+                  }
+                ]
+              },
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "tick_chaos",
+                    "nodeId": "alley"
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "godling",
+                    "text": "he asked to see the portfolio. paladin showed him a bag. it was a bag of bags."
+                  },
+                  {
+                    "type": "trigger_boss",
+                    "bossId": "landlord"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Baron talks shop with him.",
+        "schemeRequired": "selfish",
+        "effects": [
+          {
+            "type": "random_item"
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "neither of us has seen a doctor in thirty years. we split a snake sandwich. he gave me something from the lost and found. beautiful man."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alley_rat_king",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "alley"
+    },
+    "kind": "boss",
+    "weight": 2,
+    "portrait": "rat_king_static",
+    "speaker": "The Rat King",
+    "flavor": "It's nine rats. Their tails are tied in one big knot. They all turn around at the same time. It takes them a while.",
+    "choices": [
+      {
+        "label": "Fight all nine of it.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "alley"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "this is a real one. people say they're not real. people say that about a lot of stuff i've seen."
+          },
+          {
+            "type": "trigger_boss",
+            "bossId": "rat_king"
+          }
+        ]
+      },
+      {
+        "label": "Throw food and back away.",
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 15
+          },
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "that was my lunch. nine of 'em pulled nine ways. it went in a circle. we just walked out."
+          }
+        ]
+      },
+      {
+        "label": "Try to untie it.",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.4,
+                "effects": [
+                  {
+                    "type": "item_grant",
+                    "itemId": "rat_king_crown"
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "paladin",
+                    "text": "it's a bunny ears knot. i got it. the middle one gave me his crown. i've never been so proud of anything."
+                  }
+                ]
+              },
+              {
+                "weight": 0.6,
+                "effects": [
+                  {
+                    "type": "tick_chaos",
+                    "nodeId": "alley"
+                  },
+                  {
+                    "type": "damage_party",
+                    "amount": 15
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "deacon",
+                    "text": "he made it tighter. now there's ten in there. i don't know where the other one came from."
+                  },
+                  {
+                    "type": "trigger_boss",
+                    "bossId": "rat_king"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Paladin asks to join.",
+        "schemeRequired": "weird",
+        "effects": [
+          {
+            "type": "random_item"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "they voted. it was five to four. they said i don't have a tail. they gave me something so i wouldn't be sad."
+          }
+        ]
+      }
+    ]
   }
 ]

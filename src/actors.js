@@ -65,8 +65,9 @@ export function play(s, id, anim) {
   // Phaser auto-switches texture via each frame's textureKey — no manual setTexture needed
   s.play(key)
   matchFrame(s)
+  // Only when this one ends: a hit cut short by dying must not stand them back up
   if (anim !== 'defeated')
-    s.once('animationcomplete', () => play(s, id, 'idle'))
+    s.once('animationcomplete-' + key, () => play(s, id, 'idle'))
 }
 export function background(scene, id) {
   if (scene.textures.exists(id)) scene.add.image(480, 270, id).setDisplaySize(960, 540)

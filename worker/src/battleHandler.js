@@ -2,7 +2,7 @@ import { ablyPublish, ablyPresence } from './ably.js'
 import { addRoomGold } from './inventoryHandler.js'
 
 const KEVIN_LINES   = ['why is it looking at me', 'guys should we stick together', 'haha nice one', 'i took off work for this']
-const KEVIN_ACTIONS = ['Attack', 'Attack', 'Attack', 'Ability', 'Guard']
+const KEVIN_ACTIONS = ['Attack', 'Attack', 'Attack', 'Ability', 'Guard', 'Dodge']
 
 const PARTY_SIZE  = 4         // friends first, then Kevin, then helpers to fill up
 const MAX_PLAYERS = 4
@@ -280,7 +280,7 @@ function _playRound(session, picks) {
             if ((partyHp[h.key] ?? 0) > 0)
               partyHp[h.key] = Math.min(h.maxHp, (partyHp[h.key] ?? 0) + healed)
           }
-          log.push(`${hero.name}: ${ab.name}. Party heals ${healed}.`)
+          log.push(ab.line ?? `${hero.name}: ${ab.name}. Party heals ${healed}.`)
         } else if (ab.damage) {
           damage = _rand(...ab.damage)
           bossHp -= damage
@@ -288,12 +288,17 @@ function _playRound(session, picks) {
             selfDamage = ab.selfDamage
             partyHp[hero.key] = Math.max(0, (partyHp[hero.key] ?? 0) - selfDamage)
           }
-          log.push(`${hero.name}: ${ab.name}, ${damage} damage.${ab.selfDamage ? ` (costs ${selfDamage} HP)` : ''}`)
+          log.push(ab.line ?? `${hero.name}: ${ab.name}, ${damage} damage.${ab.selfDamage ? ` (costs ${selfDamage} HP)` : ''}`)
         }
         break
       }
       case 'Guard': {
         log.push(`${hero.name} guards.`)
+        break
+      }
+      case 'Dodge': {
+        hero._dodge = true
+        log.push(`${hero.name} gets out of the way.`)
         break
       }
       case 'Be a Dick': {
@@ -338,7 +343,7 @@ function _playRound(session, picks) {
       }
 
       const targetName = bossMove.aoe ? 'everyone' : targets[0].name
-      log.push(`${bossMove.name}: ${(bossMove.line ?? '').replace('{target}', targetName)}${totalDmg ? ` ${totalDmg}.` : ''}`)
+      log.push(`${bossMove.name}: ${(bossMove.line ?? '').replaceAll('{target}', targetName)}${totalDmg ? ` ${totalDmg}.` : ''}`)
     }
   }
 

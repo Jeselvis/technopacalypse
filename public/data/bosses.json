@@ -431,5 +431,230 @@
         "line": "Margaret shares the milk with everyone. Nobody asked. Nobody was asked."
       }
     ]
+  },
+  "paladins_uncle": {
+    "name": "Paladin's Uncle",
+    "hp": 800,
+    "mini": true,
+    "bgId": "bg_battle_alley",
+    "bossY": 200,
+    "goldReward": 65,
+    "winText": "The hands came off. Both of them. He's in a ball now.\n\n[uncle] nobody look! NOBODY LOOK!\n[kevin] his real hands are fine. they're just hands.\n[paladin] don't tell him that. he'll want to talk about it.",
+    "loseText": "The gang was beaten by two rubber hands and the man inside them.\n\nHe's telling everybody they're real.",
+    "moves": [
+      {
+        "name": "Big Hands",
+        "anim": "attack",
+        "weight": 3,
+        "damage": [
+          40,
+          75
+        ],
+        "vulnerable": [
+          "paladin"
+        ],
+        "vulnMultiplier": 1.5,
+        "line": "He hits {target} with a giant rubber hand. It squeaks. It still hurts."
+      },
+      {
+        "name": "Jazz Hands",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          25,
+          45
+        ],
+        "aoe": true,
+        "line": "He waves both hands around so people notice them. They notice them with their faces."
+      },
+      {
+        "name": "Firm Handshake",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          55,
+          85
+        ],
+        "line": "He shakes {target}'s hand for way too long. He wants to know if it felt big."
+      },
+      {
+        "name": "Legal Advice",
+        "anim": "attack",
+        "weight": 1,
+        "damage": [
+          0,
+          0
+        ],
+        "line": "He offers to represent {target}. He tries to hand over a card. He can't pick up the card."
+      }
+    ]
+  },
+  "bridge_doctor": {
+    "name": "The Bridge Doctor",
+    "hp": 850,
+    "mini": true,
+    "bgId": "bg_battle_bridge",
+    "bossY": 200,
+    "goldReward": 70,
+    "winText": "He sits down. He says that's enough medicine for today.\n\n[doctor] i'm gonna be honest with you. i'm not a doctor.\n[kevin] he gave me a prescription. it's a drawing of a dog.\n[baron] great guy. i've known him for years.",
+    "loseText": "The gang has been treated.\n\nHe says to come back in two weeks. He was very nice about it.",
+    "moves": [
+      {
+        "name": "The Allen Wrench",
+        "anim": "attack",
+        "weight": 3,
+        "damage": [
+          45,
+          75
+        ],
+        "line": "He operates on {target} with an Allen wrench. Nobody had an appointment."
+      },
+      {
+        "name": "This Won't Hurt",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          70,
+          105
+        ],
+        "line": "He tells {target} this won't hurt. It's the only thing he got wrong. It's a big one."
+      },
+      {
+        "name": "Group Checkup",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          25,
+          45
+        ],
+        "aoe": true,
+        "line": "He checks everybody's reflexes at once. With a car door."
+      },
+      {
+        "name": "Shorts Advice",
+        "anim": "attack",
+        "weight": 1,
+        "damage": [
+          0,
+          0
+        ],
+        "line": "He tells {target} about some jean shorts he used to have. You gotta take them off sometimes. It's good advice."
+      }
+    ]
+  },
+  "landlord": {
+    "name": "The Landlord",
+    "hp": 800,
+    "mini": true,
+    "bgId": "bg_battle_alley",
+    "bossY": 200,
+    "goldReward": 60,
+    "winText": "The Baron threw some burning money at him. He's sitting down. He's counting it.\n\n[baron] that's the closest i've ever come to paying rent.\n[paladin] can we get heat now?\n[landlord] no.",
+    "loseText": "The gang has been evicted from an alley.\n\nThey're keeping the deposit.",
+    "moves": [
+      {
+        "name": "Rent Is Due",
+        "anim": "attack",
+        "weight": 3,
+        "damage": [
+          40,
+          70
+        ],
+        "vulnerable": [
+          "paladin",
+          "baron"
+        ],
+        "vulnMultiplier": 1.6,
+        "line": "He swings the big ring of keys at {target}. One of them is for your place. He won't say which."
+      },
+      {
+        "name": "He Turned Off The Heat",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          25,
+          50
+        ],
+        "aoe": true,
+        "line": "It's outside. He turned off the heat outside. Everyone is freezing."
+      },
+      {
+        "name": "Late Fee",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          55,
+          85
+        ],
+        "line": "He writes something in the book about {target}. It's a big number. It hurts."
+      },
+      {
+        "name": "Snake Sandwich",
+        "anim": "snake_bite",
+        "weight": 1,
+        "damage": [
+          0,
+          0
+        ],
+        "line": "He takes a break and has a bite of his sandwich. He offers {target} some. It's snake."
+      }
+    ]
+  },
+  "rat_king": {
+    "name": "The Rat King",
+    "hp": 850,
+    "mini": true,
+    "bgId": "bg_battle_alley",
+    "bossY": 200,
+    "goldReward": 70,
+    "winText": "The knot came undone. Nine rats left in nine directions. None of them said goodbye.\n\n[paladin] they were together their whole lives. and we did that. we freed them.\n[deacon] one of them's coming back.\n[paladin] no he's just getting the crown.",
+    "loseText": "The gang lost to nine rats who can't agree on a direction.\n\nThey agreed on this.",
+    "moves": [
+      {
+        "name": "Nine Mouths",
+        "anim": "attack",
+        "weight": 3,
+        "damage": [
+          40,
+          75
+        ],
+        "vulnerable": [
+          "baron"
+        ],
+        "vulnMultiplier": 1.5,
+        "line": "All nine of them bite {target}. They took turns. It was very organized."
+      },
+      {
+        "name": "The Big Roll",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          25,
+          50
+        ],
+        "aoe": true,
+        "line": "The whole knot rolls over everybody. The rats on the bottom are not happy about it either."
+      },
+      {
+        "name": "Tail Whip",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          55,
+          85
+        ],
+        "line": "It hits {target} with the knot. It's all tails. It's wet. Nobody knows why it's wet."
+      },
+      {
+        "name": "Internal Disagreement",
+        "anim": "attack",
+        "weight": 1,
+        "damage": [
+          0,
+          0
+        ],
+        "line": "Four of them want to go left. Five of them want {target}. It goes nowhere."
+      }
+    ]
   }
 }

@@ -7,6 +7,7 @@
     "walkFile": "paladin-walk.webp",
     "walkRightFile": "paladin-walk-right.webp",
     "attackRightFile": "paladin-attack-right.webp",
+    "abilityFile": "paladin-ability.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.3,
@@ -24,6 +25,7 @@
     "walkFile": "deacon-walk.webp",
     "walkRightFile": "deacon-walk-right.webp",
     "attackRightFile": "deacon-attack-right.webp",
+    "abilityFile": "deacon-ability.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.3,
@@ -38,6 +40,7 @@
     "walkFile": "godling-walk.webp",
     "walkRightFile": "godling-walk-right.webp",
     "attackRightFile": "godling-attack-right.webp",
+    "abilityFile": "godling-ability.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.3,
@@ -52,6 +55,7 @@
     "walkFile": "bard-walk.webp",
     "walkRightFile": "bard-walk-right.webp",
     "attackRightFile": "bard-attack-right.webp",
+    "abilityFile": "bard-ability.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.3,
@@ -69,6 +73,7 @@
     "walkFile": "baron-walk.webp",
     "walkRightFile": "baron-walk-right.webp",
     "attackRightFile": "baron-attack-right.webp",
+    "abilityFile": "baron-ability.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.3,
@@ -83,6 +88,7 @@
     "walkFile": "cleric-walk.webp",
     "walkRightFile": "cleric-walk-right.webp",
     "attackRightFile": "cleric-attack-right.webp",
+    "abilityFile": "cleric-ability.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.3,
@@ -91,13 +97,13 @@
     }
   },
   "furlord": {
-    "file": "furlord-attack.webp",
+    "file": "furlord-attack2.webp",
     "staticFile": "furlord-static.webp",
     "deadFile": "furlord-dead.webp",
     "walkFile": "furlord-walk.webp",
     "walkRightFile": "furlord-walk-right.webp",
     "attackRightFile": "furlord-attack-right.webp",
-    "altFile": "furlord-attack2.webp",
+    "abilityFile": "furlord-attack.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.3,
@@ -112,6 +118,7 @@
     "walkFile": "kevin-walk.webp",
     "walkRightFile": "kevin-walk-right.webp",
     "attackRightFile": "kevin-attack-right.webp",
+    "abilityFile": "kevin-ability.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.3,
@@ -329,6 +336,65 @@
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.5,
+    "anims": {
+      "attack": [
+        0,
+        7
+      ]
+    }
+  },
+  "paladins_uncle": {
+    "file": "paladins_uncle_attack.webp",
+    "staticFile": "paladins_uncle_static.webp",
+    "deadFile": "paladins_uncle_dead.webp",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.5,
+    "anims": {
+      "attack": [
+        0,
+        7
+      ]
+    }
+  },
+  "bridge_doctor": {
+    "file": "bridge_doctor_attack.webp",
+    "staticFile": "bridge_doctor_static.webp",
+    "deadFile": "bridge_doctor_dead.webp",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.5,
+    "anims": {
+      "attack": [
+        0,
+        7
+      ]
+    }
+  },
+  "landlord": {
+    "file": "landlord_attack.webp",
+    "staticFile": "landlord_static.webp",
+    "deadFile": "landlord_dead.webp",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.5,
+    "anims": {
+      "attack": [
+        0,
+        7
+      ]
+    },
+    "moves": [
+      { "id": "snake_bite", "file": "landlord_attack2.webp" }
+    ]
+  },
+  "rat_king": {
+    "file": "rat_king_attack.webp",
+    "staticFile": "rat_king_static.webp",
+    "deadFile": "rat_king_dead.webp",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.6,
     "anims": {
       "attack": [
         0,
