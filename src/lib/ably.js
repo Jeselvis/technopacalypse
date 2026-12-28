@@ -142,17 +142,6 @@ export const battle = {
   onEnd:    fn => on('battle:end',    fn),
 }
 
-// ── Field events (real-time trash mob brawl) ───────────────────────────────
-
-export const field = {
-  move:    data => publish('field:move',  data),
-  hit:     data => publish('field:hit',   data),
-  clear:   data => publish('field:clear', data),
-  onMove:  fn => on('field:move',  fn),
-  onHit:   fn => on('field:hit',   fn),
-  onClear: fn => on('field:clear', fn),
-}
-
 // ── Raw subscribe / publish ────────────────────────────────────────────────
 
 // Returns an unsubscribe. Ably only drops the exact function it was given.
@@ -163,7 +152,7 @@ export function on(eventName, fn) {
 }
 
 export function publish(eventName, data) {
-  channel.publish(eventName, data)
+  return channel.publish(eventName, data)
 }
 
 export function getRoomCode() { return _roomCode }
