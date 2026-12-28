@@ -4,6 +4,47 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-28 — Mini-boss sprites, ability animations, Dodge action
+
+### Four new mini-bosses fully sprited (art/, public/assets/, sprites.json, bosses.json)
+
+Paladin's Uncle, The Landlord, The Bridge Doctor, The Rat King. Each has static + attack + dead sheets at 320×320, scale 0.5. Generated via GPT Image 2.5 Sunburst edit endpoint with actor photo references: Uncle Jack (Paladin's Uncle), Hwang (Landlord), Z (Bridge Doctor). Rat King needs no photo — nine mangy rats joined by a tail knot, biggest one wears a bottle-cap crown.
+
+Landlord gets a snake_bite alt move (`landlord_attack2.webp`) wired via the `moves` array in sprites.json (same pattern as Da' Maniac). `bosses.json` Snake Sandwich move updated to `anim: "snake_bite"`.
+
+Entries for all four were already stubbed in `sprites.json` and `bosses.json` on the branch — this commit adds the actual art and wires the snake_bite move.
+
+### Ability animations for all 8 heroes
+
+New `abilityFile` field in sprites.json — loads as `id_ability` spritesheet, registers `id:ability` anim. `assets.js` updated to load and register it. `Battle.js` plays `id:ability` anim in both solo (`act()`) and multiplayer (`_applyServerRound()`).
+
+Each ability is visually distinct from the attack sheet:
+
+| Hero | Ability | Visual |
+|---|---|---|
+| Paladin | Wildcard | Reaches into jacket, pulls out something just off the right edge of the frame |
+| Deacon | Holy Roundhouse | Drops to knee, cross glows white-gold, spinning kick right |
+| Godling | The Implication | Raises one finger, dark violet pulse radiates right. Mirror clamped under other arm, never moves |
+| Bard | Open Mic | Throws the mic like a javelin toward the right |
+| Baron | Meat of Rum | Holds ham aloft facing the party (LEFT), golden glow radiates outward — heals |
+| Cleric | Deterioration | Full-body dive right, dog grabs cassock trying to stop him |
+| Furlord | The Flash | Opens coat, blinding white-gold light erupts right — now the ability, not the attack |
+| Kevin | uhh | Swings wrong way, stumbles right, headbutts boss by accident |
+
+**Furlord swap:** dual revolvers are now the primary attack (`file`). Coat flash moved to `abilityFile`. The random 30% alt-attack is gone — `altFile` removed.
+
+### Ability flavor log lines (heroes.json `ab.line`)
+
+Each hero ability now has a `line` field. Battle.js and battleHandler.js use `ab.line ?? auto-generated` for the log. Examples: "Baron holds the ham aloft. It glows. The gang is healed." / "Kevin swings. Misses. Stumbles. Hits the boss on the way down."
+
+### Dodge action in boss battles
+
+Fifth battle action added: Dodge. Sets `h._dodge = true`; existing damage resolution in both solo and multiplayer already checked `_dodge` and skipped the hit. Code was wired in a previous session via `dodge_once` item effect — just needed the button exposed.
+
+Button layout is now 2×2 (Attack/Dodge, Ability/Guard) + Be a Dick alone on the third row. Portrait `panelH` updated to fit three rows. AI pick pool and auto-submit pool both include Dodge.
+
+---
+
 ## 2026-12-28 — "Stir Things Up" gets a real mix, driven by chaos
 
 **What was wrong:** the Alley had one fixed outcome per angle. Outcomes that called for a fight started nothing. Chaos was only counted on the phone that caused it. Beating a location's boss was recorded under the boss's name, so nothing was ever cleared and the road past Ocean Shore never opened. Gold and items won were wiped by the next inventory sync. Attack buffs and "skip an encounter" were stored and never used.
