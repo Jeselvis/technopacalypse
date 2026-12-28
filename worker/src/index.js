@@ -4,6 +4,7 @@ import { runKevinCron } from './kevinCron.js'
 import { KEVIN_ID, KEVIN_NAME, kevinLine } from './kevin.js'
 import { replyAsKevin } from './kevinReply.js'
 import { handleInventoryGet, handleInventoryAction, initRoomInventory } from './inventoryHandler.js'
+import { handleProgressGet, handleProgressSave } from './progressHandler.js'
 import { handleBattleState, handleBattleStart, handleBattlePick, handleBattleItem } from './battleHandler.js'
 
 const MAX_PLAYERS = 4
@@ -88,6 +89,10 @@ async function handleRequest(request, env, ctx) {
       return handleInventoryAction(request, env, ctx)
     }
 
+    // GET / POST /api/progress — chaos, locations and once-only events for the room
+    if (url.pathname === '/api/progress' && request.method === 'GET')  return handleProgressGet(url, env)
+    if (url.pathname === '/api/progress' && request.method === 'POST') return handleProgressSave(request, env)
+
     // GET  /api/battle/state — current session for rejoin
     if (url.pathname === '/api/battle/state' && request.method === 'GET') {
       return handleBattleState(url, env)
@@ -159,7 +164,7 @@ async function resolveVote(roomCode, nodeId, env) {
     }, env.ABLY_KEY)
   } finally {
     // Kevin's chat line failing must never strand the party
-    await ablyPublish(`room:${roomCode}`, 'vote:resolved', { nodeId }, env.ABLY_KEY)
+    await ablyPublish(`room:${roomCode}`, 'vote:resolved', { nodeId, trip: crypto.randomUUID() }, env.ABLY_KEY)
   }
 }
 

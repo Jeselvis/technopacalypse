@@ -3,14 +3,15 @@ import { getChaosLevel, tickChaos } from '../lib/gameState.js'
 import { collect as collectInstallation } from './InstallationSystem.js'
 import { emit as busEmit } from './EventBus.js'
 import { hiddenSpotActions } from '../lib/socket.js'
-import { places } from '../lib/ably.js'
+import { places, savePlace, saveEvent, saveOutcome, spots } from '../lib/progress.js'
+import { gang } from '../lib/ably.js'
 import { pickOutcome } from './exploreMix.js'
 
 const BOSS_CHAOS = 3
 
 let _cache = null
 
-async function loadEvents() {
+export async function loadEvents() {
   if (_cache) return _cache
   const res = await fetch('/data/events.json')
   _cache = await res.json()
@@ -33,6 +34,7 @@ export async function evaluate(trigger, context = {}) {
       { chaos: getChaosLevel(nodeId), tag: context.schemeTag, seen: GS.getExploreLog(nodeId) })
     if (!event) return []
     GS.logExplore(nodeId, event.id)
+    if (event.once) saveEvent(event.id)
     return _processEvent(event, context)
   }
 
@@ -41,7 +43,21 @@ export async function evaluate(trigger, context = {}) {
     if (event.once && GS.hasTriggeredEvent(event.id)) continue
     if (!matchesConditions(event.conditions ?? {}, context)) continue
 
-    sceneEvents.push(..._processEvent(event, context))
+    if (event.oncePerVisit) {
+      if (GS.isSearched(event.id)) continue
+      GS.markSearched(event.id)
+    }
+
+    const before = GS.lootNow()
+    // Collecting earnings takes a moment, so wait for it
+    const forGang  = []
+    const happened = await Promise.all(_processEvent(event, { ...context, forGang }))
+    sceneEvents.push(...happened.flat().filter(Boolean))
+    saveOutcome(event, before, event.oncePerVisit ? context.visit : context.trip)
+    // Everyone runs their own arrival, except what comes from the angle one player picked
+    if (event.conditions?.schemeTag) shareEffects(context.nodeId, forGang, true)
+    if (event.once && trigger === 'onDiscover') spots.share(event.id)
+    if (event.oncePerVisit) spots.share(event.id, context.nodeId)
   }
 
   // Scheme consumed on first matching event
@@ -93,6 +109,15 @@ export function applyChoiceEffects(effects, context = {}) {
   return applyEffects(effects, context)
 }
 
+// What everyone with you gets too. Effects that name a hero go to whoever plays them.
+const GANG_EFFECTS = ['heal_party', 'damage_party', 'damage_member', 'stat_buff', 'encounter_skip']
+
+// Pass forGang: [] in the context to collect them, then share them.
+// arriving: friends still on the way here count as well.
+export function shareEffects(nodeId, effects, arriving = false) {
+  if (effects.length) gang.share({ nodeId, effects, arriving })
+}
+
 export function applyEffectsRaw(effects, context = {}) {
   return applyEffects(effects, context)
 }
@@ -128,6 +153,7 @@ function applyEffects(effects, context) {
   for (const fx of effects) {
     const handler = EFFECTS[fx.type]
     if (!handler) { console.warn(`EventSystem: unknown effect type "${fx.type}"`); continue }
+    if (GANG_EFFECTS.includes(fx.type) && fx.target !== 'self') context.forGang?.push(fx)
     const result = handler(fx, context)
     if (Array.isArray(result)) sceneEvents.push(...result)
     else if (result) sceneEvents.push(result)
@@ -220,6 +246,7 @@ const EFFECTS = {
 
   installation_upgrade: (fx) => {
     GS.upgradeInstallation(fx.installation)
+    savePlace(fx.installation)
     return null
   },
 
@@ -256,8 +283,8 @@ const EFFECTS = {
     return null
   },
 
-  load_hidden_spot: (fx) => {
-    GS.loadHiddenSpot(fx.spotId, fx.effects ?? [], fx.notify ?? null)
+  load_hidden_spot: (fx, context) => {
+    GS.loadHiddenSpot(fx.spotId, fx.effects ?? [], fx.notify ?? null, context.eventId)
     hiddenSpotActions.load(fx.spotId, fx.effects ?? [], fx.notify ?? null)
     return null
   },

@@ -138,6 +138,16 @@ export const inventory = {
   }
 }
 
+// ── Gang effects ───────────────────────────────────────────────────────────
+// Healing, damage and buffs from something one player did, for everyone with them:
+// { from, nodeId, effects[], arriving? }. Each phone applies it to its own hero.
+// Or { from, skipped: nodeId } when a group on the way there used up a skipped encounter.
+
+export const gang = {
+  share(data) { if (channel) publish('gang:effects', { from: _userId, ...data }) },
+  on: fn => on('gang:effects', m => { if (m.from !== _userId) fn(m) }),
+}
+
 // ── Battle events (turn-based boss fights) ─────────────────────────────────
 
 export const battle = {
