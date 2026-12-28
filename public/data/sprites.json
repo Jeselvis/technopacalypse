@@ -378,6 +378,20 @@
       ]
     }
   },
+  "rat_king": {
+    "file": "rat_king_attack.webp",
+    "staticFile": "rat_king_static.webp",
+    "deadFile": "rat_king_dead.webp",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.6,
+    "anims": {
+      "attack": [
+        0,
+        7
+      ]
+    }
+  },
   "portrait_bonnie": {
     "file": "portrait_bonnie.webp"
   },

@@ -4420,5 +4420,115 @@
         ]
       }
     ]
+  },
+  {
+    "id": "alley_rat_king",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "alley"
+    },
+    "kind": "boss",
+    "weight": 2,
+    "portrait": "rat_king_static",
+    "speaker": "The Rat King",
+    "flavor": "It's nine rats. Their tails are tied in one big knot. They all turn around at the same time. It takes them a while.",
+    "choices": [
+      {
+        "label": "Fight all nine of it.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "alley"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "this is a real one. people say they're not real. people say that about a lot of stuff i've seen."
+          },
+          {
+            "type": "trigger_boss",
+            "bossId": "rat_king"
+          }
+        ]
+      },
+      {
+        "label": "Throw food and back away.",
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 15
+          },
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "that was my lunch. nine of 'em pulled nine ways. it went in a circle. we just walked out."
+          }
+        ]
+      },
+      {
+        "label": "Try to untie it.",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.4,
+                "effects": [
+                  {
+                    "type": "item_grant",
+                    "itemId": "rat_king_crown"
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "paladin",
+                    "text": "it's a bunny ears knot. i got it. the middle one gave me his crown. i've never been so proud of anything."
+                  }
+                ]
+              },
+              {
+                "weight": 0.6,
+                "effects": [
+                  {
+                    "type": "tick_chaos",
+                    "nodeId": "alley"
+                  },
+                  {
+                    "type": "damage_party",
+                    "amount": 15
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "deacon",
+                    "text": "he made it tighter. now there's ten in there. i don't know where the other one came from."
+                  },
+                  {
+                    "type": "trigger_boss",
+                    "bossId": "rat_king"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Paladin asks to join.",
+        "schemeRequired": "weird",
+        "effects": [
+          {
+            "type": "random_item"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "they voted. it was five to four. they said i don't have a tail. they gave me something so i wouldn't be sad."
+          }
+        ]
+      }
+    ]
   }
 ]

@@ -237,9 +237,10 @@ No code change required. Any unknown `action` value routes through `onAction` â†
 | `margaret` | Margaret (mini) | Ocean Shore |
 | `paladins_uncle` | Paladin's Uncle (mini) | The Alley |
 | `landlord` | The Landlord (mini) | The Alley |
+| `rat_king` | The Rat King (mini) | The Alley |
 | `bridge_doctor` | The Bridge Doctor (mini) | Under the Bridge (`bridge`) |
 
-Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doesn't clear the location. Rats are trash mobs, never a mini boss. Give the player at least one way out that isn't fighting.
+Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doesn't clear the location. An ordinary rat is a trash mob, never a mini boss. The Rat King is the exception: nine rats knotted together by their tails, with its own art. Give the player at least one way out that isn't fighting.
 
 ### Portrait IDs (for social encounters)
 
@@ -385,7 +386,7 @@ Write dialog lines knowing every player will read them in chat. They're the comm
 }
 ```
 
-Any character's standing picture also works as a portrait, by file name without the extension: `cleric-static`, `mob_wayne_static`, `mob_lawyer_static`, `mob_macs_mom_static`, `mob_margaret_static`, `paladins_uncle_static`, `landlord_static`, `bridge_doctor_static`.
+Any character's standing picture also works as a portrait, by file name without the extension: `cleric-static`, `mob_wayne_static`, `mob_lawyer_static`, `mob_macs_mom_static`, `mob_margaret_static`, `paladins_uncle_static`, `landlord_static`, `rat_king_static`, `bridge_doctor_static`.
 
 Portraits are pre-rendered pixel art images. Only use portrait IDs from the table above â€” generating a new NPC portrait requires art + a new ID added to that table first.
 
@@ -430,7 +431,7 @@ mall_explore_sneaky, mall_explore_aggressive, mall_explore_defensive, mall_explo
 mall_kiosk_guy, mall_food_court, mall_wayne_again,
 suburbs_defensive, suburbs_selfish, suburbs_wally, suburbs_bonnie,
 alley_cleric_shrine, alley_teen_drinkers, alley_health_inspector, alley_rat_uprising, alley_pot_of_gold,
-alley_rat_procession, alley_paladins_uncle, alley_landlord, bridge_doctor_checkup, alley_shopping_cart, alley_wrong_dumpster,
+alley_rat_procession, alley_paladins_uncle, alley_landlord, alley_rat_king, bridge_doctor_checkup, alley_shopping_cart, alley_wrong_dumpster,
 mall_photo_studio, mall_lost_and_found, mall_fountain, mall_mattress_sale, mall_dead_tooth,
 mall_wayne_cinnamon, mall_served,
 suburbs_explore_defensive, suburbs_explore_selfish, suburbs_hoa_meeting, suburbs_recycling_day,
