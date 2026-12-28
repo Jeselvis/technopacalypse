@@ -5,8 +5,7 @@ import SocialEncounter from './socialEncounter.js'
 import { hiddenSpotActions } from './socket.js'
 import { inventoryActions } from './socket.js'
 import { chat } from './ably.js'
-import { saveLoot } from './api.js'
-import { savePlace } from './progress.js'
+import { savePlace, saveSince, saveOutcome, spots } from './progress.js'
 import ShopOverlay from './shopOverlay.js'
 import { queueImage } from './assets.js'
 import { isTouch, viewRect, COVER } from './viewport.js'
@@ -270,7 +269,7 @@ export default class LocationMap {
   // Say what happened, then start the fight if it came to that
   _finishExplore(node, sceneEvents, before) {
     this._tellGang(sceneEvents)
-    const saved = this._saveLoot(before)   // fights fetch the party's things, so they have to wait for this
+    const saved = saveSince(before)   // fights fetch the party's things, so they have to wait for this
 
     const boss  = sceneEvents.find(e => e.type === 'trigger_boss')
     const brawl = sceneEvents.find(e => e.type === 'encounter')
@@ -288,12 +287,10 @@ export default class LocationMap {
   showSpoils(effects) {
     const before      = GS.lootNow()
     const sceneEvents = applyChoiceEffects(effects, { nodeId: this._node.id })
-    this._saveLoot(before)
+    saveSince(before)
     this._tellGang(sceneEvents)
     this._showEventResult(sceneEvents, this._node.name)
   }
-
-  _saveLoot(before) { return saveLoot(this.scene.registry.get('roomCode'), GS.lootSince(before)) }
 
   // Friends only see their own screen, so the story goes in the chat
   _tellGang(sceneEvents) {
@@ -371,17 +368,19 @@ export default class LocationMap {
   // ── Action execution ──────────────────────────────────────────────────────────
 
   async _executeAction(hs, node) {
+    const before = GS.lootNow()
     switch (hs.action) {
       case 'rest': {
         const cost = hs.cost ?? 20
         if (!GS.spendGold(cost)) { this.refresh(); return }
+        saveSince(before)
         GS.healParty(hs.healAmount ?? 60)
         GS.endBuffs('next_rest')
         this.refresh()
         break
       }
       case 'install': {
-        if (await setupInstallation(node.id, hs.installType)) savePlace(node.id)
+        if (await setupInstallation(node.id, hs.installType)) { savePlace(node.id); saveSince(before) }
         this.refresh()
         break
       }
@@ -412,9 +411,16 @@ export default class LocationMap {
     const payload = GS.getHiddenSpotPayload(hs.id)
     let payloadEvents = []
     if (payload) {
+      const before = GS.lootNow()
+      const found  = payload.source && 'found:' + payload.source
       GS.clearHiddenSpotPayload(hs.id)
       hiddenSpotActions.clear(hs.id)
       payloadEvents = applyChoiceEffects(payload.effects, context)
+      saveOutcome({ id: found, once: !!found }, before)
+      if (found) {
+        GS.spotFound(found)
+        spots.share(found)
+      }
       if (payload.notify) payloadEvents.unshift({ type: 'notify', text: payload.notify })
     }
 
@@ -511,7 +517,9 @@ export default class LocationMap {
   }
 
   async _doCollect(node) {
+    const before = GS.lootNow()
     const { amount, items, event } = await collectInstallation(node.id)
+    saveSince(before)
     if (event) this._showReturnEvent(event, amount, items)
     else this.refresh()
   }

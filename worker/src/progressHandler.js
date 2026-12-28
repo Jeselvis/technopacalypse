@@ -11,8 +11,9 @@ export async function handleProgressGet(url, env) {
   try {
     const [places, events] = await Promise.all([
       env.DB.prepare('SELECT node_id, state, chaos, install FROM room_places WHERE room_code = ?').bind(roomCode).all(),
-      env.DB.prepare('SELECT event_id FROM room_events WHERE room_code = ?').bind(roomCode).all(),
+      env.DB.prepare("SELECT event_id FROM room_events WHERE room_code = ? AND event_id NOT LIKE '%@%'").bind(roomCode).all(),
     ])
+    // Names with an @ are arrivals that have been paid for (see saveOutcome), no use to phones
     return _json({
       ready:  true,
       places: Object.fromEntries(places.results.map(r =>
@@ -48,6 +49,16 @@ export async function handleProgressSave(request, env) {
     return _json({ ok: true })
   } catch (err) {
     if (_noTables(err)) return _json({ ok: false })
+    throw err
+  }
+}
+
+// True the first time a room claims this. Also marks a once-only event as done.
+export async function claimOnce(roomCode, claim, DB) {
+  try {
+    return (await _addEvent(roomCode, claim, DB).run()).meta.changes > 0
+  } catch (err) {
+    if (_noTables(err)) return true
     throw err
   }
 }

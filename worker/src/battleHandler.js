@@ -189,6 +189,7 @@ export async function handleBattleItem(request, env, payload) {
       bossHp: fight.bossHp, partyHp, data, round: session.round, status: won || lost ? 'done' : 'picking'
     }, env)) continue
 
+    if (won && data.goldReward) await addRoomGold(roomCode, data.goldReward, env.DB).run()
     await ablyPublish(`room:${roomCode}`, 'battle:item', {
       hpAfter: { boss: fight.bossHp, party: partyHp, seq: data.seq },
       log: `${mine.name} used ${String(item).slice(0, 60)}. ${said.join(' ')}`.trim(),

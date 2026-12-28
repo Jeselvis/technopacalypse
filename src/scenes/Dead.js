@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import { followScreen } from '../lib/viewport.js'
-import { getGold, spendGold, reviveParty, getParty, getInventory, useItem, setCurrentNode, CRAWL_HP } from '../lib/gameState.js'
+import { saveSince } from '../lib/progress.js'
+import { lootNow, getGold, spendGold, reviveParty, getParty, getInventory, useItem, setCurrentNode, CRAWL_HP } from '../lib/gameState.js'
 import { clearHeroPick } from '../lib/heroPick.js'
 import { isTouch } from '../lib/viewport.js'
 import { openPhoneDialog, make } from '../lib/phoneDialog.js'
@@ -59,7 +60,9 @@ export default class Dead extends Phaser.Scene {
       rejoinBtn.on('pointerover', () => rejoinBtn.setColor('#ffc93b'))
       rejoinBtn.on('pointerout',  () => rejoinBtn.setColor('#b6ff3b'))
       rejoinBtn.on('pointerdown', () => {
+        const before = lootNow()
         spendGold(REJOIN_COST)
+        saveSince(before)
         reviveParty(1)
         this.scene.start('Map')
       })
@@ -72,7 +75,9 @@ export default class Dead extends Phaser.Scene {
     crawlBtn.on('pointerover', () => crawlBtn.setColor('#f6ecff'))
     crawlBtn.on('pointerout',  () => crawlBtn.setColor('#c8b8e8'))
     crawlBtn.on('pointerdown', () => {
+      const before = lootNow()
       crawlAction()
+      saveSince(before)
       reviveParty(CRAWL_HP)
       setCurrentNode('paddy')
       this.scene.start('Map')

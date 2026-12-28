@@ -164,7 +164,7 @@ async function resolveVote(roomCode, nodeId, env) {
     }, env.ABLY_KEY)
   } finally {
     // Kevin's chat line failing must never strand the party
-    await ablyPublish(`room:${roomCode}`, 'vote:resolved', { nodeId }, env.ABLY_KEY)
+    await ablyPublish(`room:${roomCode}`, 'vote:resolved', { nodeId, trip: crypto.randomUUID() }, env.ABLY_KEY)
   }
 }
 

@@ -3,14 +3,14 @@ import { getChaosLevel, tickChaos } from '../lib/gameState.js'
 import { collect as collectInstallation } from './InstallationSystem.js'
 import { emit as busEmit } from './EventBus.js'
 import { hiddenSpotActions } from '../lib/socket.js'
-import { places, savePlace, saveEvent } from '../lib/progress.js'
+import { places, savePlace, saveEvent, saveOutcome, spots } from '../lib/progress.js'
 import { pickOutcome } from './exploreMix.js'
 
 const BOSS_CHAOS = 3
 
 let _cache = null
 
-async function loadEvents() {
+export async function loadEvents() {
   if (_cache) return _cache
   const res = await fetch('/data/events.json')
   _cache = await res.json()
@@ -42,8 +42,12 @@ export async function evaluate(trigger, context = {}) {
     if (event.once && GS.hasTriggeredEvent(event.id)) continue
     if (!matchesConditions(event.conditions ?? {}, context)) continue
 
-    sceneEvents.push(..._processEvent(event, context))
-    if (event.once) saveEvent(event.id)
+    const before = GS.lootNow()
+    // Collecting earnings takes a moment, so wait for it
+    const happened = await Promise.all(_processEvent(event, context))
+    sceneEvents.push(...happened.flat().filter(Boolean))
+    saveOutcome(event, before, context.trip)
+    if (event.once && trigger === 'onDiscover') spots.share(event.id)
   }
 
   // Scheme consumed on first matching event
@@ -259,8 +263,8 @@ const EFFECTS = {
     return null
   },
 
-  load_hidden_spot: (fx) => {
-    GS.loadHiddenSpot(fx.spotId, fx.effects ?? [], fx.notify ?? null)
+  load_hidden_spot: (fx, context) => {
+    GS.loadHiddenSpot(fx.spotId, fx.effects ?? [], fx.notify ?? null, context.eventId)
     hiddenSpotActions.load(fx.spotId, fx.effects ?? [], fx.notify ?? null)
     return null
   },

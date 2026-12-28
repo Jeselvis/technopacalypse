@@ -165,7 +165,8 @@ All five active — random pick per spawn.
 |---|---|---|
 | `chat:message` | browser directly, or Worker for Kevin | `{ userId, username, text, ts }` |
 | `vote:update` | Worker | `{ votes: {userId→nodeId} }` |
-| `vote:resolved` | Worker | `{ nodeId }` |
+| `vote:resolved` | Worker | `{ nodeId, trip }` |
+| `spot:found` | browser | `{ id }`, a secret spot is now empty for everyone |
 | `inventory:sync` | Worker (after every inventory mutation) | `{ inventory, gold, locationItems, shopStock }` |
 | presence | browser | `{ username, heroId, location, hp, trip }` (`trip` = where you're travelling to, or null) |
 
@@ -205,6 +206,10 @@ Party gold and inventory are shared per room, stored in D1. All mutations go thr
 **Item use / sell / drop from bag:** optimistic — local GS updated immediately, API call fires in background. Race condition (two players use same item simultaneously): second player's server UPDATE hits `AND qty > 0` guard, changes 0 rows; Ably sync corrects everyone's view.
 
 **Fetching on join:** `Map.js` calls `GET /api/inventory?room=CODE` on create + subscribes to `inventory:sync` for the session. `Battle.js` fetches a fresh snapshot at start of every fight.
+
+**Anything else that wins or loses gold or items** (events, secret spots, earnings, resting, the losing screen, item effects) changes the game state first and must then be sent, or the next `inventory:sync` takes it back: `const before = GS.lootNow()`, do it, `saveSince(before)` from `progress.js`. `EventSystem.evaluate` does this for every trigger except `onExplore`, which `locationMap.js` saves.
+
+**Paid once per party:** friends who arrive together each run the arrival events, so loot carries a `claim` and the Worker pays each one once (`room_events`). It's the event id for once-only events, `eventId@trip` for the rest (`trip` comes with `vote:resolved`), and `found:eventId` for something left in a secret spot.
 
 **Limited stock items:** defined by `shopStock` field in `items.json`. D1 `shop_stock` table is authoritative. `restocks: false` items stay depleted until manually reset via wrangler. Seed in `schema.sql` (`rum_ham: 1`). Stock counts included in every `inventory:sync` payload so clients always have current availability.
 
@@ -263,7 +268,7 @@ Simultaneous turns. Each player controls their own hero. Worker resolves combat,
 | `field:clear` | `{ fight, from, won }` |
 
 ### Not connected (still)
-Hidden spot sync still goes through `socket.js` and does nothing. Gold and items from arriving, secret spots and collecting earnings only change your own phone, so the next `inventory:sync` takes them back (Stir Things Up saves its own, see below).
+`socket.js` sends nothing. Its hidden spot calls are replaced by `spot:found` in `progress.js`. The shop's TAKE button (`buyback`) has no server action, so it always fails.
 
 ### Auth flow
 1. POST `/api/auth/register` or `/api/auth/login` → JWT

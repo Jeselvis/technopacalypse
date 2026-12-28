@@ -43,7 +43,7 @@ export function init(registry, heroId, heroesData) {
     itemLog: [],             // silent audit trail [{ action, itemId, actor, tick, ts }]
     chaosCounts: {},         // nodeId → how stirred up it is (tick_chaos effects)
     exploreLog: {},          // nodeId → last few explore event ids, so they don't repeat
-    hiddenSpotPayloads: {}, // spotId → { effects, notify } — loaded by events, cleared on find
+    hiddenSpotPayloads: {}, // spotId → { effects, notify, source } — loaded by events, cleared on find
   })
   _startStates = get().locationStates
 }
@@ -311,7 +311,7 @@ export function logExplore(nodeId, eventId) {
 // ── Triggered events ──────────────────────────────────────────────────────
 
 export function hasTriggeredEvent(id)   { return (get()?.triggeredEvents ?? []).includes(id) }
-export function markEventTriggered(id)  { set({ triggeredEvents: [...(get()?.triggeredEvents ?? []), id] }) }
+export function markEventTriggered(id)  { if (!hasTriggeredEvent(id)) set({ triggeredEvents: [...(get()?.triggeredEvents ?? []), id] }) }
 
 export function isHotspotDiscovered(id) { return (get()?.discoveredHotspots ?? []).includes(id) }
 export function discoverHotspot(id)     { set({ discoveredHotspots: [...(get()?.discoveredHotspots ?? []), id] }) }
@@ -319,8 +319,9 @@ export function discoverHotspot(id)     { set({ discoveredHotspots: [...(get()?.
 // ── Hidden spot payloads ───────────────────────────────────────────────────
 // Any event can load a hidden spot with a surprise. Player finds it next visit.
 
-export function loadHiddenSpot(spotId, effects, notify = null) {
-  set({ hiddenSpotPayloads: { ...(get()?.hiddenSpotPayloads ?? {}), [spotId]: { effects, notify } } })
+// source: the once-only event that left it there, if it was one
+export function loadHiddenSpot(spotId, effects, notify = null, source = null) {
+  set({ hiddenSpotPayloads: { ...(get()?.hiddenSpotPayloads ?? {}), [spotId]: { effects, notify, source } } })
 }
 export function getHiddenSpotPayload(spotId) {
   return (get()?.hiddenSpotPayloads ?? {})[spotId] ?? null
@@ -329,6 +330,13 @@ export function clearHiddenSpotPayload(spotId) {
   const payloads = { ...(get()?.hiddenSpotPayloads ?? {}) }
   delete payloads[spotId]
   set({ hiddenSpotPayloads: payloads })
+}
+
+// Somebody found it. id: a once-only find, or 'found:' and the event that left something there
+export function spotFound(id) {
+  markEventTriggered(id)
+  for (const [spotId, { source }] of Object.entries(get()?.hiddenSpotPayloads ?? {}))
+    if (id === 'found:' + source) clearHiddenSpotPayload(spotId)
 }
 
 // ── Chaos ─────────────────────────────────────────────────────────────────
