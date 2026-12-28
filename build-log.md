@@ -4,6 +4,37 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-27 — Multiplayer battles (boss + trash mob)
+
+### Boss battles — simultaneous turns via Worker
+
+Each player in a room now controls their own hero in boss fights. The Worker resolves combat and broadcasts results.
+
+**D1 tables:** `battle_sessions` (one per room, overwritten when new fight starts), `battle_picks` (per-round picks, cleared after resolution).
+
+**Flow:**
+1. First player into Battle scene calls `POST /api/battle/start` — creates session in D1, broadcasts `battle:start` to room. Late-joiners get current state.
+2. Each player picks an action (Attack / Ability / Guard / Be a Dick). Submits via `POST /api/battle/pick`. Worker broadcasts `battle:picked` so everyone sees who's ready.
+3. When all present players have picked: Worker resolves the round — applies all party actions, picks Kevin's action randomly, runs boss move, updates D1 HP, broadcasts `battle:round` with full results.
+4. 20s client-side countdown timer — if player doesn't pick in time, client auto-submits a random action. No server timer needed.
+5. Worker broadcasts `battle:end { result, goldReward, message }` on win/lose.
+
+**Single-player fallback:** no roomCode → `turn()` runs locally, unchanged from before.
+
+**Rejoin mid-fight:** `GET /api/battle/state` returns current bossHp, partyHp, round. Applied on create.
+
+### Trash mob brawl — real-time shared field
+
+Each connected player now appears in Field.js as a semi-transparent sprite. Mob kills are shared.
+
+**Position sync:** local hero position broadcast at ~10fps via Ably `field:move`. Remote sprites created/updated on receipt. Cleans up on exit.
+
+**Mob kill sharing:** each mob gets a stable `mobId` on spawn. When local player kills a mob, `field:hit { mobId }` is broadcast. Remote clients apply the kill to their local mob. Prevents double-kill issues via `isDying` flag.
+
+**Field clear:** killing the last mob broadcasts `field:clear`. All clients exit on receipt.
+
+---
+
 ## 2026-12-27 — Multiplayer inventory, shop fixes, hero picker overhaul, Field countdown
 
 ### Shared inventory wired (Worker + D1 + Ably)

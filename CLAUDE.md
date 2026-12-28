@@ -193,6 +193,43 @@ Party gold and inventory are shared per room, stored in D1. All mutations go thr
 
 **`socket.js` status:** `connect()` still never called. `gameRoom.js` still unused. `inventoryActions` from `socket.js` is no longer imported by shop/panel code — both now use `src/lib/api.js` helpers directly. The remaining socket.js exports (`chat`, `votes`, `presence`, `gameEvents`) are also dead; live equivalents are in `src/lib/ably.js`.
 
+### Boss battles (multiplayer)
+
+Simultaneous turns. Each player controls their own hero. Worker resolves combat, broadcasts results.
+
+**D1 tables:** `battle_sessions (room_code PK, boss_id, round, boss_hp, party_hp JSON, session_data JSON, status)`, `battle_picks (room_code, round, user_id, hero_id, action — PK on first three)`.
+
+**Endpoints:** `POST /api/battle/start` (idempotent — creates or returns existing), `POST /api/battle/pick` (upsertable until round resolves), `GET /api/battle/state` (rejoin).
+
+**Round resolution:** when all present (non-Kevin) players have picked, `ctx.waitUntil(_resolveRound(...))` runs — applies picks + Kevin's random action + boss move, updates D1, clears picks, broadcasts `battle:round`. Win/lose → `battle:end`.
+
+**Client 20s timer:** auto-submits random action on expiry. No server timer.
+
+**Single-player fallback:** no roomCode → `turn()` runs locally, unchanged.
+
+**Ably events:**
+| Event | Payload |
+|---|---|
+| `battle:start` | `{ bossId, bossHp, bossMax, roster[] }` |
+| `battle:picked` | `{ userId, heroId }` — who's ready, not what they picked |
+| `battle:round` | `{ partyActions[], bossMove, hpAfter, log[], won, lost }` |
+| `battle:end` | `{ result, goldReward, message }` |
+
+### Field multiplayer (trash mobs)
+
+**Position sync:** local hero broadcasts `field:move { heroId, x, y }` at ~10fps. Others create/update semi-transparent remote sprites. Cleans up on exit.
+
+**Mob kills shared:** each mob gets a `mobId` on spawn. Kill → `field:hit { mobId }` broadcast. Remote clients apply kill via `isDying` guard. Chain-reaction kills (mob-mob) are NOT broadcast — only player-initiated kills.
+
+**Field clear:** `field:clear` broadcast on last kill. All clients exit.
+
+**Ably events:**
+| Event | Direction | Payload |
+|---|---|---|
+| `field:move` | browser → room | `{ heroId, x, y }` |
+| `field:hit` | browser → room | `{ mobId }` |
+| `field:clear` | browser → room | `{}` |
+
 ### Not connected (still)
 `explore:resolved`, `chaos:update`, `game:field`, hidden spot sync still go through `socket.js` and do nothing. Moving those to Ably + Worker routes is still to do.
 

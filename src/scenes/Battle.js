@@ -5,7 +5,8 @@ import { queueActor, queueImage, registerAnims } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
 import { followScreen, fillRect } from '../lib/viewport.js'
 import { addGold, updateMember, getParty, getCurrentNode, applyInventorySync } from '../lib/gameState.js'
-import { fetchInventory } from '../lib/api.js'
+import { fetchInventory, inventoryAction } from '../lib/api.js'
+import { battle as ablyBattle, getRoomCode, getUserId } from '../lib/ably.js'
 import { resolveItemUse } from '../systems/ItemSystem.js'
 import { emit as busEmit } from '../systems/EventBus.js'
 import { checkTransition } from '../systems/LocationSystem.js'
@@ -55,11 +56,16 @@ export default class Battle extends Phaser.Scene {
     this.bossText = this.add.text(0, 0, '', { ...st, fontSize: 20, color: '#ffc93b', stroke: '#0d0716', strokeThickness: 5 })
     this.log = this.add.text(0, 0, '', { ...st, color: '#b6ff3b' })
     this.busy = false
+    this._mp       = false   // true once multiplayer session confirmed
+    this._mpUnsubs = []      // Ably unsubscribers
+    this._timerSec = 0
+    this._timerEvent = null
     this.buttons = ['Attack', 'Ability', 'Guard', 'Be a Dick'].map(a => {
       const box = this.add.rectangle(0, 0, 10, 10, 0x2a1a4a).setOrigin(0).setStrokeStyle(1, 0x5a4a7a)
-        .setInteractive({ useHandCursor: true }).on('pointerdown', () => this.turn(a))
+        .setInteractive({ useHandCursor: true }).on('pointerdown', () => this._onAction(a))
       return { box, label: this.add.text(0, 0, a, st).setOrigin(0.5) }
     })
+    this.timerText = this.add.text(0, 0, '', { fontFamily: 'monospace', fontSize: 11, color: '#ff9b3b' }).setDepth(5)
 
     // HUD routes item use here via event — no pause, no busy check
     this.events.on('item:used', (_itemId, itemDef) => this._applyItem(itemDef))
@@ -68,9 +74,11 @@ export default class Battle extends Phaser.Scene {
     followScreen(this, v => this._layout(v))
     this._setLog('What do you do?')
 
-    // Snapshot shared inventory before first turn — ensures item counts are accurate
     const roomCode = this.registry.get('roomCode')
-    if (roomCode) fetchInventory(roomCode).then(s => applyInventorySync(s)).catch(() => {})
+    if (roomCode) {
+      fetchInventory(roomCode).then(s => applyInventorySync(s)).catch(() => {})
+      this._initMultiplayer(roomCode, bossId)
+    }
   }
 
   // The fighters stand on the stage; everything you read or tap is in the panel
@@ -111,6 +119,7 @@ export default class Battle extends Phaser.Scene {
       .setWordWrapWidth(right - logX - PAD - (portrait ? 0 : 20))
     this._logBox = { h: portrait ? logH : panelH - 18, size: portrait ? 18 * f : 16 }
     this._setLog(this.log.text)
+    this.timerText?.setPosition(v.x + PAD + 6, bottom - 18).setFontSize(10 * f)
 
     // Stage
     const stageH = top - v.y
@@ -332,7 +341,189 @@ export default class Battle extends Phaser.Scene {
     return log
   }
 
+  // ── Single / multiplayer action router ────────────────────────────────────
+
+  _onAction(action) {
+    if (this.busy) return
+    if (this._mp) this._submitPick(action)
+    else          this.turn(action)
+  }
+
+  // ── Multiplayer ────────────────────────────────────────────────────────────
+
+  async _initMultiplayer(roomCode, bossId) {
+    const boss     = this.cache.json.get('bosses')[bossId]
+    const heroId   = this.registry.get('heroId')
+    const myHero   = this.party.find(h => h.id === heroId)
+
+    // Roster: local hero stats sent so Worker can calculate ability damage
+    const roster = this.party.map(h => ({
+      id: h.id, name: h.name, hp: h.hp, maxHp: h.max,
+      attack: h.attack, ability: h.ability
+    }))
+
+    const sessionData = {
+      bossMax:     boss.max ?? boss.hp,
+      bossMoves:   boss.moves,
+      roster,
+      goldReward:  boss.goldReward ?? 0,
+      winText:     boss.winText,
+      loseText:    boss.loseText,
+    }
+
+    try {
+      const res = await fetch('/api/battle/start', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('tp_token')}` },
+        body:    JSON.stringify({ roomCode, bossId, bossHp: boss.hp, sessionData })
+      })
+      const data = await res.json()
+      if (!res.ok) return  // fall back to single-player
+
+      // Sync HP if rejoining mid-fight
+      if (data.exists) {
+        this.boss.hp = data.bossHp
+        for (const h of this.party) {
+          if (data.partyHp?.[h.id] !== undefined) h.hp = data.partyHp[h.id]
+        }
+        this.refresh()
+      }
+    } catch { return }  // network error — fall back to single-player
+
+    this._mp     = true
+    this._heroId = heroId
+
+    // Subscribe to battle events
+    this._mpUnsubs = [
+      ablyBattle.onPicked(({ userId, heroId: hid }) => this._onPicked(userId, hid)),
+      ablyBattle.onRound(data => this._applyServerRound(data)),
+      ablyBattle.onEnd(data  => this.finish(data.message, data.result === 'win')),
+    ]
+
+    this._readyMap = {}  // heroId → true when picked
+    this._setLog('Pick your action.')
+    this._startPickPhase()
+  }
+
+  _onPicked(userId, heroId) {
+    if (!this._readyMap) this._readyMap = {}
+    this._readyMap[heroId] = true
+    const name = this.party.find(h => h.id === heroId)?.name ?? heroId
+    this._setLog(this.log.text + `\n${name}: ready.`)
+  }
+
+  async _submitPick(action) {
+    if (this.busy || this._picked) return
+    this._picked = true
+    this._stopPickPhase()
+    this.buttons.forEach(({ box, label }) => {
+      box.disableInteractive().setStrokeStyle(1, 0x2a1a4a)
+      label.setColor('#5a4a7a')
+    })
+    this._setLog(`${this.party.find(h => h.id === this._heroId)?.name ?? 'You'}: ${action}. Waiting for the gang...`)
+
+    const roomCode = this.registry.get('roomCode')
+    try {
+      await fetch('/api/battle/pick', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('tp_token')}` },
+        body:    JSON.stringify({ roomCode, action, heroId: this._heroId })
+      })
+    } catch { /* server will auto-resolve on timeout */ }
+  }
+
+  _startPickPhase() {
+    this._picked   = false
+    this._timerSec = 20
+    this._readyMap = {}
+    this.buttons.forEach(({ box, label }) => {
+      box.setInteractive({ useHandCursor: true }).setStrokeStyle(1, 0x5a4a7a)
+      label.setColor('#f6ecff')
+    })
+    this.timerText.setText('20s')
+
+    this._timerEvent = this.time.addEvent({
+      delay: 1000, loop: true, callback: () => {
+        this._timerSec--
+        this.timerText.setText(`${this._timerSec}s`)
+        if (this._timerSec <= 0) {
+          this._stopPickPhase()
+          const actions = ['Attack', 'Attack', 'Attack', 'Ability', 'Guard']
+          this._submitPick(actions[Math.floor(Math.random() * actions.length)])
+        }
+      }
+    })
+  }
+
+  _stopPickPhase() {
+    this._timerEvent?.remove()
+    this._timerEvent = null
+    this.timerText.setText('')
+  }
+
+  _applyServerRound({ partyActions, bossMove, hpAfter, log, won, lost, goldReward = 0 }) {
+    if (this.busy) return
+    this.busy = true
+
+    // Animate party actions
+    for (const { heroId, action, damage, healed } of partyActions) {
+      const h = this.party.find(p => p.id === heroId)
+      if (!h || h.hp <= 0) continue
+
+      if (action === 'Attack' || (action === 'Ability' && damage > 0)) {
+        play(h.s, h.id, 'attack_right')
+        if (damage > 0) this._showHit(this.boss.s, damage, '#ffc93b', 1)
+      }
+      if (healed > 0) {
+        this.party.filter(p => (hpAfter.party[p.id] ?? 0) > 0)
+          .forEach(p => this._showHit(p.s, healed, '#b6ff3b', 0))
+      }
+      if (action === 'Be a Dick') {
+        const k = this.party.find(p => p.id === 'kevin')
+        if (k && k.hp > 0) this._dragKevinForward(k.s)
+      }
+    }
+
+    // Animate boss move
+    if (bossMove) {
+      play(this.boss.s, this.bossId, bossMove.anim)
+      this._flashAttackName(bossMove.name)
+      this.cameras.main.shake(180, .006)
+      for (const h of this.party) {
+        const prev = h.hp, next = hpAfter.party[h.id] ?? h.hp
+        if (prev > next && prev > 0) this._showHit(h.s, prev - next, '#ff4f6a', -1)
+      }
+    }
+
+    // Apply server-authoritative HP
+    for (const h of this.party) h.hp = hpAfter.party[h.id] ?? h.hp
+    this.boss.hp = hpAfter.boss
+    this.party.forEach(h => h.guard = false)
+
+    this._setLog(log.join('\n'))
+    this.refresh()
+
+    if (won) {
+      addGold(goldReward)
+      return this.finish(this.boss.winText ?? 'Victory!', true)
+    }
+    if (lost) return this.finish(this.boss.loseText ?? 'Defeated.', false)
+
+    this.time.delayedCall(700, () => {
+      this.party.forEach(h => play(h.s, h.id, 'idle'))
+      play(this.boss.s, this.bossId, 'idle')
+      this.busy = false
+      this._startPickPhase()
+      this._setLog('Pick your action.')
+    })
+  }
+
   finish(msg, won) {
+    if (this._finished) return
+    this._finished = true
+    this._stopPickPhase()
+    this._mpUnsubs.forEach(off => off())
+    this._mpUnsubs = []
     this.party.forEach(h => updateMember(h.id, { hp: h.hp, alive: h.hp > 0 }))
     if (won) busEmit('bossDefeated', { bossId: this.bossId, nodeId: getCurrentNode() })
     this.refresh()
