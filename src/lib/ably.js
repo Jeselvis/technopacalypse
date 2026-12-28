@@ -6,7 +6,7 @@ let channel = null
 let _roomCode  = null
 let _userId    = null
 let _username  = null
-let _me        = {}     // what the room knows about you: { username, heroId, location, hp }
+let _me        = {}     // what the room knows about you, see presence.share
 
 // ── Init ───────────────────────────────────────────────────────────────────
 
@@ -37,6 +37,31 @@ export async function connect(userId, username, roomCode) {
 
   _me = { username }
   await channel.presence.enter(_me)
+
+  // After a long drop Ably puts back what it last heard from you, which may be out of date
+  channel.on(['attached', 'update'], () => { presence.share({}); cameBack() })
+  client.connection.on('connected', cameBack)
+}
+
+// ── Dropping out and coming back ───────────────────────────────────────────
+// Short drops replay whatever you missed. After about two minutes, or if the phone was
+// asleep, messages are gone for good, so anything that matters has to check again.
+
+const backFns = new Set()
+let backTimer = null
+
+function cameBack() {
+  clearTimeout(backTimer)
+  backTimer = setTimeout(() => backFns.forEach(fn => fn()), 400)   // these come in bunches
+}
+document.addEventListener('visibilitychange', () => { if (channel && !document.hidden) cameBack() })
+
+export const isOnline = () => !client || client.connection.state === 'connected'
+
+// Returns an unsubscribe
+export function onBack(fn) {
+  backFns.add(fn)
+  return () => backFns.delete(fn)
 }
 
 export function disconnect() {
@@ -110,16 +135,17 @@ export const presence = {
   // Fires with the current members, then on every change. Returns an unsubscribe.
   on(fn) {
     let live = true
-    const update = () => channel.presence.get().then(members => { if (live) fn(members) })
+    const update = () => channel.presence.get().then(members => { if (live) fn(members) }, () => {})   // refused while cut off
     update()
     channel.presence.subscribe(update)
     return () => { live = false; channel?.presence.unsubscribe(update) }
   },
-  // Tell the room something about you: { heroId, location, hp }.
+  // Tell the room something about you: { heroId, location, hp, trip, node, leg, fight }.
+  // node and leg: see whereabouts.js. fight: the street fight you're in, as sent in field:start.
   // Ably replaces the whole record each time, so anything not passed is kept from before.
   share(patch) {
     _me = { ..._me, ...patch }
-    channel?.presence.update(_me)
+    channel?.presence.update(_me).catch(() => {})   // cut off: sent again when we're back
   }
 }
 

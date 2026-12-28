@@ -7,7 +7,7 @@ import { showLoading } from '../lib/loadingScreen.js'
 import { followScreen, fillRect } from '../lib/viewport.js'
 import { getActiveParty, updateMember, getChaosLevel, reviveParty, CRAWL_HP } from '../lib/gameState.js'
 import Joystick from '../lib/joystick.js'
-import FieldNet from '../lib/fieldNet.js'
+import FieldNet, { showOut } from '../lib/fieldNet.js'
 
 // Physics — intentionally over the top for chaos
 const PLAYER_ACCEL    = 3200
@@ -810,6 +810,7 @@ export default class Field extends Phaser.Scene {
     this.done = true
     this.joystick?.destroy()
     this.fightId = this.net?.id
+    if (this.net) showOut()
     this.net?.close()
     this.players.filter(p => !p.isPeer).forEach(p => {
       // Survived: downed members crawl back with 1 HP. Lost: keep 0.
