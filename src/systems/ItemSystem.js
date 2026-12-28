@@ -40,7 +40,7 @@ export function applyItemEffectsMap(effects) {
         break
       }
       case 'heal_one': {
-        const target = GS.getActiveParty().find(m => m.hp > 0 && m.hp < m.max)
+        const target = GS.getActiveParty().find(m => m.hp > 0 && m.hp < m.maxHp)
         if (target) { GS.healMember(target.id, fx.amount); results.push(`+${fx.amount} HP`) }
         break
       }
