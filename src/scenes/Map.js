@@ -916,7 +916,7 @@ export default class Map extends Phaser.Scene {
       ease: 'Linear',
       onComplete: () => {
         // Random encounter check mid-path (not on first or last waypoint)
-        if (idx > 0 && idx < path.waypoints.length - 1 && this._leadsTrip() && Math.random() < path.edge.encounterRate) {
+        if (idx > 0 && idx < path.waypoints.length - 1 && this._leadsTrip() && Math.random() < path.edge.encounterRate && !this._slipBy()) {
           this.triggerEncounter(path, idx, targetId)
         } else {
           this.stepAlongPath(path, idx + 1, targetId)
@@ -939,6 +939,12 @@ export default class Map extends Phaser.Scene {
   _leadsTrip() {
     const myId = this.registry.get('userId')
     return this._mates().every(([id]) => id > myId)
+  }
+
+  _slipBy() {
+    if (!GS.skipEncounter()) return false
+    this.hintText.setText('trouble up ahead. the gang knows a way around.')
+    return true
   }
 
   triggerEncounter(path, idx, targetId) {

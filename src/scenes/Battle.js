@@ -4,7 +4,7 @@ import { makeActor, placeActor, play } from '../actors.js'
 import { queueActor, queueImage, registerAnims } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
 import { followScreen, fillRect } from '../lib/viewport.js'
-import { addGold, updateMember, getHp, condition, getCurrentNode, applyInventorySync, setChaosLevel } from '../lib/gameState.js'
+import { addGold, updateMember, getHp, condition, getCurrentNode, applyInventorySync, setChaosLevel, attackBuff, endBuffs } from '../lib/gameState.js'
 import { fetchInventory, battleRequest } from '../lib/api.js'
 import { battle as ablyBattle, places } from '../lib/ably.js'
 import { resolveItemUse } from '../systems/ItemSystem.js'
@@ -35,8 +35,8 @@ export default class Battle extends Phaser.Scene {
     const all    = this.cache.json.get('heroes')
     const spare  = all.filter(h => h.id !== heroId && h.id !== 'kevin')
     const free   = spare.filter(h => !taken.includes(h.id))
-    const hero   = id => all.find(h => h.id === id)
-    this.helpers = Phaser.Utils.Array.Shuffle(free.length < 2 ? spare : free).slice(0, 2)
+    const hero   = id => { const h = all.find(h => h.id === id); return { ...h, attack: h.attack + attackBuff(id) } }
+    this.helpers = Phaser.Utils.Array.Shuffle(free.length < 2 ? spare : free).slice(0, 2).map(h => hero(h.id))
     this.myKey   = this.registry.get('userId') ?? heroId
     // In a room the server says who else is here (_setRoster), so wait for that
     this.shared  = !!this.registry.get('roomCode')
@@ -664,6 +664,7 @@ export default class Battle extends Phaser.Scene {
     this._finished = true
     this._stopPickPhase()
     this._stopListening()
+    endBuffs('next_combat')
     // Won: anyone knocked out crawls back with 1 HP, same as a street fight
     this.party.filter(h => this._mine(h)).forEach(h => {
       const hp = Math.max(won ? 1 : 0, h.hp)

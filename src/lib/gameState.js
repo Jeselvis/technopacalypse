@@ -282,6 +282,22 @@ export function consumePartyEffect(type) {
   return fx
 }
 
+// Use up one skipped encounter, if there is one
+export function skipEncounter() {
+  const fx = consumePartyEffect('encounter_skip')
+  if (fx?.count > 1) addPartyEffect({ ...fx, count: fx.count - 1 })
+  return !!fx
+}
+
+// Best attack buff somebody has. They don't add up, or you could farm them.
+export function attackBuff(id) {
+  return Math.max(0, ...getPartyEffects()
+    .filter(fx => fx.type === 'stat_buff' && fx.target === id && fx.stat === 'attack').map(fx => fx.amount))
+}
+
+// when: 'next_combat' | 'next_rest'
+export function endBuffs(when) { removePartyEffect(fx => fx.type === 'stat_buff' && fx.expires === when) }
+
 // ── Explore ───────────────────────────────────────────────────────────────
 
 export function getExploreLog(nodeId) { return get()?.exploreLog?.[nodeId] ?? [] }

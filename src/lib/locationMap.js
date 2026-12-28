@@ -375,6 +375,7 @@ export default class LocationMap {
         const cost = hs.cost ?? 20
         if (!GS.spendGold(cost)) { this.refresh(); return }
         GS.healParty(hs.healAmount ?? 60)
+        GS.endBuffs('next_rest')
         this.refresh()
         break
       }
