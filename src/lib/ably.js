@@ -56,8 +56,7 @@ export const chat = {
     if (/kevin/i.test(text) && !text.startsWith('/gang:')) pokeKevin(text)
   },
   on(fn) {
-    channel.subscribe('chat:message', msg => fn(msg.data))
-    return () => channel.unsubscribe('chat:message', fn)
+    return on('chat:message', fn)
   }
 }
 
@@ -93,12 +92,10 @@ export const votes = {
     if (!res.ok) throw new Error(`Vote failed (${res.status})`)
   },
   on(fn) {
-    channel.subscribe('vote:update', msg => fn(msg.data))
-    return () => channel.unsubscribe('vote:update', fn)
+    return on('vote:update', fn)
   },
   onResolved(fn) {
-    channel.subscribe('vote:resolved', msg => fn(msg.data))
-    return () => channel.unsubscribe('vote:resolved', fn)
+    return on('vote:resolved', fn)
   }
 }
 
@@ -126,8 +123,7 @@ export const presence = {
 export const inventory = {
   // Permanent subscription — stays alive (HUD, bag panel, etc.)
   on(fn) {
-    channel.subscribe('inventory:sync', msg => fn(msg.data))
-    return () => channel.unsubscribe('inventory:sync', msg => fn(msg.data))
+    return on('inventory:sync', fn)
   },
   // One-shot — fires once then auto-unsubscribes (used by shop/panel to wait for confirm)
   once(fn) {
@@ -159,9 +155,11 @@ export const field = {
 
 // ── Raw subscribe / publish ────────────────────────────────────────────────
 
+// Returns an unsubscribe. Ably only drops the exact function it was given.
 export function on(eventName, fn) {
-  channel.subscribe(eventName, msg => fn(msg.data))
-  return () => channel.unsubscribe(eventName, msg => fn(msg.data))
+  const listener = msg => fn(msg.data)
+  channel.subscribe(eventName, listener)
+  return () => channel?.unsubscribe(eventName, listener)
 }
 
 export function publish(eventName, data) {
