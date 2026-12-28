@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
-import { votes, presence, inventory as ablyInventory, battle as ablyBattle, places } from '../lib/ably.js'
+import { votes, presence, inventory as ablyInventory, battle as ablyBattle, places, gang } from '../lib/ably.js'
+import { restoreProgress, spots } from '../lib/progress.js'
 import { fetchInventory } from '../lib/api.js'
 import { newFight, announce, watchFights } from '../lib/fieldNet.js'
 import { setChatRoomCode, setChatHero, kevinMessage } from '../lib/chatPanel.js'
@@ -7,8 +8,8 @@ import LocationMap from '../lib/locationMap.js'
 import InventoryPanel from '../lib/inventoryPanel.js'
 import PartyStrip from '../lib/partyStrip.js'
 import SchemePanel from '../lib/schemePanel.js'
-import { evaluate as evalEvents } from '../systems/EventSystem.js'
-import { initReactiveEvents } from '../systems/EventBus.js'
+import { evaluate as evalEvents, applyEffectsRaw } from '../systems/EventSystem.js'
+import { initReactiveEvents, refillHiddenSpots } from '../systems/EventBus.js'
 import { hiddenSpotActions } from '../lib/socket.js'
 import { checkTransition } from '../systems/LocationSystem.js'
 import { tick as installTick } from '../systems/InstallationSystem.js'
@@ -119,6 +120,17 @@ export default class Map extends Phaser.Scene {
     if (!this.scene.isActive('HUD')) this.scene.launch('HUD')
 
     this._prefetch()
+    this._catchUp()
+  }
+
+  // Where the gang had got to: before a reload, before you joined, or while you were in a fight
+  async _catchUp() {
+    const news = await restoreProgress()
+    refillHiddenSpots()
+    if (!news || this.sys.getStatus() >= Phaser.Scenes.SHUTDOWN) return
+    this.updateNodeStates()
+    this.locationPanel.relayout()
+    if (!this.traveling) this._frameMap()   // there may be more places to go
   }
 
   // While you look at the map, fetch what's probably next: a fight here, then
@@ -729,7 +741,8 @@ export default class Map extends Phaser.Scene {
 
   subscribeGameEvents() {
     if (this.registry.get('roomCode')) {
-      const offs = [watchFights(m => this._joinFight(m)), ablyBattle.onStart(m => this._joinBattle(m)), places.on(m => this._placeChanged(m))]
+      const offs = [watchFights(m => this._joinFight(m)), ablyBattle.onStart(m => this._joinBattle(m)), places.on(m => this._placeChanged(m)), spots.on(m => this._spotFound(m)),
+        gang.on(m => this._gangEffects(m))]
       this.events.once('shutdown', () => offs.forEach(off => off()))
     }
   }
@@ -746,8 +759,8 @@ export default class Map extends Phaser.Scene {
       this.renderVotePips()
     })
 
-    votes.onResolved(({ nodeId }) => {
-      this.travelTo(nodeId)
+    votes.onResolved(({ nodeId, trip }) => {
+      this.travelTo(nodeId, trip)
     })
   }
 
@@ -1024,9 +1037,11 @@ export default class Map extends Phaser.Scene {
 
   // ── Travel ─────────────────────────────────────────────────────────────────
 
-  travelTo(targetId) {
+  // trip: the same on every phone that leaves on this vote. None if you're alone.
+  travelTo(targetId, trip) {
     if (this.traveling) return
     this.traveling = true
+    this._tripId   = trip
     this.panelOpen = false
     this._myVote   = null
     this._renderMyVote()
@@ -1115,8 +1130,21 @@ export default class Map extends Phaser.Scene {
 
   _slipBy() {
     if (!GS.skipEncounter()) return false
+    gang.share({ skipped: this._trip.targetId })   // everyone had it, so everyone's is used up
     this.hintText.setText('trouble up ahead. the gang knows a way around.')
     return true
+  }
+
+  // Something a friend did helped or hurt everyone with them
+  _gangEffects({ nodeId, effects, arriving, skipped }) {
+    const going = this.traveling && this._trip?.targetId
+    if (skipped) { if (going === skipped) GS.skipEncounter(); return }
+    if (going ? arriving && going === nodeId : this.currentNode === nodeId) applyEffectsRaw(effects)
+  }
+
+  _spotFound({ id, nodeId }) {
+    if (!nodeId) GS.spotFound(id)
+    else if (!this.traveling && nodeId === this.currentNode) GS.markSearched(id)
   }
 
   triggerEncounter(path, idx, targetId) {
@@ -1249,6 +1277,7 @@ export default class Map extends Phaser.Scene {
   async arriveAt(nodeId) {
     this.currentNode = nodeId
     this.registry.set('currentNode', nodeId)
+    GS.startVisit()
     this.traveling   = false
     this._drawPin()
     const gang = this._gang(), leg = getLeg(this.registry)
@@ -1263,7 +1292,7 @@ export default class Map extends Phaser.Scene {
     await installTick()
 
     // Fire arrival events (scheme resolution, complication notices, etc.)
-    const sceneEvents = await evalEvents('onArrive', { nodeId, heroId: this.registry.get('heroId') })
+    const sceneEvents = await evalEvents('onArrive', { nodeId, heroId: this.registry.get('heroId'), trip: this._tripId })
     this._handleSceneEvents(sceneEvents)
 
     const node   = this.mapData.nodes.find(n => n.id === nodeId)
@@ -1287,8 +1316,10 @@ export default class Map extends Phaser.Scene {
 
   _handleSceneEvents(events) {
     const lines = events
-      .filter(e => e.type === 'dialog' || e.type === 'notify')
-      .map(e => e.type === 'dialog' ? `${e.speaker}: "${e.text}"` : e.text)
+      .filter(e => ['dialog', 'notify', 'return_event'].includes(e.type))
+      .map(e => e.type === 'dialog'       ? `${e.speaker}: "${e.text}"`
+              : e.type === 'return_event' ? `${e.title}. ${e.amount > 0 ? `+$${e.amount}` : 'no earnings.'}`
+              : e.text)
     if (lines.length) {
       this.hintText.setText(lines[0])
       for (let i = 1; i < lines.length; i++) {

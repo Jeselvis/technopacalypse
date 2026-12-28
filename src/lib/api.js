@@ -63,9 +63,40 @@ export function getSession() {
   return { token, user: JSON.parse(user) }
 }
 
+// ── Saving ─────────────────────────────────────────────────────────────────
+
+// Saves go out one at a time, and nothing is fetched until they're in, so the map can't
+// load a copy from before the thing that just happened.
+let line = Promise.resolve()
+
+function save(path, body) {
+  const sent = line.then(async () => {
+    const res = await fetch(path, {
+      method:    'POST',
+      headers:   { 'Content-Type': 'application/json', ...authHeader() },
+      body:      JSON.stringify(body),
+      keepalive: true,   // still goes out if they close the page
+      signal:    AbortSignal.timeout(8000)
+    })
+    if (!res.ok) throw new Error((await safeJson(res)).error ?? `Save failed (${res.status})`)
+  })
+  line = sent.catch(() => {})
+  return sent
+}
+
+export const saveProgress = (roomCode, progress) => save('/api/progress', { roomCode, ...progress })
+
+export async function fetchProgress(roomCode) {
+  await line
+  const res = await fetch(`/api/progress?room=${roomCode}`, { headers: authHeader() })
+  if (!res.ok) throw new Error(`Progress fetch failed (${res.status})`)
+  return res.json()
+}
+
 // ── Inventory ──────────────────────────────────────────────────────────────
 
 export async function fetchInventory(roomCode) {
+  await line
   const res  = await fetch(`/api/inventory?room=${roomCode}`, { headers: authHeader() })
   const data = await safeJson(res)
   if (!res.ok) throw new Error(data.error ?? `Inventory fetch failed (${res.status})`)
@@ -85,10 +116,11 @@ export async function inventoryAction(roomCode, action, params = {}) {
 
 // Tell the server what an outcome won or lost, or the next sync takes it back.
 // Never throws, and gives up after a few seconds so nothing waits on it for long.
-export async function saveLoot(roomCode, { gold, items }) {
+// claim: a name for this loot, if other phones might send it too. The server pays each claim once.
+export async function saveLoot(roomCode, { gold, items = {} }, claim) {
   if (!roomCode || (!gold && !Object.keys(items).length)) return
   const late = new Promise(resolve => setTimeout(resolve, 4000))
-  const sent = inventoryAction(roomCode, 'loot', { gold, items }).catch(err => console.warn('Loot not saved:', err))
+  const sent = save('/api/inventory/action', { roomCode, action: 'loot', gold, items, claim }).catch(err => console.warn('Loot not saved:', err))
   await Promise.race([sent, late])
 }
 

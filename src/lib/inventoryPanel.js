@@ -1,5 +1,6 @@
 import * as GS from './gameState.js'
 import { inventoryAction } from './api.js'
+import { saveSince } from './progress.js'
 import { isTouch, viewRect, COVER } from './viewport.js'
 import { openPhoneDialog, make, makeButton } from './phoneDialog.js'
 
@@ -194,7 +195,9 @@ export default class InventoryPanel {
       this._options?.onUse?.(item.id, item)
     } else {
       const { effects, notify } = resolveItemUse(item, 'map')
+      const before  = GS.lootNow()
       const results = applyItemEffectsMap(effects)
+      saveSince(before)
       const msg = notify ?? results.join(', ')
       if (msg) {
         const toast = scene.add.text(480, 460, msg, {

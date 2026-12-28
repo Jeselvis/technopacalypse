@@ -5,8 +5,9 @@ import { queueActor, queueImage, registerAnims } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
 import { followScreen, fillRect } from '../lib/viewport.js'
 import { addGold, updateMember, getHp, condition, getCurrentNode, applyInventorySync, setChaosLevel, attackBuff, endBuffs } from '../lib/gameState.js'
-import { fetchInventory, battleRequest } from '../lib/api.js'
-import { battle as ablyBattle, places } from '../lib/ably.js'
+import { fetchInventory, battleRequest, saveLoot } from '../lib/api.js'
+import { battle as ablyBattle } from '../lib/ably.js'
+import { places } from '../lib/progress.js'
 import { resolveItemUse } from '../systems/ItemSystem.js'
 import { emit as busEmit } from '../systems/EventBus.js'
 import { checkTransition } from '../systems/LocationSystem.js'
@@ -244,7 +245,7 @@ export default class Battle extends Phaser.Scene {
     picks.sort((a, b) => (b[1] === 'Guard') - (a[1] === 'Guard'))
     for (const [h, a] of picks) if (h.hp > 0 && this.boss.hp > 0) this.act(h, a, out)
     if (this.boss.hp <= 0) {
-      addGold(this.boss.goldReward ?? 0)
+      this._earn(this.boss.goldReward ?? 0)
       return this.finish(this.boss.winText ?? `${this.boss.name} defeated.`, true)
     }
     const log = [out.join(' ')]   // the party's moves run together so the log stays short
@@ -351,11 +352,17 @@ export default class Battle extends Phaser.Scene {
     this.refresh()
   }
 
+  // Gold the server doesn't know about yet. It adds the reward for a shared win itself.
+  _earn(gold) {
+    addGold(gold)
+    saveLoot(this.registry.get('roomCode'), { gold })
+  }
+
   // The server applies it, so it counts for everyone and the next round keeps it
   async _shareItem(itemDef) {
     const { effects } = resolveItemUse(itemDef, { context: 'battle', bossId: this.bossId })
     const settled = this._settle(effects)
-    for (const fx of settled) if (fx.type === 'gold_gain') addGold(fx.amount)
+    for (const fx of settled) if (fx.type === 'gold_gain') this._earn(fx.amount)
     try {
       await battleRequest('item', { roomCode: this.registry.get('roomCode'), item: itemDef.name, effects: settled })
     } catch (err) {
@@ -420,7 +427,7 @@ export default class Battle extends Phaser.Scene {
         case 'damage_all_enemies':
           if (this.boss) { this.boss.hp = Math.max(0, this.boss.hp - fx.amount); log = `-${fx.amount} HP enemy.` }; break
         case 'gold_gain':
-          addGold(fx.amount); log = `+$${fx.amount}.`; break
+          this._earn(fx.amount); log = `+$${fx.amount}.`; break
         case 'random_outcome': {
           const roll = Math.random(); let cum = 0
           for (const o of (fx.outcomes ?? [])) {
@@ -723,7 +730,7 @@ export default class Battle extends Phaser.Scene {
   // Beating a location's boss clears the location, which opens the road onward, and
   // things there calm down. Mini bosses (`mini` in bosses.json) are just passing through.
   _won() {
-    const nodeId = this.registry.get('currentNode') ?? getCurrentNode()
+    const nodeId = getCurrentNode()
     play(this.boss.s, this.bossId, 'defeated')
     busEmit('bossDefeated', { bossId: this.bossId, nodeId })
     if (this.boss.mini) return

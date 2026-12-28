@@ -78,6 +78,7 @@ A short survival RPG set in the Sunny universe. The gang plus Kevin (the Waitres
   // onExplore: player hits "Stir Things Up" at a location
   // onDiscover: player finds a hidden hotspot by tapping its invisible zone
   once?: boolean          // default false — if true, fires once per game ever
+  oncePerVisit?: boolean  // onDiscover only: one find per visit, shared by whoever is there together
   weight?: number         // onExplore: how likely among events of the same kind (default 1)
   kind?: "social" | "find" | "fight" | "boss"  // onExplore: chaos sets the odds between kinds.
                           // Default: social if it has choices, find if not. Set it on every fight or mini boss.
@@ -251,7 +252,7 @@ Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doe
 | id | Location | Notes |
 |---|---|---|
 | `paddys_back_office` | Paddy's Pub | Frank's back office — once-only $35 find |
-| `paddys_basement` | Paddy's Pub | Repeatable small find; reactive payload target |
+| `paddys_basement` | Paddy's Pub | Small find, once per visit; reactive payload target |
 | `wildwood_drop_tower` | Ocean Shore | Dee's braid — once-only find |
 
 ### Scheme Tags
@@ -333,7 +334,8 @@ Items can have a `conditionalUse[]` array in `items.json`. First matching condit
 `onExplore` events are **group events**. When any player hits "Stir Things Up":
 - `dialog` effects → broadcast as chat messages to **all players** (everyone sees the story)
 - `gold_gain` / `item_grant` etc. → saved for the whole room
-- Healing, damage and buffs → only the player who stirred things up
+- `heal_party`, `damage_party`, `encounter_skip` → **everyone at that location**, each on their own hero (and Kevin)
+- `damage_member`, `stat_buff` → whoever at that location plays the named hero. Nobody plays them: nobody feels it. `self` is the player who stirred
 - `encounter` and `trigger_boss` → start the fight for **everyone at that location**
 - `tick_chaos` → shared with the room. Put one on anything loud: chaos is what brings fights, mini bosses and then the location's boss
 
