@@ -71,6 +71,8 @@ export default class Battle extends Phaser.Scene {
     this._checkEvent = null
     this._rev        = 0
     this._serverHp   = null
+    this._seq        = 0
+    this._usedEarly  = []      // items used before the server answered
     this.buttons = ['Attack', 'Ability', 'Guard', 'Be a Dick'].map(a => {
       const box = this.add.rectangle(0, 0, 10, 10, 0x2a1a4a).setOrigin(0).setStrokeStyle(1, 0x5a4a7a)
         .setInteractive({ useHandCursor: true }).on('pointerdown', () => this._onAction(a))
@@ -80,7 +82,10 @@ export default class Battle extends Phaser.Scene {
 
     // HUD routes item use here via event — no pause, no busy check
     this.events.on('item:used', (_itemId, itemDef) => this._applyItem(itemDef))
-    this.events.once('shutdown', () => this._stopListening())
+    this.events.once('shutdown', () => {
+      this.events.off('item:used')   // or the next fight uses every item twice
+      this._stopListening()
+    })
 
     this.refresh()
     followScreen(this, v => this._layout(v))
@@ -247,6 +252,7 @@ export default class Battle extends Phaser.Scene {
       const targets = m.aoe ? alive : [pick(alive)]
       let totalDmg = 0
       for (const t of targets) {
+        if (t._dodge) { t._dodge = false; log.push(`${t.name} dodges.`); continue }
         let d = R(...m.damage); if (t.guard) d = Math.round(d / 2)
         if (m.vulnerable?.includes(t.id)) d = Math.round(d * (m.vulnMultiplier ?? 2))
         t.hp -= d; totalDmg += d
@@ -330,7 +336,9 @@ export default class Battle extends Phaser.Scene {
   }
 
   _applyItem(itemDef) {
-    if (!itemDef) return
+    if (!itemDef || this._finished) return
+    if (this._mp) return this._shareItem(itemDef)
+    if (this.shared && this.busy && this._usedEarly) { this._usedEarly.push(itemDef); return }
     const alive = this.party.filter(h => h.hp > 0)
     if (!alive.length) return
     const { effects, notify } = resolveItemUse(itemDef, { context: 'battle', bossId: this.bossId })
@@ -338,6 +346,51 @@ export default class Battle extends Phaser.Scene {
     const log = this._applyBattleEffects(effects, alive)
     this._setLog(notify ?? (itemDef.name ? `Used ${itemDef.name}. ${log ?? ''}`.trim() : (log ?? '')))
     this.refresh()
+  }
+
+  // The server applies it, so it counts for everyone and the next round keeps it
+  async _shareItem(itemDef) {
+    const { effects } = resolveItemUse(itemDef, { context: 'battle', bossId: this.bossId })
+    const settled = this._settle(effects)
+    for (const fx of settled) if (fx.type === 'gold_gain') addGold(fx.amount)
+    try {
+      await battleRequest('item', { roomCode: this.registry.get('roomCode'), item: itemDef.name, effects: settled })
+    } catch (err) {
+      console.warn('Item did not land:', err)
+      if (this.scene.isActive() && !this._finished) this._setLog(`${itemDef.name} didn't land. Nobody saw that.`)
+    }
+  }
+
+  // Roll the dice and check the location here, leaving a plain list of effects
+  _settle(effects) {
+    return effects.flatMap(fx => {
+      if (fx.type === 'random_outcome') {
+        let roll = Math.random()
+        return this._settle((fx.outcomes ?? []).find(o => (roll -= o.weight) < 0)?.effects ?? [])
+      }
+      if (fx.type === 'conditional_effect') {
+        const target = !fx.ifNode || getCurrentNode() === fx.ifNode ? fx.then : fx.else
+        return target ? this._settle([target]) : []
+      }
+      return [fx]
+    })
+  }
+
+  _applyServerItem({ hpAfter, log, won, goldReward }) {
+    if (this._finished) return
+    this._takeHp(hpAfter)
+    this._setLog(this.busy ? `${this.log.text}\n${log}` : log)
+    this.refresh()
+    if (won) addGold(goldReward)
+  }
+
+  // HP from the server, unless we already have something newer
+  _takeHp({ boss, party, seq = 0 }) {
+    if (seq < this._seq) return
+    this._seq      = seq
+    this._serverHp = party
+    this.boss.hp   = boss
+    for (const h of this.party) h.hp = party[h.key] ?? h.hp
   }
 
   _applyBattleEffects(effects, alive) {
@@ -408,6 +461,7 @@ export default class Battle extends Phaser.Scene {
     this._mpUnsubs = [
       ablyBattle.onRoster(state => this._setRoster(state)),
       ablyBattle.onPicked(({ key }) => this._onPicked(key)),
+      ablyBattle.onItem(data => { if (this._mp) this._applyServerItem(data) }),
       ablyBattle.onRound(data => { if (this._mp) this._applyServerRound(data) }),
       ablyBattle.onEnd(data  => { if (this._mp) this.finish(data.message, data.result === 'win') }),
     ]
@@ -429,6 +483,13 @@ export default class Battle extends Phaser.Scene {
     this._mp = true
     this._setRoster(state)
     this._catchUp(state)
+    this._useEarlyItems()
+  }
+
+  _useEarlyItems() {
+    const items = this._usedEarly
+    this._usedEarly = null
+    items?.forEach(item => this._applyItem(item))
   }
 
   // No server: your phone runs the fight, with helpers
@@ -442,6 +503,7 @@ export default class Battle extends Phaser.Scene {
       this.busy = false
       this._enableButtons(true)
       this._setLog('What do you do?')
+      this._useEarlyItems()
     })
   }
 
@@ -479,10 +541,9 @@ export default class Battle extends Phaser.Scene {
   }
 
   // Take over the server's version of the fight
-  _catchUp({ bossHp, partyHp, round, status }) {
-    this.round   = round
-    this.boss.hp = bossHp
-    for (const h of this.party) h.hp = partyHp[h.key] ?? h.hp
+  _catchUp({ bossHp, partyHp, seq, round, status }) {
+    this.round = round
+    this._takeHp({ boss: bossHp, party: partyHp, seq })
     this.refresh()
     if (status === 'done') {
       const won = bossHp <= 0
@@ -622,10 +683,7 @@ export default class Battle extends Phaser.Scene {
       }
     }
 
-    // Apply server-authoritative HP
-    this._serverHp = hpAfter.party
-    for (const h of this.party) h.hp = hpAfter.party[h.key] ?? h.hp
-    this.boss.hp = hpAfter.boss
+    this._takeHp(hpAfter)   // server-authoritative
     this.party.forEach(h => h.guard = false)
 
     this._setLog(log.join('\n'))
@@ -638,6 +696,7 @@ export default class Battle extends Phaser.Scene {
     if (lost) return this.finish(this.boss.loseText ?? 'Defeated.', false)
 
     this.time.delayedCall(700, () => {
+      if (this._finished) return   // an item ended it meanwhile
       this.party.forEach(h => play(h.s, h.id, 'idle'))
       play(this.boss.s, this.bossId, 'idle')
       this.busy = false

@@ -94,7 +94,7 @@ export async function saveLoot(roomCode, { gold, items }) {
 
 // ── Boss fights ────────────────────────────────────────────────────────────
 
-// what: 'start' (or join) | 'pick'
+// what: 'start' (or join) | 'pick' | 'item'
 export async function battleRequest(what, body) {
   const res  = await fetch(`/api/battle/${what}`, {
     method:  'POST',

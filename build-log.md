@@ -10,6 +10,8 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 **Boss fights:** the server only knew the first player's lineup, so a friend's picks did nothing. Everyone now joins with their own hero and HP. Also fixed on the way: two picks at the same moment could play a round twice, a player elsewhere in the room could hold a round up forever, and an abandoned fight was picked up by the next boss.
 
+**Items in boss fights:** they only changed the screen of whoever used them, and the next round put it all back. The server applies them now. Also fixed: from your second boss fight on, one item counted twice, and "dodge the next attack" never did anything.
+
 **Why host on a phone and not the Worker:** mobs need moving many times a second. That would need a Durable Object; Ably plus one phone needs nothing new.
 
 ---
