@@ -336,6 +336,20 @@
       ]
     }
   },
+  "paladins_uncle": {
+    "file": "paladins_uncle_attack.webp",
+    "staticFile": "paladins_uncle_static.webp",
+    "deadFile": "paladins_uncle_dead.webp",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.5,
+    "anims": {
+      "attack": [
+        0,
+        7
+      ]
+    }
+  },
   "portrait_bonnie": {
     "file": "portrait_bonnie.webp"
   },

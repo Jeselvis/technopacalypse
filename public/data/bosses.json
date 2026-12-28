@@ -431,5 +431,62 @@
         "line": "Margaret shares the milk with everyone. Nobody asked. Nobody was asked."
       }
     ]
+  },
+  "paladins_uncle": {
+    "name": "Paladin's Uncle",
+    "hp": 800,
+    "mini": true,
+    "bgId": "bg_battle_alley",
+    "bossY": 200,
+    "goldReward": 65,
+    "winText": "The hands came off. Both of them. He's in a ball now.\n\n[uncle] nobody look! NOBODY LOOK!\n[kevin] his real hands are fine. they're just hands.\n[paladin] don't tell him that. he'll want to talk about it.",
+    "loseText": "The gang was beaten by two rubber hands and the man inside them.\n\nHe's telling everybody they're real.",
+    "moves": [
+      {
+        "name": "Big Hands",
+        "anim": "attack",
+        "weight": 3,
+        "damage": [
+          40,
+          75
+        ],
+        "vulnerable": [
+          "paladin"
+        ],
+        "vulnMultiplier": 1.5,
+        "line": "He hits {target} with a giant rubber hand. It squeaks. It still hurts."
+      },
+      {
+        "name": "Jazz Hands",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          25,
+          45
+        ],
+        "aoe": true,
+        "line": "He waves both hands around so people notice them. They notice them with their faces."
+      },
+      {
+        "name": "Firm Handshake",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          55,
+          85
+        ],
+        "line": "He shakes {target}'s hand for way too long. He wants to know if it felt big."
+      },
+      {
+        "name": "Legal Advice",
+        "anim": "attack",
+        "weight": 1,
+        "damage": [
+          0,
+          0
+        ],
+        "line": "He offers to represent {target}. He tries to hand over a card. He can't pick up the card."
+      }
+    ]
   }
 }

@@ -4105,5 +4105,111 @@
         ]
       }
     ]
+  },
+  {
+    "id": "alley_paladins_uncle",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "alley"
+    },
+    "kind": "boss",
+    "weight": 2,
+    "portrait": "paladins_uncle_static",
+    "speaker": "Paladin's Uncle",
+    "flavor": "There's my nephew! Notice anything? Take your time. They're at the ends of my arms.",
+    "choices": [
+      {
+        "label": "Ask if those are his real hands.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "alley"
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "i asked one question. one. he said they've always been this size and then he took a swing at me with one."
+          },
+          {
+            "type": "trigger_boss",
+            "bossId": "paladins_uncle"
+          }
+        ]
+      },
+      {
+        "label": "Say they look huge.",
+        "effects": [
+          {
+            "type": "gold_gain",
+            "amount": 35
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "i told him they were huge. he got emotional and tried to give me money. it took him six minutes to get it out of his pocket."
+          }
+        ]
+      },
+      {
+        "label": "Hire him as your lawyer.",
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 25
+          },
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "twenty-five bucks. worst lawyer in the city. but nobody bothers you when you're standing next to those hands."
+          }
+        ]
+      },
+      {
+        "label": "Steal a hand.",
+        "schemeRequired": "sneaky",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "random_item"
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "bard",
+                    "text": "i got the hand. there was stuff in it. he's been using it like a purse."
+                  }
+                ]
+              },
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "tick_chaos",
+                    "nodeId": "alley"
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "bard",
+                    "text": "i pulled and it squeaked. everybody heard the squeak."
+                  },
+                  {
+                    "type": "trigger_boss",
+                    "bossId": "paladins_uncle"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
   }
 ]
