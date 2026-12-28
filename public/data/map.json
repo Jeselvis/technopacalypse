@@ -136,6 +136,36 @@
       ]
     },
     {
+      "id": "bridge",
+      "name": "Under the Bridge",
+      "x": 303,
+      "y": 112,
+      "type": "field",
+      "secret": true,
+      "hotspots": [
+        {
+          "id": "explore",
+          "hx": 0.5,
+          "hy": 0.75,
+          "label": "Stir Things Up",
+          "action": "explore"
+        },
+        {
+          "id": "rest",
+          "hx": 0.5,
+          "hy": 0.42,
+          "label": "Barrel Fire ($5)",
+          "action": "rest",
+          "cost": 5,
+          "healAmount": 40,
+          "confirm": {
+            "title": "Sleep by the barrel",
+            "body": "It's warm. Something in it is still moving.\n\n(all heal 40 HP, costs $5)"
+          }
+        }
+      ]
+    },
+    {
       "id": "mall",
       "name": "The Atrium Mall",
       "x": 350,
@@ -258,6 +288,21 @@
         [
           105,
           370
+        ]
+      ]
+    },
+    {
+      "from": "alley",
+      "to": "bridge",
+      "encounterRate": 0.25,
+      "waypoints": [
+        [
+          165,
+          250
+        ],
+        [
+          235,
+          155
         ]
       ]
     },

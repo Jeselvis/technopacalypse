@@ -59,6 +59,9 @@ function matchesConditions(conditions, context) {
     if (GS.getLocationState(context.nodeId) !== conditions.locationState) return false
   }
 
+  // Only while this secret location is still secret
+  if (conditions.undiscovered && GS.getLocationState(conditions.undiscovered) !== 'undiscovered') return false
+
   if (conditions.schemeTag) {
     const scheme = GS.getActiveScheme()
     if (!scheme) return false
@@ -244,6 +247,12 @@ const EFFECTS = {
     // The location's boss turns up on the next arrival (onArrive events), so say to come back
     if (level === BOSS_CHAOS && GS.getLocationState(nodeId) === 'active')
       return { type: 'notify', text: 'word got around. leave and come back, somebody big will be waiting.' }
+    return null
+  },
+
+  // Secret locations (`secret: true` in map.json). The whole party gets to see it.
+  reveal_location: (fx) => {
+    if (GS.revealLocation(fx.nodeId)) places.share({ nodeId: fx.nodeId, revealed: true })
     return null
   },
 

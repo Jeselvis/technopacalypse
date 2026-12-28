@@ -394,6 +394,674 @@
     ]
   },
   {
+    "id": "alley_bridge_phil",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "alley",
+      "undiscovered": "bridge"
+    },
+    "weight": 3,
+    "speaker": "Bridge Phil",
+    "flavor": "Is that Baron? Tell him he still owes the bridge a mattress. You kids hungry? It's bean night.",
+    "choices": [
+      {
+        "label": "Follow him home.",
+        "effects": [
+          {
+            "type": "reveal_location",
+            "nodeId": "bridge"
+          },
+          {
+            "type": "notify",
+            "text": "new on the map: Under the Bridge"
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "that's phil. i lived with phil for a summer. it's under the bridge. best real estate in the city, no windows."
+          }
+        ]
+      },
+      {
+        "label": "Give him ten bucks for the mattress.",
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 10
+          },
+          {
+            "type": "item_grant",
+            "itemId": "beer"
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "he gave us a beer as change. he said we should come by some time. i said sure. he didn't say where."
+          }
+        ]
+      },
+      {
+        "label": "Tell him you've never met Baron.",
+        "schemeRequired": "sneaky",
+        "effects": [
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "i said who's baron. he said good answer. then he showed us a way around the block. i think he's in on something."
+          }
+        ]
+      },
+      {
+        "label": "Demand to see this mattress.",
+        "schemeRequired": "selfish",
+        "effects": [
+          {
+            "type": "reveal_location",
+            "nodeId": "bridge"
+          },
+          {
+            "type": "notify",
+            "text": "new on the map: Under the Bridge"
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "i don't sleep on mattresses i haven't seen. so now we're going to see it. under a bridge. at night. this was my idea."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bridge_first_visit",
+    "trigger": "onArrive",
+    "once": true,
+    "conditions": {
+      "nodeId": "bridge"
+    },
+    "effects": [
+      {
+        "type": "dialog",
+        "speaker": "baron",
+        "text": "home sweet home. nobody touch the blue tarp. i have a guy under the blue tarp."
+      }
+    ]
+  },
+  {
+    "id": "bridge_snail_arrives",
+    "trigger": "onArrive",
+    "once": false,
+    "conditions": {
+      "nodeId": "bridge",
+      "locationState": "active",
+      "chaosLevel": {
+        "gte": 3
+      }
+    },
+    "effects": [
+      {
+        "type": "dialog",
+        "speaker": "godling",
+        "text": "she's under the bridge. of course she is. it's damp. we brought her to the dampest place in the city."
+      },
+      {
+        "type": "trigger_boss",
+        "bossId": "mob_snail"
+      }
+    ]
+  },
+  {
+    "id": "bridge_cleared_first",
+    "trigger": "onArrive",
+    "once": true,
+    "conditions": {
+      "nodeId": "bridge",
+      "locationState": "cleared"
+    },
+    "effects": [
+      {
+        "type": "heal_party",
+        "amount": 60
+      },
+      {
+        "type": "encounter_skip",
+        "count": 1
+      },
+      {
+        "type": "dialog",
+        "speaker": "baron",
+        "text": "they took a vote. we're honorary bridge people. there's no card. i asked if there was a card."
+      }
+    ]
+  },
+  {
+    "id": "bridge_bean_night",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "bridge"
+    },
+    "speaker": "Bridge Phil",
+    "flavor": "Grab a can. Not that can. That can's been here longer than me.",
+    "choices": [
+      {
+        "label": "Eat the beans.",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 50
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "these are the best beans i've ever had. phil said the secret is time. i didn't ask how much time."
+          }
+        ]
+      },
+      {
+        "label": "Paladin eats the old can.",
+        "schemeRequired": "weird",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "stat_buff",
+                    "target": "paladin",
+                    "stat": "attack",
+                    "amount": 20,
+                    "expires": "next_combat"
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "paladin",
+                    "text": "that can was from 1987. i can see through the bridge now. i can see the cars."
+                  }
+                ]
+              },
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "damage_member",
+                    "target": "paladin",
+                    "amount": 25
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "paladin",
+                    "text": "that wasn't beans. i don't think that was ever beans."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Baron brought his own ham.",
+        "schemeRequired": "defensive",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 90
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "you put the ham in the beans. you put the beans in the ham. that's a circle. that's cuisine."
+          }
+        ]
+      },
+      {
+        "label": "Send yours back.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "bridge"
+          },
+          {
+            "type": "damage_party",
+            "amount": 15
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "i asked to speak to the chef. everyone here is the chef. they all came over."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bridge_mayor",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "bridge"
+    },
+    "flavor": "There's an election on. Whoever stands on the milk crate is running for mayor of the bridge. The crate is empty.",
+    "choices": [
+      {
+        "label": "Deacon runs on law and order.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "bridge"
+          },
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "item_grant",
+                    "itemId": "trash_bag"
+                  },
+                  {
+                    "type": "item_grant",
+                    "itemId": "beer"
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "deacon",
+                    "text": "landslide. nine votes. i've declared karate the official language. there were gifts."
+                  }
+                ]
+              },
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "damage_party",
+                    "amount": 20
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "deacon",
+                    "text": "i lost to a dog. it was close. there was some violence during the recount."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Vote for the dog.",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 25
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "he won. he gave a really good speech. well he stood there. everybody felt better."
+          }
+        ]
+      },
+      {
+        "label": "Bard sings the anthem.",
+        "effects": [
+          {
+            "type": "damage_member",
+            "target": "bard",
+            "amount": 15
+          },
+          {
+            "type": "item_grant",
+            "itemId": "dumpster_peach"
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "they threw fruit. it was good fruit. you don't throw good fruit at someone you don't respect."
+          }
+        ]
+      },
+      {
+        "label": "Sell votes.",
+        "schemeRequired": "selfish",
+        "effects": [
+          {
+            "type": "gold_gain",
+            "amount": 40
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "both sides paid me twenty bucks. the dog paid in cash. don't ask me where he keeps it."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bridge_your_spot",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "bridge"
+    },
+    "kind": "fight",
+    "flavor": "A man is asleep on a mattress. Baron says it's his mattress. The man says, without waking up, that it isn't.",
+    "choices": [
+      {
+        "label": "Take the mattress back.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "bridge"
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "that's my dent in it. you can see the shape. it's a me shape. get him."
+          },
+          {
+            "type": "encounter",
+            "mobs": [
+              "mob_rickety",
+              "mob_rickety",
+              "mob_rat"
+            ],
+            "win": [
+              {
+                "type": "item_grant",
+                "itemId": "scrap_copper"
+              },
+              {
+                "type": "dialog",
+                "speaker": "baron",
+                "text": "turns out it wasn't my mattress. there was copper in it though. so now it's my mattress."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Let him have it.",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 20
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "he said thank you in his sleep. baron's upset. i thought it was nice."
+          }
+        ]
+      },
+      {
+        "label": "Swap it while he's on it.",
+        "schemeRequired": "sneaky",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "trash_bag"
+          },
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "you just gotta roll him. i do this all the time. you'd be amazed how many people you can roll."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bridge_river_rats",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "bridge"
+    },
+    "kind": "fight",
+    "weight": 2,
+    "effects": [
+      {
+        "type": "tick_chaos",
+        "nodeId": "bridge"
+      },
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "these are river rats. they're not like my rats. my rats have a code."
+      },
+      {
+        "type": "encounter",
+        "mobs": [
+          "mob_rat"
+        ],
+        "win": [
+          {
+            "type": "item_grant",
+            "itemId": "trash_bag"
+          },
+          {
+            "type": "random_item"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "we won. the river rats said they'd remember this. i said good. i've got the crown. i didn't bring the crown."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bridge_jump_it",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "bridge",
+      "schemeTag": "aggressive"
+    },
+    "kind": "fight",
+    "effects": [
+      {
+        "type": "tick_chaos",
+        "nodeId": "bridge"
+      },
+      {
+        "type": "dialog",
+        "speaker": "deacon",
+        "text": "i challenged the whole bridge. i said any time, any place. they said now, and here. in hindsight i gave them that."
+      },
+      {
+        "type": "encounter",
+        "win": [
+          {
+            "type": "item_grant",
+            "itemId": "fight_milk"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "beer"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "undefeated under bridges. put that on the poster. the poster of me."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bridge_fell_off_truck",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "bridge"
+    },
+    "weight": 1,
+    "effects": [
+      {
+        "type": "tick_chaos",
+        "nodeId": "bridge"
+      },
+      {
+        "type": "item_grant",
+        "itemId": "food_court_haul"
+      },
+      {
+        "type": "dialog",
+        "speaker": "bard",
+        "text": "something fell off a food court truck up there. it landed on me. it was food. so on balance a good day."
+      }
+    ]
+  },
+  {
+    "id": "bridge_copper",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "bridge",
+      "schemeTag": "weird"
+    },
+    "effects": [
+      {
+        "type": "item_grant",
+        "itemId": "scrap_copper"
+      },
+      {
+        "type": "tick_chaos",
+        "nodeId": "bridge"
+      },
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "there was a wire coming out of the bridge so i pulled it. there was more. i kept pulling. some lights went out over there."
+      }
+    ]
+  },
+  {
+    "id": "bridge_tarp",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "bridge"
+    },
+    "effects": [
+      {
+        "type": "random_outcome",
+        "outcomes": [
+          {
+            "weight": 0.5,
+            "effects": [
+              {
+                "type": "random_item"
+              },
+              {
+                "type": "dialog",
+                "speaker": "baron",
+                "text": "i traded the guy under the blue tarp. don't ask what i gave him. check your pockets though."
+              }
+            ]
+          },
+          {
+            "weight": 0.5,
+            "effects": [
+              {
+                "type": "tick_chaos",
+                "nodeId": "bridge"
+              },
+              {
+                "type": "damage_party",
+                "amount": 15
+              },
+              {
+                "type": "dialog",
+                "speaker": "baron",
+                "text": "there were two guys under the tarp. i only had a deal with one of them."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "bridge_borrow",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "bridge",
+      "schemeTag": "sneaky"
+    },
+    "effects": [
+      {
+        "type": "item_grant",
+        "itemId": "beer"
+      },
+      {
+        "type": "item_grant",
+        "itemId": "beer"
+      },
+      {
+        "type": "encounter_skip",
+        "count": 1
+      },
+      {
+        "type": "dialog",
+        "speaker": "godling",
+        "text": "i told them i was from the city. i said this is a routine cooler inspection. the cooler failed."
+      }
+    ]
+  },
+  {
+    "id": "bridge_quiet_night",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "bridge",
+      "schemeTag": "defensive"
+    },
+    "effects": [
+      {
+        "type": "heal_party",
+        "amount": 70
+      },
+      {
+        "type": "dialog",
+        "speaker": "deacon",
+        "text": "i stood guard all night. i was asleep, but standing. that's a technique."
+      }
+    ]
+  },
+  {
+    "id": "bridge_penthouse",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "bridge",
+      "schemeTag": "selfish"
+    },
+    "effects": [
+      {
+        "type": "gold_gain",
+        "amount": 35
+      },
+      {
+        "type": "stat_buff",
+        "target": "godling",
+        "stat": "attack",
+        "amount": 15,
+        "expires": "next_rest"
+      },
+      {
+        "type": "dialog",
+        "speaker": "godling",
+        "text": "i rented a man the space he was already in. he paid a deposit. i feel incredible."
+      }
+    ]
+  },
+  {
     "id": "mall_sneaky",
     "trigger": "onArrive",
     "conditions": {

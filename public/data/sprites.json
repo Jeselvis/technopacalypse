@@ -402,6 +402,12 @@
   "bg_dairy": {
     "file": "bg_dairy.webp"
   },
+  "bg_bridge": {
+    "file": "bg_alley.webp"
+  },
+  "bg_battle_bridge": {
+    "file": "bg_battle_alley.webp"
+  },
   "icon_bag": {
     "file": "icon_bag.webp"
   },

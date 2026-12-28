@@ -32,6 +32,7 @@ export function init(registry, heroId, heroesData) {
       mall:     'active',
       suburbs:  'active',
       dairy:    'active',
+      bridge:   'undiscovered',   // secret, see revealLocation
     },
     installations: {},       // nodeId → { type, startedAt, level, pendingGold, complications[] }
     activeScheme: null,      // { tags: string[], resolveAt: nodeId }
@@ -228,6 +229,13 @@ export function getLocationState(nodeId) {
 export function setLocationState(nodeId, state) {
   const locationStates = { ...(get()?.locationStates ?? {}), [nodeId]: state }
   set({ locationStates })
+}
+
+// Put a secret location on the map. True if it wasn't there yet.
+export function revealLocation(nodeId) {
+  if (getLocationState(nodeId) !== 'undiscovered') return false
+  setLocationState(nodeId, 'active')
+  return true
 }
 
 // ── Installations ─────────────────────────────────────────────────────────

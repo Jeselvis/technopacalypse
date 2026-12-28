@@ -321,7 +321,7 @@ Conditions: `hasInstallation` (shows collect instead of install), `locationClear
 Hidden hotspots: `hidden: true` on a hotspot is **always invisible — no dot ever appears.** Tapping the zone fires the `onDiscover` event immediately. `once: true` events fire once then go silent; the zone stays invisible. Players share secret locations in chat. Discovery is word-of-mouth only. See CONTENT_GUIDE.md for full schema.
 
 ### Map data (`public/data/map.json`)
-Exists. Nodes: `paddy`, `wildwood`, `alley`, `mall`, `suburbs`, `dairy`. Each node has `hotspots` array (hx/hy normalized, action type). Edges have waypoints + encounterRate. See CONTENT_GUIDE.md for full hotspot schema.
+Exists. Nodes: `paddy`, `wildwood`, `alley`, `mall`, `suburbs`, `dairy`, `bridge` (secret). Each node has `hotspots` array (hx/hy normalized, action type). Edges have waypoints + encounterRate. See CONTENT_GUIDE.md for full hotspot schema.
 
 ---
 
@@ -355,7 +355,7 @@ Five tags: `weird` `sneaky` `aggressive` `defensive` `selfish`
 **Why moved from travel:** picking a scheme before you know what you'll find is backwards. Sunny formula: show up, see the situation, then decide your angle. Scheme at explore = motivated choice that colors what options appear in the encounter.
 
 ### Explore system (src/lib/locationMap.js, public/data/map.json) ✅ wired
-`action: "explore"` hotspot ("Stir Things Up") at: Alley, Mall, Suburbs, Ocean Shore (`wildwood`).
+`action: "explore"` hotspot ("Stir Things Up") at: Alley, Mall, Suburbs, Ocean Shore (`wildwood`), Under the Bridge (`bridge`).
 
 Click → location panel closes → scheme panel → `_resolveExplore(node, schemePicked)`:
 1. `EventSystem.evaluate('onExplore')` collects every event that could happen here and `pickOutcome` (`src/systems/exploreMix.js`) picks **exactly one**.
@@ -666,27 +666,21 @@ function tick(gameState) {
 | New effect type (e.g. `spawn_npc`) | One handler in `EFFECTS` map |
 | New trigger type (e.g. `onDeath`) | One `EventSystem.evaluate()` call at that moment |
 
-## Secret / dynamic locations (future)
+## Secret locations
 
-Locations that don't exist on the map until a condition reveals them.
+Not on the map until something reveals them. Set `secret: true` on the node in `map.json`, and add it to `locationStates` in `gameState.js` as `undiscovered`.
 
-**Two reveal modes:**
-- `always_hidden: true` + `revealedBy: "event_id"` — node exists in `map.json` but invisible/unclickable until a specific event fires a `reveal_location` effect
-- `addedAt: runtime` — node injected into map state by the server (config push, seasonal content, admin trigger) without a client deploy
+- The `reveal_location` effect puts it on the map for everyone in the room (`place:update` with `revealed`). A vote for it or arriving there reveals it too, for anyone who joined later.
+- The `undiscovered: "<nodeId>"` condition is true while it's still secret, so the lead-in stops coming up once it has worked.
+- Kept in each browser like the other location states: a reload hides it again.
 
-**Data shape sketch:**
-```json
-{ "id": "crickets_corner", "name": "Cricket's Corner", "x": 160, "y": 310,
-  "type": "field", "hidden": true, "revealedBy": "alley_cleared" }
-```
+| Location | How it opens | What's there |
+|---|---|---|
+| Under the Bridge (`bridge`) | Stir Things Up in the Alley → Bridge Phil (`alley_bridge_phil`) → follow him home | $5 rest, its own explore events, The Snail at chaos 3 |
 
-Map.js checks `locationStates[node.id] !== 'undiscovered'` before rendering a node. A `reveal_location` effect sets state to `active` and re-renders. Node appears with a brief flash/pulse.
+`bg_bridge` and `bg_battle_bridge` borrow the Alley's pictures in `sprites.json` until their own art exists.
 
-**Use cases:**
-- Cricket's Corner unlocks after clearing The Alley
-- Seasonal/event locations pushed from server config (holiday content, etc.)
-- Secret boss lair revealed only after all other locations cleared
-- Admin can inject a location live for a specific room (streamer event, etc.)
+**Not built:** locations added by the server while the game runs (seasonal, streamer events).
 
 ### LLM content generation
 

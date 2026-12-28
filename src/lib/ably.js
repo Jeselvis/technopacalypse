@@ -151,7 +151,8 @@ export const battle = {
 
 // ── Places ─────────────────────────────────────────────────────────────────
 // How stirred up a location is, and whether its boss is beaten:
-// { nodeId, chaos, cleared? }. Each browser keeps its own copy and tells the others.
+// { nodeId, chaos, cleared? }, or { nodeId, revealed } for a secret one somebody found.
+// Each browser keeps its own copy and tells the others.
 
 export const places = {
   share(data) { if (channel) publish('place:update', data) },
