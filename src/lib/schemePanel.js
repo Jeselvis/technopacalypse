@@ -12,9 +12,9 @@ const TAG_LABELS = {
 
 const TAG_DESC = {
   weird:      'random item or random disaster — paladin decides',
-  sneaky:     'free items, bonus gold, skip an encounter',
-  aggressive: 'big gold payout — somebody is taking damage',
-  defensive:  'party heals, next encounter skipped',
+  sneaky:     'free stuff, bonus gold, usually no fighting',
+  aggressive: 'more fights, more loot — somebody is taking damage',
+  defensive:  'party heals, usually no fighting',
   selfish:    'one character gets massive buffs — everyone else gets nothing',
 }
 

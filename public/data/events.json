@@ -370,7 +370,7 @@
       {
         "type": "dialog",
         "speaker": "paladin",
-        "text": "The gang owns this block. I mean us \u2014 our gang. We own it. The rats are paying tribute."
+        "text": "The gang owns this block. I mean us — our gang. We own it. The rats are paying tribute."
       }
     ]
   },
@@ -1236,7 +1236,17 @@
           },
           {
             "type": "encounter",
-            "count": 1
+            "win": [
+              {
+                "type": "gold_gain",
+                "amount": 50
+              },
+              {
+                "type": "dialog",
+                "speaker": "bard",
+                "text": "they paid us to stop. fifty dollars. that's the most i've ever made from my voice."
+              }
+            ]
           },
           {
             "type": "dialog",
@@ -1401,42 +1411,91 @@
   {
     "id": "mall_explore_sneaky",
     "trigger": "onExplore",
-    "conditions": { "nodeId": "mall", "schemeTag": "sneaky" },
+    "conditions": {
+      "nodeId": "mall",
+      "schemeTag": "sneaky"
+    },
     "effects": [
-      { "type": "random_shop_items", "count": 2 },
-      { "type": "dialog", "speaker": "godling", "text": "this is called redistributing the market. i'm choosing not to be ashamed of this." }
+      {
+        "type": "random_shop_items",
+        "count": 2
+      },
+      {
+        "type": "dialog",
+        "speaker": "godling",
+        "text": "this is called redistributing the market. i'm choosing not to be ashamed of this."
+      }
     ]
   },
   {
     "id": "mall_explore_aggressive",
     "trigger": "onExplore",
-    "conditions": { "nodeId": "mall", "schemeTag": "aggressive" },
+    "conditions": {
+      "nodeId": "mall",
+      "schemeTag": "aggressive"
+    },
     "effects": [
-      { "type": "item_grant", "itemId": "food_court_haul" },
-      { "type": "damage_party", "amount": 30 },
-      { "type": "tick_chaos", "nodeId": "mall" },
-      { "type": "dialog", "speaker": "deacon", "text": "we fought the food court. we won. some of us are bleeding. baron grabbed a pretzel on the way out." }
+      {
+        "type": "item_grant",
+        "itemId": "food_court_haul"
+      },
+      {
+        "type": "damage_party",
+        "amount": 30
+      },
+      {
+        "type": "tick_chaos",
+        "nodeId": "mall"
+      },
+      {
+        "type": "dialog",
+        "speaker": "deacon",
+        "text": "we fought the food court. we won. some of us are bleeding. baron grabbed a pretzel on the way out."
+      }
     ]
   },
   {
     "id": "mall_explore_defensive",
     "trigger": "onExplore",
-    "conditions": { "nodeId": "mall", "schemeTag": "defensive" },
+    "conditions": {
+      "nodeId": "mall",
+      "schemeTag": "defensive"
+    },
     "flavor": "The therapist's office is on the second floor. She looks like she expected this appointment to go differently.",
     "choices": [
       {
         "label": "Talk about your feelings.",
         "effects": [
-          { "type": "heal_party", "amount": 80 },
-          { "type": "stat_buff", "target": "paladin", "stat": "attack", "amount": 15, "expires": "next_rest" },
-          { "type": "dialog", "speaker": "kevin", "text": "she said i have good instincts. i cried a little. it was a good appointment." }
+          {
+            "type": "heal_party",
+            "amount": 80
+          },
+          {
+            "type": "stat_buff",
+            "target": "paladin",
+            "stat": "attack",
+            "amount": 15,
+            "expires": "next_rest"
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "she said i have good instincts. i cried a little. it was a good appointment."
+          }
         ]
       },
       {
         "label": "Everyone leaves early.",
         "effects": [
-          { "type": "encounter_skip", "count": 1 },
-          { "type": "dialog", "speaker": "bard", "text": "i was going to open up. then deacon started doing karate in the waiting room and we all got asked to leave." }
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "i was going to open up. then deacon started doing karate in the waiting room and we all got asked to leave."
+          }
         ]
       }
     ]
@@ -1444,60 +1503,134 @@
   {
     "id": "mall_explore_weird",
     "trigger": "onExplore",
-    "conditions": { "nodeId": "mall", "schemeTag": "weird" },
+    "conditions": {
+      "nodeId": "mall",
+      "schemeTag": "weird"
+    },
     "effects": [
-      { "type": "encounter_skip", "count": 1 },
-      { "type": "random_item" },
-      { "type": "dialog", "speaker": "paladin", "text": "there's a whole tunnel system under the food court. the janitors know me. we went through the back way. nobody bothered us." }
+      {
+        "type": "encounter_skip",
+        "count": 1
+      },
+      {
+        "type": "random_item"
+      },
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "there's a whole tunnel system under the food court. the janitors know me. we went through the back way. nobody bothered us."
+      }
     ]
   },
   {
     "id": "mall_explore_selfish",
     "trigger": "onExplore",
-    "conditions": { "nodeId": "mall", "schemeTag": "selfish" },
+    "conditions": {
+      "nodeId": "mall",
+      "schemeTag": "selfish"
+    },
     "effects": [
-      { "type": "stat_buff", "target": "godling", "stat": "attack", "amount": 25, "expires": "next_rest" },
-      { "type": "dialog", "speaker": "godling", "text": "i claimed the center table in the food court. people moved. i didn't ask them to. they just knew." }
+      {
+        "type": "stat_buff",
+        "target": "godling",
+        "stat": "attack",
+        "amount": 25,
+        "expires": "next_rest"
+      },
+      {
+        "type": "dialog",
+        "speaker": "godling",
+        "text": "i claimed the center table in the food court. people moved. i didn't ask them to. they just knew."
+      }
     ]
   },
   {
     "id": "mall_kiosk_guy",
     "trigger": "onExplore",
     "weight": 2,
-    "conditions": { "nodeId": "mall" },
+    "conditions": {
+      "nodeId": "mall"
+    },
     "flavor": "A man at the lotion kiosk has locked eyes with the Baron. He is walking toward you. He cannot be stopped.",
     "choices": [
       {
         "label": "Buy the lotion.",
         "effects": [
-          { "type": "gold_loss", "amount": 25 },
-          { "type": "item_grant", "itemId": "kitten_mittens" },
-          { "type": "dialog", "speaker": "baron", "text": "i bought the lotion. it smells wrong. i'm going to sell it." }
+          {
+            "type": "gold_loss",
+            "amount": 25
+          },
+          {
+            "type": "item_grant",
+            "itemId": "kitten_mittens"
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "i bought the lotion. it smells wrong. i'm going to sell it."
+          }
         ]
       },
       {
         "label": "Ignore him.",
         "effects": [
-          { "type": "encounter" },
-          { "type": "dialog", "speaker": "bard", "text": "he called security. he was within his rights to call security. i'm furious." }
+          {
+            "type": "encounter",
+            "win": [
+              {
+                "type": "item_grant",
+                "itemId": "hand_lotion"
+              },
+              {
+                "type": "dialog",
+                "speaker": "bard",
+                "text": "security's asleep on the floor. we took a lotion. for the emotional damage."
+              }
+            ]
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "he called security. he was within his rights to call security. i'm furious."
+          }
         ]
       },
       {
         "label": "Deacon handles it.",
         "schemeRequired": "aggressive",
         "effects": [
-          { "type": "item_grant", "itemId": "hand_lotion" },
-          { "type": "item_grant", "itemId": "hand_lotion" },
-          { "type": "tick_chaos", "nodeId": "mall" },
-          { "type": "dialog", "speaker": "deacon", "text": "i told him i was a black belt. he didn't believe me. i showed him. i also grabbed the whole display on the way out. sell it at wildwood." }
+          {
+            "type": "item_grant",
+            "itemId": "hand_lotion"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "hand_lotion"
+          },
+          {
+            "type": "tick_chaos",
+            "nodeId": "mall"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "i told him i was a black belt. he didn't believe me. i showed him. i also grabbed the whole display on the way out. sell it at wildwood."
+          }
         ]
       },
       {
         "label": "Godling tells him he's from corporate.",
         "schemeRequired": "sneaky",
         "effects": [
-          { "type": "encounter_skip", "count": 1 },
-          { "type": "dialog", "speaker": "godling", "text": "i told him i was from corporate and that his numbers were down. he went pale. we walked away." }
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "i told him i was from corporate and that his numbers were down. he went pale. we walked away."
+          }
         ]
       }
     ]
@@ -1506,39 +1639,85 @@
     "id": "mall_food_court",
     "trigger": "onExplore",
     "weight": 2,
-    "conditions": { "nodeId": "mall" },
+    "conditions": {
+      "nodeId": "mall"
+    },
     "flavor": "The food court worker is on day six of her shift. She hasn't spoken in four hours. She's looking right through you.",
     "choices": [
       {
         "label": "Order something.",
         "effects": [
-          { "type": "heal_party", "amount": 50 },
-          { "type": "dialog", "speaker": "baron", "text": "i got a pretzel. it was incredible. i don't remember paying for it." }
+          {
+            "type": "heal_party",
+            "amount": 50
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "i got a pretzel. it was incredible. i don't remember paying for it."
+          }
         ]
       },
       {
         "label": "Kevin asks if she's okay.",
         "effects": [
-          { "type": "item_grant", "itemId": "beer" },
-          { "type": "dialog", "speaker": "kevin", "text": "she said nobody had asked her that in a long time. she gave me a beer. i don't know where it came from." }
+          {
+            "type": "item_grant",
+            "itemId": "beer"
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "she said nobody had asked her that in a long time. she gave me a beer. i don't know where it came from."
+          }
         ]
       },
       {
         "label": "She knows something.",
         "schemeRequired": "sneaky",
         "effects": [
-          { "type": "encounter_skip", "count": 1 },
-          { "type": "gold_gain", "amount": 20 },
-          { "type": "dialog", "speaker": "bard", "text": "she told us where security was taking a break. we used the information well." }
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "gold_gain",
+            "amount": 20
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "she told us where security was taking a break. we used the information well."
+          }
         ]
       },
       {
         "label": "Start something.",
         "schemeRequired": "aggressive",
         "effects": [
-          { "type": "encounter" },
-          { "type": "tick_chaos", "nodeId": "mall" },
-          { "type": "dialog", "speaker": "deacon", "text": "she threw the first punch. i respect her for it." }
+          {
+            "type": "encounter",
+            "win": [
+              {
+                "type": "item_grant",
+                "itemId": "food_court_haul"
+              },
+              {
+                "type": "dialog",
+                "speaker": "baron",
+                "text": "everybody left their trays. do you understand what that means. everybody left their TRAYS."
+              }
+            ]
+          },
+          {
+            "type": "tick_chaos",
+            "nodeId": "mall"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "she threw the first punch. i respect her for it."
+          }
         ]
       }
     ]
@@ -1547,39 +1726,76 @@
     "id": "mall_wayne_again",
     "trigger": "onExplore",
     "weight": 1,
-    "conditions": { "nodeId": "mall" },
+    "conditions": {
+      "nodeId": "mall"
+    },
     "flavor": "Wayne is here. He recognizes you. He is very still. This is bad.",
     "choices": [
       {
         "label": "Pretend you don't see him.",
         "schemeRequired": "sneaky",
         "effects": [
-          { "type": "encounter_skip", "count": 1 },
-          { "type": "dialog", "speaker": "bard", "text": "we went through the food court, then the shoe place, then a bathroom. he eventually lost us." }
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "we went through the food court, then the shoe place, then a bathroom. he eventually lost us."
+          }
         ]
       },
       {
         "label": "Godling has never seen this man.",
         "effects": [
-          { "type": "gold_gain", "amount": 20 },
-          { "type": "dialog", "speaker": "godling", "text": "i looked him dead in the eye and said i have never seen you before in my life. it bought us thirty seconds." }
+          {
+            "type": "gold_gain",
+            "amount": 20
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "i looked him dead in the eye and said i have never seen you before in my life. it bought us thirty seconds."
+          }
         ]
       },
       {
         "label": "Apologize.",
         "effects": [
-          { "type": "damage_member", "target": "godling", "amount": 25 },
-          { "type": "heal_party", "amount": 30 },
-          { "type": "dialog", "speaker": "kevin", "text": "the apology went okay. he still yelled at godling for a while. godling deserved it." }
+          {
+            "type": "damage_member",
+            "target": "godling",
+            "amount": 25
+          },
+          {
+            "type": "heal_party",
+            "amount": 30
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "the apology went okay. he still yelled at godling for a while. godling deserved it."
+          }
         ]
       },
       {
         "label": "Deacon challenges him.",
         "schemeRequired": "aggressive",
         "effects": [
-          { "type": "encounter" },
-          { "type": "tick_chaos", "nodeId": "mall" },
-          { "type": "dialog", "speaker": "deacon", "text": "i challenged him. he accepted. i respect him more than i've ever respected anyone." }
+          {
+            "type": "trigger_boss",
+            "bossId": "mob_wayne"
+          },
+          {
+            "type": "tick_chaos",
+            "nodeId": "mall"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "i challenged him. he accepted. i respect him more than i've ever respected anyone."
+          }
         ]
       }
     ]
@@ -1588,100 +1804,221 @@
     "id": "mall_foxy_arrives",
     "trigger": "onArrive",
     "once": false,
-    "conditions": { "nodeId": "mall", "chaosLevel": { "gte": 3 } },
+    "conditions": {
+      "nodeId": "mall",
+      "chaosLevel": {
+        "gte": 3
+      }
+    },
     "effects": [
-      { "type": "dialog", "speaker": "bard", "text": "oh no. she's here. she followed us." },
-      { "type": "trigger_boss", "bossId": "foxy" }
+      {
+        "type": "dialog",
+        "speaker": "bard",
+        "text": "oh no. she's here. she followed us."
+      },
+      {
+        "type": "trigger_boss",
+        "bossId": "foxy"
+      }
     ]
   },
   {
     "id": "paddy_artemis_arrives",
     "trigger": "onArrive",
     "once": false,
-    "conditions": { "nodeId": "paddy", "chaosLevel": { "gte": 3 } },
+    "conditions": {
+      "nodeId": "paddy",
+      "chaosLevel": {
+        "gte": 3
+      }
+    },
     "effects": [
-      { "type": "dialog", "speaker": "bard", "text": "oh no. oh no no no." },
-      { "type": "trigger_boss", "bossId": "artemis" }
+      {
+        "type": "dialog",
+        "speaker": "bard",
+        "text": "oh no. oh no no no."
+      },
+      {
+        "type": "trigger_boss",
+        "bossId": "artemis"
+      }
     ]
   },
   {
     "id": "alley_artemis_arrives",
     "trigger": "onArrive",
     "once": false,
-    "conditions": { "nodeId": "alley", "chaosLevel": { "gte": 3 } },
+    "conditions": {
+      "nodeId": "alley",
+      "chaosLevel": {
+        "gte": 3
+      }
+    },
     "effects": [
-      { "type": "dialog", "speaker": "kevin", "text": "she showed up in the alley. she said she heard there was a scene." },
-      { "type": "trigger_boss", "bossId": "artemis" }
+      {
+        "type": "dialog",
+        "speaker": "kevin",
+        "text": "she showed up in the alley. she said she heard there was a scene."
+      },
+      {
+        "type": "trigger_boss",
+        "bossId": "artemis"
+      }
     ]
   },
   {
     "id": "mall_artemis_arrives",
     "trigger": "onArrive",
     "once": false,
-    "conditions": { "nodeId": "mall", "chaosLevel": { "gte": 3 } },
+    "conditions": {
+      "nodeId": "mall",
+      "chaosLevel": {
+        "gte": 3
+      }
+    },
     "effects": [
-      { "type": "dialog", "speaker": "godling", "text": "she's here. she's always here when things are going badly." },
-      { "type": "trigger_boss", "bossId": "artemis" }
+      {
+        "type": "dialog",
+        "speaker": "godling",
+        "text": "she's here. she's always here when things are going badly."
+      },
+      {
+        "type": "trigger_boss",
+        "bossId": "artemis"
+      }
     ]
   },
   {
     "id": "suburbs_artemis_arrives",
     "trigger": "onArrive",
     "once": false,
-    "conditions": { "nodeId": "suburbs", "chaosLevel": { "gte": 3 } },
+    "conditions": {
+      "nodeId": "suburbs",
+      "chaosLevel": {
+        "gte": 3
+      }
+    },
     "effects": [
-      { "type": "dialog", "speaker": "baron", "text": "she followed us to the suburbs. i respect the commitment." },
-      { "type": "trigger_boss", "bossId": "artemis" }
+      {
+        "type": "dialog",
+        "speaker": "baron",
+        "text": "she followed us to the suburbs. i respect the commitment."
+      },
+      {
+        "type": "trigger_boss",
+        "bossId": "artemis"
+      }
     ]
   },
   {
     "id": "wildwood_artemis_arrives",
     "trigger": "onArrive",
     "once": false,
-    "conditions": { "nodeId": "wildwood", "chaosLevel": { "gte": 3 } },
+    "conditions": {
+      "nodeId": "wildwood",
+      "chaosLevel": {
+        "gte": 3
+      }
+    },
     "effects": [
-      { "type": "dialog", "speaker": "bard", "text": "she's on the beach. she's already started. there's nothing we can do." },
-      { "type": "trigger_boss", "bossId": "artemis" }
+      {
+        "type": "dialog",
+        "speaker": "bard",
+        "text": "she's on the beach. she's already started. there's nothing we can do."
+      },
+      {
+        "type": "trigger_boss",
+        "bossId": "artemis"
+      }
     ]
   },
   {
     "id": "suburbs_snail_arrives",
     "trigger": "onArrive",
     "once": false,
-    "conditions": { "nodeId": "suburbs", "locationState": "active", "chaosLevel": { "gte": 3 } },
+    "conditions": {
+      "nodeId": "suburbs",
+      "locationState": "active",
+      "chaosLevel": {
+        "gte": 3
+      }
+    },
     "effects": [
-      { "type": "dialog", "speaker": "godling", "text": "no. no no no. we need to leave right now." },
-      { "type": "trigger_boss", "bossId": "mob_snail" }
+      {
+        "type": "dialog",
+        "speaker": "godling",
+        "text": "no. no no no. we need to leave right now."
+      },
+      {
+        "type": "trigger_boss",
+        "bossId": "mob_snail"
+      }
     ]
   },
   {
     "id": "mall_snail_arrives",
     "trigger": "onArrive",
     "once": false,
-    "conditions": { "nodeId": "mall", "chaosLevel": { "gte": 4 } },
+    "conditions": {
+      "nodeId": "mall",
+      "chaosLevel": {
+        "gte": 4
+      }
+    },
     "effects": [
-      { "type": "dialog", "speaker": "bard", "text": "is that. wait. how did she know we were here." },
-      { "type": "trigger_boss", "bossId": "mob_snail" }
+      {
+        "type": "dialog",
+        "speaker": "bard",
+        "text": "is that. wait. how did she know we were here."
+      },
+      {
+        "type": "trigger_boss",
+        "bossId": "mob_snail"
+      }
     ]
   },
   {
     "id": "alley_snail_arrives",
     "trigger": "onArrive",
     "once": false,
-    "conditions": { "nodeId": "alley", "chaosLevel": { "gte": 4 } },
+    "conditions": {
+      "nodeId": "alley",
+      "chaosLevel": {
+        "gte": 4
+      }
+    },
     "effects": [
-      { "type": "dialog", "speaker": "kevin", "text": "oh hey, it's her again. she seems really happy to see us." },
-      { "type": "trigger_boss", "bossId": "mob_snail" }
+      {
+        "type": "dialog",
+        "speaker": "kevin",
+        "text": "oh hey, it's her again. she seems really happy to see us."
+      },
+      {
+        "type": "trigger_boss",
+        "bossId": "mob_snail"
+      }
     ]
   },
   {
     "id": "wildwood_snail_arrives",
     "trigger": "onArrive",
     "once": false,
-    "conditions": { "nodeId": "wildwood", "chaosLevel": { "gte": 4 } },
+    "conditions": {
+      "nodeId": "wildwood",
+      "chaosLevel": {
+        "gte": 4
+      }
+    },
     "effects": [
-      { "type": "dialog", "speaker": "godling", "text": "she followed us to the shore. she actually followed us to the shore." },
-      { "type": "trigger_boss", "bossId": "mob_snail" }
+      {
+        "type": "dialog",
+        "speaker": "godling",
+        "text": "she followed us to the shore. she actually followed us to the shore."
+      },
+      {
+        "type": "trigger_boss",
+        "bossId": "mob_snail"
+      }
     ]
   },
   {
@@ -1773,50 +2110,123 @@
   {
     "id": "suburbs_explore_weird",
     "trigger": "onExplore",
-    "conditions": { "nodeId": "suburbs", "schemeTag": "weird" },
+    "conditions": {
+      "nodeId": "suburbs",
+      "schemeTag": "weird"
+    },
     "flavor": "Paladin spotted a house that needed attention. He has been inside for twenty minutes. There is a hole in the side where a window used to be.",
     "choices": [
       {
         "label": "Let him finish.",
         "effects": [
-          { "type": "random_outcome", "outcomes": [
-            { "weight": 0.5, "effects": [
-              { "type": "random_item" },
-              { "type": "item_grant", "itemId": "scrap_copper" },
-              { "type": "dialog", "speaker": "paladin", "text": "i fixed the pipes. also there was stuff in the walls and also some extra pipes i didn't need. i kept all of it." }
-            ]},
-            { "weight": 0.5, "effects": [
-              { "type": "encounter" },
-              { "type": "tick_chaos", "nodeId": "suburbs" },
-              { "type": "dialog", "speaker": "bard", "text": "the owners came home. they saw the wall. they saw what he did to the wall." }
-            ]}
-          ]}
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "random_item"
+                  },
+                  {
+                    "type": "item_grant",
+                    "itemId": "scrap_copper"
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "paladin",
+                    "text": "i fixed the pipes. also there was stuff in the walls and also some extra pipes i didn't need. i kept all of it."
+                  }
+                ]
+              },
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "encounter",
+                    "win": [
+                      {
+                        "type": "item_grant",
+                        "itemId": "scrap_copper"
+                      },
+                      {
+                        "type": "dialog",
+                        "speaker": "paladin",
+                        "text": "they're gone. can i go back in. i left a pipe in there. it's a good pipe."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "tick_chaos",
+                    "nodeId": "suburbs"
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "bard",
+                    "text": "the owners came home. they saw the wall. they saw what he did to the wall."
+                  }
+                ]
+              }
+            ]
+          }
         ]
       },
       {
         "label": "Get him out now.",
         "effects": [
-          { "type": "encounter_skip", "count": 1 },
-          { "type": "dialog", "speaker": "paladin", "text": "i wasn't done. it needed more work. the bathroom was wrong. i knew how to fix it." }
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "i wasn't done. it needed more work. the bathroom was wrong. i knew how to fix it."
+          }
         ]
       },
       {
         "label": "Help him.",
-        "schemeRequired": "aggressive",
         "effects": [
-          { "type": "item_grant", "itemId": "scrap_copper" },
-          { "type": "item_grant", "itemId": "scrap_copper" },
-          { "type": "damage_party", "amount": 20 },
-          { "type": "tick_chaos", "nodeId": "suburbs" },
-          { "type": "dialog", "speaker": "baron", "text": "we stripped the copper out of the walls. paladin said the walls didn't need it. we have copper now. sell it at the alley." }
+          {
+            "type": "item_grant",
+            "itemId": "scrap_copper"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "scrap_copper"
+          },
+          {
+            "type": "damage_party",
+            "amount": 20
+          },
+          {
+            "type": "tick_chaos",
+            "nodeId": "suburbs"
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "we stripped the copper out of the walls. paladin said the walls didn't need it. we have copper now. sell it at the alley."
+          }
         ]
       },
       {
         "label": "Kevin apologizes to the neighbors.",
         "effects": [
-          { "type": "heal_party", "amount": 30 },
-          { "type": "gold_loss", "amount": 40 },
-          { "type": "dialog", "speaker": "kevin", "text": "i apologized. they were very upset. we paid for some of it. they were still upset. i think they're going to call someone." }
+          {
+            "type": "heal_party",
+            "amount": 30
+          },
+          {
+            "type": "gold_loss",
+            "amount": 40
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "i apologized. they were very upset. we paid for some of it. they were still upset. i think they're going to call someone."
+          }
         ]
       }
     ]
@@ -1824,60 +2234,122 @@
   {
     "id": "suburbs_explore_sneaky",
     "trigger": "onExplore",
-    "conditions": { "nodeId": "suburbs", "schemeTag": "sneaky" },
+    "conditions": {
+      "nodeId": "suburbs",
+      "schemeTag": "sneaky"
+    },
     "effects": [
-      { "type": "encounter_skip", "count": 1 },
-      { "type": "gold_gain", "amount": 35 },
-      { "type": "dialog", "speaker": "godling", "text": "i know every fence gap in this neighborhood. every unlocked gate. every lawn chair with cash in the cushion. we moved like ghosts. i also found thirty-five dollars." }
+      {
+        "type": "encounter_skip",
+        "count": 1
+      },
+      {
+        "type": "gold_gain",
+        "amount": 35
+      },
+      {
+        "type": "dialog",
+        "speaker": "godling",
+        "text": "i know every fence gap in this neighborhood. every unlocked gate. every lawn chair with cash in the cushion. we moved like ghosts. i also found thirty-five dollars."
+      }
     ]
   },
   {
     "id": "suburbs_explore_aggressive",
     "trigger": "onExplore",
-    "conditions": { "nodeId": "suburbs", "schemeTag": "aggressive" },
+    "conditions": {
+      "nodeId": "suburbs",
+      "schemeTag": "aggressive"
+    },
     "effects": [
-      { "type": "gold_gain", "amount": 45 },
-      { "type": "damage_party", "amount": 25 },
-      { "type": "tick_chaos", "nodeId": "suburbs" },
-      { "type": "dialog", "speaker": "deacon", "text": "the HOA guy said karate wasn't a recognized sport. i asked him if pain was a recognized sport. he paid us forty-five dollars to leave. he called it a nuisance settlement." }
+      {
+        "type": "gold_gain",
+        "amount": 45
+      },
+      {
+        "type": "damage_party",
+        "amount": 25
+      },
+      {
+        "type": "tick_chaos",
+        "nodeId": "suburbs"
+      },
+      {
+        "type": "dialog",
+        "speaker": "deacon",
+        "text": "the HOA guy said karate wasn't a recognized sport. i asked him if pain was a recognized sport. he paid us forty-five dollars to leave. he called it a nuisance settlement."
+      }
     ]
   },
   {
     "id": "suburbs_garage_sale",
     "trigger": "onExplore",
     "weight": 2,
-    "conditions": { "nodeId": "suburbs" },
+    "conditions": {
+      "nodeId": "suburbs"
+    },
     "flavor": "A family is having a garage sale. Baron has already set up his own items on their table without asking.",
     "choices": [
       {
         "label": "Browse the sale.",
         "effects": [
-          { "type": "random_item" },
-          { "type": "dialog", "speaker": "paladin", "text": "there was a box marked FREE. i looked in the box. something was in the box. it's mine now." }
+          {
+            "type": "random_item"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "there was a box marked FREE. i looked in the box. something was in the box. it's mine now."
+          }
         ]
       },
       {
         "label": "Let Baron sell.",
         "effects": [
-          { "type": "gold_gain", "amount": 50 },
-          { "type": "dialog", "speaker": "baron", "text": "i sold four things. none of them were mine. i made fifty dollars. this family is not happy with me." }
+          {
+            "type": "gold_gain",
+            "amount": 50
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "i sold four things. none of them were mine. i made fifty dollars. this family is not happy with me."
+          }
         ]
       },
       {
         "label": "Kevin accidentally buys everything.",
         "effects": [
-          { "type": "gold_loss", "amount": 30 },
-          { "type": "random_item" },
-          { "type": "dialog", "speaker": "kevin", "text": "i thought i was just being polite. i ended up buying a lamp and two boxes of stuff. i don't know what's in the boxes." }
+          {
+            "type": "gold_loss",
+            "amount": 30
+          },
+          {
+            "type": "random_item"
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "i thought i was just being polite. i ended up buying a lamp and two boxes of stuff. i don't know what's in the boxes."
+          }
         ]
       },
       {
         "label": "Godling negotiates everything down.",
         "schemeRequired": "sneaky",
         "effects": [
-          { "type": "gold_gain", "amount": 20 },
-          { "type": "random_item" },
-          { "type": "dialog", "speaker": "godling", "text": "i told them their prices were insulting. they lowered them. i got three things for twenty dollars and they thanked me." }
+          {
+            "type": "gold_gain",
+            "amount": 20
+          },
+          {
+            "type": "random_item"
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "i told them their prices were insulting. they lowered them. i got three things for twenty dollars and they thanked me."
+          }
         ]
       }
     ]
@@ -1886,39 +2358,85 @@
     "id": "suburbs_backyard_pool",
     "trigger": "onExplore",
     "weight": 1,
-    "conditions": { "nodeId": "suburbs" },
-    "flavor": "There is a pool in someone's backyard. The gate is padlocked. Mac is already trying the lock.",
+    "conditions": {
+      "nodeId": "suburbs"
+    },
+    "flavor": "There is a pool in someone's backyard. The gate is padlocked. Deacon is already trying the lock.",
     "choices": [
       {
         "label": "Sneak in.",
         "schemeRequired": "sneaky",
         "effects": [
-          { "type": "heal_party", "amount": 60 },
-          { "type": "dialog", "speaker": "deacon", "text": "we got in. the pool was incredible. we were in there for forty-five minutes before anyone noticed." }
+          {
+            "type": "heal_party",
+            "amount": 60
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "we got in. the pool was incredible. we were in there for forty-five minutes before anyone noticed."
+          }
         ]
       },
       {
         "label": "Confront the owners.",
         "schemeRequired": "aggressive",
         "effects": [
-          { "type": "encounter" },
-          { "type": "tick_chaos", "nodeId": "suburbs" },
-          { "type": "dialog", "speaker": "deacon", "text": "i told them pools were public. they said they weren't. i said mine was. they said i didn't have one. it escalated." }
+          {
+            "type": "encounter",
+            "win": [
+              {
+                "type": "heal_party",
+                "amount": 60
+              },
+              {
+                "type": "dialog",
+                "speaker": "deacon",
+                "text": "it's our pool now. for about ten minutes. it was a great ten minutes."
+              }
+            ]
+          },
+          {
+            "type": "tick_chaos",
+            "nodeId": "suburbs"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "i told them pools were public. they said they weren't. i said mine was. they said i didn't have one. it escalated."
+          }
         ]
       },
       {
         "label": "Kevin just asks.",
         "effects": [
-          { "type": "heal_party", "amount": 999 },
-          { "type": "dialog", "speaker": "kevin", "text": "i knocked on the door and asked if we could use the pool. they said yes. they brought out lemonade. it was the best afternoon." }
+          {
+            "type": "heal_party",
+            "amount": 999
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "i knocked on the door and asked if we could use the pool. they said yes. they brought out lemonade. it was the best afternoon."
+          }
         ]
       },
       {
         "label": "Godling decides it's beneath him.",
         "schemeRequired": "selfish",
         "effects": [
-          { "type": "stat_buff", "target": "godling", "stat": "attack", "amount": 20, "expires": "next_rest" },
-          { "type": "dialog", "speaker": "godling", "text": "i don't use other people's pools. i stood on the outside and felt superior about it. it worked somehow." }
+          {
+            "type": "stat_buff",
+            "target": "godling",
+            "stat": "attack",
+            "amount": 20,
+            "expires": "next_rest"
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "i don't use other people's pools. i stood on the outside and felt superior about it. it worked somehow."
+          }
         ]
       }
     ]
@@ -1927,12 +2445,24 @@
     "id": "foxy_heart_attack",
     "reactTo": "bossDefeated",
     "once": true,
-    "conditions": { "bossId": "foxy" },
+    "conditions": {
+      "bossId": "foxy"
+    },
     "effects": [
-      { "type": "dialog", "speaker": "kevin", "text": "i think something happened. i think something happened to foxy." },
-      { "type": "load_hidden_spot", "spotId": "paddys_basement",
+      {
+        "type": "dialog",
+        "speaker": "kevin",
+        "text": "i think something happened. i think something happened to foxy."
+      },
+      {
+        "type": "load_hidden_spot",
+        "spotId": "paddys_basement",
         "effects": [
-          { "type": "dialog", "speaker": "baron", "text": "i don't want to get into what happened. the point is we handled it and we should all move on." }
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "i don't want to get into what happened. the point is we handled it and we should all move on."
+          }
         ],
         "notify": "Something was left in the basement. Frank dropped it off."
       }
@@ -1942,37 +2472,1636 @@
     "id": "foxy_body_situation",
     "trigger": "onArrive",
     "once": true,
-    "conditions": { "nodeId": "paddy", "locationState": "controlled" },
+    "conditions": {
+      "nodeId": "paddy",
+      "locationState": "controlled"
+    },
     "flavor": "Foxy is on the pool table. This is a situation. Nobody is calling anyone.",
     "choices": [
       {
         "label": "Godling has a plan.",
         "schemeRequired": "selfish",
         "effects": [
-          { "type": "gold_gain", "amount": 40 },
-          { "type": "dialog", "speaker": "godling", "text": "i made some calls. i'm not going to tell you who i called. the point is it's handled and i got forty dollars out of it." }
+          {
+            "type": "gold_gain",
+            "amount": 40
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "i made some calls. i'm not going to tell you who i called. the point is it's handled and i got forty dollars out of it."
+          }
         ]
       },
       {
         "label": "Baron knows a guy.",
         "effects": [
-          { "type": "gold_loss", "amount": 50 },
-          { "type": "dialog", "speaker": "baron", "text": "i know a guy. it cost fifty dollars. don't ask where she went. she went somewhere good." }
+          {
+            "type": "gold_loss",
+            "amount": 50
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "i know a guy. it cost fifty dollars. don't ask where she went. she went somewhere good."
+          }
         ]
       },
       {
         "label": "Paladin puts her in the walls.",
         "schemeRequired": "weird",
         "effects": [
-          { "type": "encounter_skip", "count": 2 },
-          { "type": "dialog", "speaker": "paladin", "text": "she's in the walls now. she'd want it this way. she was a wall person." }
+          {
+            "type": "encounter_skip",
+            "count": 2
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "she's in the walls now. she'd want it this way. she was a wall person."
+          }
         ]
       },
       {
         "label": "Kevin calls someone.",
         "effects": [
-          { "type": "damage_party", "amount": 20 },
-          { "type": "dialog", "speaker": "kevin", "text": "i called someone. i shouldn't have called that person. they're coming. we have maybe ten minutes." }
+          {
+            "type": "damage_party",
+            "amount": 20
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "i called someone. i shouldn't have called that person. they're coming. we have maybe ten minutes."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alley_cleric_shrine",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "alley"
+    },
+    "portrait": "cleric-static",
+    "speaker": "The Cleric",
+    "flavor": "hey. hey guys. you're standing in my living room.",
+    "choices": [
+      {
+        "label": "Give him ten bucks.",
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 10
+          },
+          {
+            "type": "random_item"
+          },
+          {
+            "type": "dialog",
+            "speaker": "cleric",
+            "text": "wow. okay. take something from the pile. not that pile. that pile's load-bearing."
+          }
+        ]
+      },
+      {
+        "label": "Ask how he's doing.",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 25
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "he told us about his week. i feel so much better about my week."
+          }
+        ]
+      },
+      {
+        "label": "Paladin has notes on the shrine.",
+        "schemeRequired": "weird",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "dumpster_peach"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "dumpster_peach"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "it needed more peaches. we moved some peaches around. i kept the extras."
+          }
+        ]
+      },
+      {
+        "label": "Kick the shrine over.",
+        "schemeRequired": "aggressive",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "alley"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "it was a false idol. it was mostly cans. it turns out he has followers."
+          },
+          {
+            "type": "encounter",
+            "mobs": [
+              "mob_rickety",
+              "mob_rickety",
+              "mob_rat"
+            ],
+            "win": [
+              {
+                "type": "item_grant",
+                "itemId": "trash_bag"
+              },
+              {
+                "type": "random_item"
+              },
+              {
+                "type": "dialog",
+                "speaker": "cleric",
+                "text": "you beat up my whole congregation. there were nine of them. do you know how long nine takes."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alley_teen_drinkers",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "alley"
+    },
+    "flavor": "Four teenagers are drinking behind the dumpster. One of them has a Paddy's tab open. It's a big tab.",
+    "choices": [
+      {
+        "label": "Card them.",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "beer"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "beer"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "i confiscated the alcohol. as an officer of the bar. it's our alcohol again."
+          }
+        ]
+      },
+      {
+        "label": "Bard gives them career advice.",
+        "effects": [
+          {
+            "type": "damage_member",
+            "target": "bard",
+            "amount": 15
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "they asked what i'd been in. i told them. they looked it up. they looked it up in front of me."
+          }
+        ]
+      },
+      {
+        "label": "Sell them lifetime memberships.",
+        "schemeRequired": "selfish",
+        "effects": [
+          {
+            "type": "gold_gain",
+            "amount": 45
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "forty-five bucks for a card that says member. i wrote it on a napkin. they loved the napkin."
+          }
+        ]
+      },
+      {
+        "label": "Teach them respect.",
+        "schemeRequired": "aggressive",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "alley"
+          },
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "item_grant",
+                    "itemId": "fight_milk"
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "deacon",
+                    "text": "i did one kick. they ran. they dropped a crow milk. it still works. the brand still works."
+                  }
+                ]
+              },
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "damage_party",
+                    "amount": 25
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "deacon",
+                    "text": "they've been training. somebody has been training them. that's the only explanation."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alley_health_inspector",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "alley"
+    },
+    "flavor": "A health inspector is photographing the alley. It isn't his jurisdiction. He seems to be doing it for himself.",
+    "choices": [
+      {
+        "label": "Answer his questions honestly.",
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 30
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "i told him everything. he kept writing. i thought we were having a nice talk."
+          }
+        ]
+      },
+      {
+        "label": "Baron offers him an egg.",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "encounter_skip",
+                    "count": 1
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "baron",
+                    "text": "he ate the egg. he's complicit now. he walked us out the back."
+                  }
+                ]
+              },
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "tick_chaos",
+                    "nodeId": "alley"
+                  },
+                  {
+                    "type": "damage_party",
+                    "amount": 15
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "baron",
+                    "text": "he put the egg in a bag. he labeled the bag. so i had to get the bag back."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Godling is also an inspector.",
+        "schemeRequired": "sneaky",
+        "effects": [
+          {
+            "type": "gold_gain",
+            "amount": 35
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "i inspected him. he failed. he paid the fine in cash and thanked me for my discretion."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alley_rat_uprising",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "alley"
+    },
+    "kind": "fight",
+    "weight": 2,
+    "flavor": "The rats have formed a line. It's a straight line. Somebody taught them that.",
+    "choices": [
+      {
+        "label": "Hold the block.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "alley"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "i know every one of these rats. that's what makes this so hard. that's greg. get greg."
+          },
+          {
+            "type": "encounter",
+            "mobs": [
+              "mob_rat"
+            ],
+            "win": [
+              {
+                "type": "item_grant",
+                "itemId": "trash_bag"
+              },
+              {
+                "type": "item_grant",
+                "itemId": "scrap_copper"
+              },
+              {
+                "type": "dialog",
+                "speaker": "paladin",
+                "text": "they left their stuff. it's good stuff. greg had copper. where did greg get copper."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Back away slowly.",
+        "effects": [
+          {
+            "type": "damage_party",
+            "amount": 15
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "we backed away slowly. they came forward slowly. it was the same speed."
+          }
+        ]
+      },
+      {
+        "label": "Paladin addresses them.",
+        "schemeRequired": "weird",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "rat_king_crown"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "i gave a speech. it was mostly squeaks. there was a vote. i don't want to say who won but i have a crown."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alley_pot_of_gold",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "alley"
+    },
+    "kind": "fight",
+    "effects": [
+      {
+        "type": "tick_chaos",
+        "nodeId": "alley"
+      },
+      {
+        "type": "dialog",
+        "speaker": "baron",
+        "text": "little green guy says he's got gold. i put him in a sack. turns out he's got brothers."
+      },
+      {
+        "type": "encounter",
+        "mobs": [
+          "mob_lepercorn"
+        ],
+        "win": [
+          {
+            "type": "gold_gain",
+            "amount": 55
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "he had gold on him. actual gold. a guy at the corner gave me fifty-five bucks for it and asked zero questions."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alley_rat_procession",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "alley"
+    },
+    "kind": "fight",
+    "flavor": "The rats part down the middle. Something is coming through. It's a rat. It's a regular rat. He has a bone.",
+    "choices": [
+      {
+        "label": "Take the bone.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "alley"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "that was his bone. there's a lot of them and they all really liked him having that bone."
+          },
+          {
+            "type": "encounter",
+            "mobs": [
+              "mob_rat"
+            ],
+            "win": [
+              {
+                "type": "item_grant",
+                "itemId": "trash_bag"
+              },
+              {
+                "type": "random_item"
+              },
+              {
+                "type": "dialog",
+                "speaker": "paladin",
+                "text": "we got the bone. it's a chicken bone. i don't know what i thought it was."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Kneel.",
+        "effects": [
+          {
+            "type": "damage_party",
+            "amount": 10
+          },
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "we knelt for eleven minutes. my knees are fine. i was stretching. he let us pass."
+          }
+        ]
+      },
+      {
+        "label": "Paladin offers tribute.",
+        "schemeRequired": "weird",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "scrap_copper"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "i gave him cheese. he gave me copper. that's called an economy."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alley_shopping_cart",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "alley"
+    },
+    "effects": [
+      {
+        "type": "random_item"
+      },
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "somebody left a shopping cart back here. it's got a wheel that works. there was a thing in it. cart's mine too."
+      }
+    ]
+  },
+  {
+    "id": "alley_wrong_dumpster",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "alley"
+    },
+    "effects": [
+      {
+        "type": "damage_party",
+        "amount": 15
+      },
+      {
+        "type": "item_grant",
+        "itemId": "trash_bag"
+      },
+      {
+        "type": "item_grant",
+        "itemId": "trash_bag"
+      },
+      {
+        "type": "dialog",
+        "speaker": "bard",
+        "text": "i was pushed into the dumpster. nobody will say who pushed me. there were bags. we took the bags."
+      }
+    ]
+  },
+  {
+    "id": "mall_photo_studio",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "mall"
+    },
+    "flavor": "The photo studio can fit the gang in right now. Bard has already picked a pose. It's a lot of pose.",
+    "choices": [
+      {
+        "label": "Take the group photo.",
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 20
+          },
+          {
+            "type": "heal_party",
+            "amount": 70
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "we all smiled at the same time. i've never been in one before. i'm cut off a little but you can see my arm."
+          }
+        ]
+      },
+      {
+        "label": "Godling does a solo session.",
+        "schemeRequired": "selfish",
+        "effects": [
+          {
+            "type": "stat_buff",
+            "target": "godling",
+            "stat": "attack",
+            "amount": 20,
+            "expires": "next_rest"
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "they took two hundred photos. i rejected four. i feel incredible and i should."
+          }
+        ]
+      },
+      {
+        "label": "Paladin wants the backdrop.",
+        "schemeRequired": "weird",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "green_man_suit"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "it was a green sheet. they said it was for effects. i said i AM an effect. now it's a suit."
+          }
+        ]
+      },
+      {
+        "label": "Bard picks the poses.",
+        "effects": [
+          {
+            "type": "damage_member",
+            "target": "bard",
+            "amount": 20
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "i told everyone to lift me. they agreed to lift me. nobody lifted me."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mall_lost_and_found",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "mall"
+    },
+    "effects": [
+      {
+        "type": "random_item"
+      },
+      {
+        "type": "dialog",
+        "speaker": "kevin",
+        "text": "i got lost so i went to lost and found. nobody came for me. they said i could take something from the box."
+      }
+    ]
+  },
+  {
+    "id": "mall_fountain",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "mall"
+    },
+    "effects": [
+      {
+        "type": "gold_gain",
+        "amount": 14
+      },
+      {
+        "type": "damage_party",
+        "amount": 5
+      },
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "people just throw money in there. in the water. fourteen dollars in dimes. i held my breath for most of it."
+      }
+    ]
+  },
+  {
+    "id": "mall_mattress_sale",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "mall"
+    },
+    "kind": "fight",
+    "weight": 2,
+    "flavor": "The mattress store is doing ninety percent off. There is one mattress. There are several people looking at the mattress.",
+    "choices": [
+      {
+        "label": "That's our mattress.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "mall"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "i got on the mattress and declared it. a lady got on the other end. she declared it too."
+          },
+          {
+            "type": "encounter",
+            "win": [
+              {
+                "type": "gold_gain",
+                "amount": 50
+              },
+              {
+                "type": "dialog",
+                "speaker": "baron",
+                "text": "we won the mattress. then i sold the mattress to the guy who lost the mattress. fifty bucks."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Lie on it for one minute.",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 60
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "we all got one minute. it was so quiet. i think bard slept. i think i slept."
+          }
+        ]
+      },
+      {
+        "label": "Godling announces a recall.",
+        "schemeRequired": "sneaky",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "beer"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "blowout"
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "i said the word 'mites' at a normal volume. the store emptied. we shopped at our leisure."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mall_dead_tooth",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "mall"
+    },
+    "kind": "fight",
+    "effects": [
+      {
+        "type": "tick_chaos",
+        "nodeId": "mall"
+      },
+      {
+        "type": "dialog",
+        "speaker": "godling",
+        "text": "there's a woman here with a dead tooth telling people i'm her husband. she brought sisters. we need to go. we can't go."
+      },
+      {
+        "type": "encounter",
+        "mobs": [
+          "mob_maureen"
+        ],
+        "win": [
+          {
+            "type": "item_grant",
+            "itemId": "spray_tan"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "kitten_mittens"
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "that marriage was annulled. spiritually. one of them left a bag. we're keeping the bag."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mall_wayne_cinnamon",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "mall"
+    },
+    "kind": "boss",
+    "portrait": "mob_wayne_static",
+    "speaker": "Wayne",
+    "flavor": "I got a cinnamon bun, I got a coffee, and I got all day. You're those guys. You're the FAKE wheelchair guys.",
+    "choices": [
+      {
+        "label": "Settle this.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "mall"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "for the record he started it. for the other record we started it last year."
+          },
+          {
+            "type": "trigger_boss",
+            "bossId": "mob_wayne"
+          }
+        ]
+      },
+      {
+        "label": "Buy him another bun.",
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 20
+          },
+          {
+            "type": "heal_party",
+            "amount": 40
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "we got him a bun. he got us a bun. we ate the buns. he still hates godling."
+          }
+        ]
+      },
+      {
+        "label": "Blame Deacon.",
+        "schemeRequired": "sneaky",
+        "effects": [
+          {
+            "type": "damage_member",
+            "target": "deacon",
+            "amount": 30
+          },
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "i pointed at deacon and kept walking. a leader knows when to delegate."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mall_served",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "mall"
+    },
+    "kind": "boss",
+    "portrait": "mob_lawyer_static",
+    "speaker": "The Lawyer",
+    "flavor": "You've been served. All of you. I did it while you were reading this sentence.",
+    "choices": [
+      {
+        "label": "See you in court.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "mall"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "he said court. i said court's wherever i'm standing. he said that isn't true. so now we're doing this."
+          },
+          {
+            "type": "trigger_boss",
+            "bossId": "mob_lawyer"
+          }
+        ]
+      },
+      {
+        "label": "Settle.",
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 45
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "i settled. i've settled with this guy eleven times. he sends me a card at christmas."
+          }
+        ]
+      },
+      {
+        "label": "Paladin cites bird law.",
+        "schemeRequired": "weird",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.6,
+                "effects": [
+                  {
+                    "type": "gold_gain",
+                    "amount": 60
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "paladin",
+                    "text": "he didn't know about the hummingbird thing. nobody ever knows about the hummingbird thing. he had to pay us."
+                  }
+                ]
+              },
+              {
+                "weight": 0.4,
+                "effects": [
+                  {
+                    "type": "tick_chaos",
+                    "nodeId": "mall"
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "paladin",
+                    "text": "he asked which bird. i panicked. i said all of them. he took his jacket off."
+                  },
+                  {
+                    "type": "trigger_boss",
+                    "bossId": "mob_lawyer"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "suburbs_explore_defensive",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "suburbs",
+      "schemeTag": "defensive"
+    },
+    "effects": [
+      {
+        "type": "heal_party",
+        "amount": 999
+      },
+      {
+        "type": "dialog",
+        "speaker": "deacon",
+        "text": "we tried normal life. we mowed something. we ate at a table. everybody's healed and i've never been so scared."
+      }
+    ]
+  },
+  {
+    "id": "suburbs_explore_selfish",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "suburbs",
+      "schemeTag": "selfish"
+    },
+    "effects": [
+      {
+        "type": "stat_buff",
+        "target": "godling",
+        "stat": "attack",
+        "amount": 25,
+        "expires": "next_rest"
+      },
+      {
+        "type": "dialog",
+        "speaker": "godling",
+        "text": "this is the house i grew up in. i stood in the driveway until they closed the blinds. i have never been stronger."
+      }
+    ]
+  },
+  {
+    "id": "suburbs_hoa_meeting",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "suburbs"
+    },
+    "flavor": "The homeowners association is meeting in a garage. There are folding chairs. There's an agenda. You're the agenda.",
+    "choices": [
+      {
+        "label": "Sit through it.",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 40
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "it was two hours about mailboxes. i got to second a motion. i don't know what it was but it passed."
+          }
+        ]
+      },
+      {
+        "label": "Bard takes the floor.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "suburbs"
+          },
+          {
+            "type": "damage_member",
+            "target": "bard",
+            "amount": 15
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "i opened with a bit about recycling. they have a rule about bits now. it's named after me."
+          }
+        ]
+      },
+      {
+        "label": "Baron runs for president.",
+        "schemeRequired": "selfish",
+        "effects": [
+          {
+            "type": "gold_gain",
+            "amount": 55
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "i won. i collected the dues. i resigned. it was a good administration."
+          }
+        ]
+      },
+      {
+        "label": "Vote with your fists.",
+        "schemeRequired": "aggressive",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "suburbs"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "all in favor say aye. i didn't hear any ayes. i heard some chairs."
+          },
+          {
+            "type": "encounter",
+            "win": [
+              {
+                "type": "item_grant",
+                "itemId": "scrap_copper"
+              },
+              {
+                "type": "dialog",
+                "speaker": "deacon",
+                "text": "meeting adjourned. baron took the mailboxes. they're copper. some of them were copper."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "suburbs_recycling_day",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "suburbs"
+    },
+    "effects": [
+      {
+        "type": "item_grant",
+        "itemId": "wolf_cola"
+      },
+      {
+        "type": "item_grant",
+        "itemId": "wolf_cola"
+      },
+      {
+        "type": "dialog",
+        "speaker": "baron",
+        "text": "it's recycling day. these people throw out full ones. look at that. pack cola. they don't know what they have."
+      }
+    ]
+  },
+  {
+    "id": "suburbs_sprinklers",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "suburbs"
+    },
+    "effects": [
+      {
+        "type": "heal_party",
+        "amount": 35
+      },
+      {
+        "type": "dialog",
+        "speaker": "kevin",
+        "text": "the sprinklers came on and everybody just kind of ran around. even godling. he'll say he didn't."
+      }
+    ]
+  },
+  {
+    "id": "suburbs_block_party",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "suburbs"
+    },
+    "kind": "fight",
+    "weight": 2,
+    "flavor": "The block party has a sign-in sheet. You're not on it. Somebody already wrote \"no\" next to a drawing of you.",
+    "choices": [
+      {
+        "label": "Go in anyway.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "suburbs"
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "i said we were with the band. there wasn't a band. so i started being the band."
+          },
+          {
+            "type": "encounter",
+            "win": [
+              {
+                "type": "item_grant",
+                "itemId": "food_court_haul"
+              },
+              {
+                "type": "item_grant",
+                "itemId": "beer"
+              },
+              {
+                "type": "dialog",
+                "speaker": "baron",
+                "text": "party's over. everybody ran. nobody took the food. i took the food."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Kevin brings a dish.",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "bonnies_casserole"
+          },
+          {
+            "type": "heal_party",
+            "amount": 20
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "i brought a dish. they gave me a different dish. i think it's the paladin's mom's dish."
+          }
+        ]
+      },
+      {
+        "label": "Be the Hendersons.",
+        "schemeRequired": "sneaky",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 80
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "for three hours i was greg henderson. i have a boat. people love greg. i'm going to miss him."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "suburbs_robe_family",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "suburbs"
+    },
+    "kind": "fight",
+    "effects": [
+      {
+        "type": "tick_chaos",
+        "nodeId": "suburbs"
+      },
+      {
+        "type": "dialog",
+        "speaker": "bard",
+        "text": "new neighbors. they came to say hi. they're in robes. it's four in the afternoon. they're all holding milk."
+      },
+      {
+        "type": "encounter",
+        "mobs": [
+          "mob_margaret",
+          "mob_margaret",
+          "mob_maureen"
+        ],
+        "win": [
+          {
+            "type": "item_grant",
+            "itemId": "mcpoyle_milk"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "mcpoyle_milk"
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "they left the milk. it's warm. it was warm when they got here."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "suburbs_deacons_mom",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "suburbs"
+    },
+    "kind": "boss",
+    "weight": 2,
+    "portrait": "mob_macs_mom_static",
+    "speaker": "Deacon's Mom",
+    "flavor": "Hrngh.",
+    "choices": [
+      {
+        "label": "Deacon asks if she's proud of him.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "suburbs"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "she grunted. that's a yes. that's a HUGE yes. why is she getting up. she never gets up."
+          },
+          {
+            "type": "trigger_boss",
+            "bossId": "mob_macs_mom"
+          }
+        ]
+      },
+      {
+        "label": "Buy her cigarettes.",
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 15
+          },
+          {
+            "type": "heal_party",
+            "amount": 50
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "she took the whole carton. she looked at me. well. near me. best christmas of my life."
+          }
+        ]
+      },
+      {
+        "label": "Sit with her in silence.",
+        "schemeRequired": "defensive",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 120
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "we just sat there. nobody said anything for an hour. it's how my family should've done it."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "wildwood_timeshare",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "wildwood"
+    },
+    "flavor": "A man with a clipboard has a free breakfast for you. All he needs is ninety minutes and an open mind.",
+    "choices": [
+      {
+        "label": "Free breakfast.",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 60
+          },
+          {
+            "type": "gold_loss",
+            "amount": 20
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "i ate for ninety minutes. i signed one thing. it was probably a guest book."
+          }
+        ]
+      },
+      {
+        "label": "Kevin has some questions.",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "sunscreen_tequila"
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "i asked him how he got into this. he sat down. he quit his job. he gave me his flask."
+          }
+        ]
+      },
+      {
+        "label": "Godling pitches him instead.",
+        "schemeRequired": "sneaky",
+        "effects": [
+          {
+            "type": "gold_gain",
+            "amount": 50
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "he now owns one ninth of a bar. it isn't our bar. i don't know whose bar it is."
+          }
+        ]
+      },
+      {
+        "label": "Flip the breakfast.",
+        "schemeRequired": "aggressive",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "wildwood"
+          },
+          {
+            "type": "damage_party",
+            "amount": 15
+          },
+          {
+            "type": "item_grant",
+            "itemId": "food_court_haul"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "i flipped the table. it was a buffet. it took four flips. baron was underneath with his mouth open."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "wildwood_metal_detector",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "wildwood"
+    },
+    "effects": [
+      {
+        "type": "item_grant",
+        "itemId": "scrap_copper"
+      },
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "i don't have a metal detector. i lie down and listen. there was copper. there's more but it's under a guy."
+      }
+    ]
+  },
+  {
+    "id": "wildwood_funnel_cake",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "wildwood"
+    },
+    "effects": [
+      {
+        "type": "heal_party",
+        "amount": 40
+      },
+      {
+        "type": "dialog",
+        "speaker": "bard",
+        "text": "we split a funnel cake six ways. nobody fought about it. then baron ate the plate. it was still nice."
+      }
+    ]
+  },
+  {
+    "id": "wildwood_volleyball",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "wildwood"
+    },
+    "kind": "fight",
+    "weight": 2,
+    "flavor": "Some guys need two more for volleyball. Deacon's shirt is already off. Nobody saw it come off.",
+    "choices": [
+      {
+        "label": "Play. Loser pays fifty.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "wildwood"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "i spiked it into a man's face. that's a point. they're saying that's not a point."
+          },
+          {
+            "type": "encounter",
+            "win": [
+              {
+                "type": "gold_gain",
+                "amount": 50
+              },
+              {
+                "type": "dialog",
+                "speaker": "deacon",
+                "text": "they paid up. i asked if they wanted to go again. they were all lying down."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Kevin keeps score.",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 30
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "i lost count at two. everybody was really nice about it. we decided it was a tie."
+          }
+        ]
+      },
+      {
+        "label": "Bet against yourselves.",
+        "schemeRequired": "selfish",
+        "effects": [
+          {
+            "type": "gold_gain",
+            "amount": 60
+          },
+          {
+            "type": "damage_party",
+            "amount": 15
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "easiest sixty bucks i ever made. i told bard to be herself out there."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "wildwood_dog_pack",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "wildwood"
+    },
+    "kind": "fight",
+    "effects": [
+      {
+        "type": "tick_chaos",
+        "nodeId": "wildwood"
+      },
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "those are beach dogs. they run this beach. i barked at one to say hi. i think i said something else."
+      },
+      {
+        "type": "encounter",
+        "mobs": [
+          "mob_beach_dog"
+        ],
+        "win": [
+          {
+            "type": "item_grant",
+            "itemId": "rat_king_crown"
+          },
+          {
+            "type": "random_item"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "they respect us now. they dug something up for us. it's wet. everything they have is wet."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "wildwood_margaret",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "wildwood"
+    },
+    "kind": "boss",
+    "weight": 2,
+    "portrait": "mob_margaret_static",
+    "speaker": "Margaret",
+    "flavor": "...",
+    "choices": [
+      {
+        "label": "Ask her to stop staring.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "wildwood"
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "i asked her to stop. she can't hear me. she read my lips. she did not like my lips."
+          },
+          {
+            "type": "trigger_boss",
+            "bossId": "margaret"
+          }
+        ]
+      },
+      {
+        "label": "Drink the milk.",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "heal_party",
+                    "amount": 90
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "kevin",
+                    "text": "it was actually really good. i don't want to know. nobody tell me."
+                  }
+                ]
+              },
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "damage_party",
+                    "amount": 30
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "deacon",
+                    "text": "it was warm. it had been in the robe. it had been in the robe for a while."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Deacon has a history here.",
+        "schemeRequired": "selfish",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "mcpoyle_milk"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "mcpoyle_milk"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "we had a thing. it was mostly physical. she gave me some milk for the road. i'm not going to talk about it."
+          }
         ]
       }
     ]

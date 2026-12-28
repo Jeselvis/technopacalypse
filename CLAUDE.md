@@ -182,6 +182,9 @@ HP carries through everything. Nobody is ever left at 0 on the map, because noth
 - Votes from players who have left are ignored. Kevin never counts as a voter.
 - Worker code that runs after the response **must** use `ctx.waitUntil`. A bare `setTimeout` is dropped, which is what used to strand votes.
 
+### Places
+`place:update { nodeId, chaos, cleared? }`, browser → room (`places` in `ably.js`). Sent on every chaos tick and when a location's boss is beaten.
+
 ### Shared inventory
 Party gold and inventory are shared per room, stored in D1. All mutations go through the Worker; the Worker broadcasts `inventory:sync` to all room members after every change.
 
@@ -235,7 +238,7 @@ Simultaneous turns. Each player controls their own hero. Worker resolves combat,
 
 `src/lib/fieldNet.js` keeps the phones in step; the "Sharing the fight" part of `Field.js` draws it. No Worker involved.
 
-**Who's in it:** everyone travelling to the same place. One phone per trip (lowest user id) rolls the encounters and `field:start` pulls the others in.
+**Who's in it:** everyone travelling to the same place, or everyone at the location when it came from "Stir Things Up" (`trip` is then `here:<nodeId>`). One phone per trip (lowest user id) rolls the encounters and `field:start` pulls the others in.
 
 **One phone hosts:** it creates and moves the mobs and Kevin, and counts kills. The others draw what it sends and report hits their own hero lands. Each phone owns its own hero's HP. Anything with `net` set is moved by another phone. Check `this.hosting` before changing mobs, Kevin or the score (always true when alone).
 
@@ -247,12 +250,12 @@ Simultaneous turns. Each player controls their own hero. Worker resolves combat,
 
 | Event | Payload |
 |---|---|
-| `field:start` | `{ fight, from, trip, nodeId, chaos }` |
+| `field:start` | `{ fight, from, trip, nodeId, chaos, mobs? }` |
 | `field:tick` | `{ fight, from, me, hits?, host? }`, `host` = `{ epoch, kills, live, kevin, mobs[] }` |
 | `field:clear` | `{ fight, from, won }` |
 
 ### Not connected (still)
-`explore:resolved`, `chaos:update`, `game:field`, hidden spot sync still go through `socket.js` and do nothing. Moving those to Ably + Worker routes is still to do.
+Hidden spot sync still goes through `socket.js` and does nothing. Gold and items from arriving, secret spots and collecting earnings only change your own phone, so the next `inventory:sync` takes them back (Stir Things Up saves its own, see below).
 
 ### Auth flow
 1. POST `/api/auth/register` or `/api/auth/login` → JWT
@@ -355,19 +358,33 @@ Five tags: `weird` `sneaky` `aggressive` `defensive` `selfish`
 `action: "explore"` hotspot ("Stir Things Up") at: Alley, Mall, Suburbs, Ocean Shore (`wildwood`).
 
 Click → location panel closes → scheme panel → `_resolveExplore(node, schemePicked)`:
-- Snapshots GS state, calls `EventSystem.evaluate('onExplore', { nodeId, schemeTag })`, diffs state
-- _(Server sync not connected today, see Multiplayer)_ Sends `explore:resolved` to server → server applies gold/items authoritatively, broadcasts dialog lines as `chat:message` to all players, broadcasts `game:field` if encounter effect present
-- Initiating player sees result modal; all players see dialog in chat; inventory:sync updates everyone
+1. `EventSystem.evaluate('onExplore')` collects every event that could happen here and `pickOutcome` (`src/systems/exploreMix.js`) picks **exactly one**.
+2. If it has choices, the player picks one. Effects apply on their phone.
+3. What it won or lost is saved to the room (`saveLoot` → `POST /api/inventory/action { action: 'loot', gold, items }`), and the dialog goes to everyone's chat (`chat.narrate`).
+4. Result page. If the outcome had an `encounter` or `trigger_boss` effect the button reads "it's on" and starts the fight, with everyone at the same location in it. An `encounter`'s `win` effects pay out afterwards, to the phone that started it.
 
-Each `tick_chaos` effect increments a per-location chaos counter (server-authoritative, synced via `chaos:update`). At `chaosLevel >= 3`, next `onArrive` fires the location boss event (`trigger_boss`).
+**Chaos sets the mix.** Each event has a kind: `social`, `find`, `fight` or `boss` (`kind` field; default `social` with choices, `find` without). Odds by chaos level at the location, before the angle nudges them (aggressive ×1.6 on fights and bosses, sneaky and defensive ×0.6):
+
+| Chaos | social | find | fight | mini boss |
+|---|---|---|---|---|
+| 0 | 5 | 4 | 1 | 0 |
+| 1 | 4 | 3 | 3 | 1 |
+| 2 | 2 | 2 | 4 | 3 |
+| 3+ | 1 | 1 | 4 | 4 |
+
+The last 3 events at a location don't repeat, the same kind twice running is less likely, and events written for the chosen angle count triple within their kind.
+
+**Chaos ticks:** `tick_chaos` adds 1 at that location and tells the room (`place:update`). At 3 the next `onArrive` fires the location's boss. Beating that boss sets chaos back to 0 and the location to `cleared`, for everyone in the room, which opens the next one. Kept in each browser: a reload, or joining later, starts from 0.
+
+**Mini bosses** have `mini: true` in `bosses.json`: normal shared boss fights that don't clear the location. Wayne and The Lawyer (Mall), Deacon's Mom (Suburbs), Margaret (Ocean Shore). The Alley has none yet, so its share goes to the other kinds. Rats are trash mobs, never a mini boss.
 
 ### Location bosses (planned)
 Each location has a field boss — Sunny recurring character who shows up after enough explore escalation:
 | Location | Boss | Notes |
 |---|---|---|
 | The Alley | Rickety Cricket | desperate, keeps getting worse mid-fight |
-| The Mall | The Lawyer | wins by litigation, drains gold every turn |
-| The Suburbs | Mac's Mom ✅ | barely moves, smoking, immune to half your attacks. Sprites done: static + attack. |
+| The Mall | Foxy ✅ | The Lawyer is a mini boss here |
+| The Suburbs | The Snail ✅ | Mac's Mom is a mini boss here |
 | Ocean Shore (`wildwood`) | Da' Maniac ✅ | wrestling energy, unpredictable. Fully wired. |
 | The Dairy | Milk Brothers ✅ | already built |
 

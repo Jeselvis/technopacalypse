@@ -55,6 +55,11 @@ export const chat = {
     // Chat skips the Worker, so tell it when someone says Kevin's name
     if (/kevin/i.test(text) && !text.startsWith('/gang:')) pokeKevin(text)
   },
+  // A line from an outcome somebody just got, said by the character it belongs to
+  // hero: their hero id, if they have one
+  narrate(username, text, hero) {
+    publish('chat:message', { userId: hero === 'kevin' ? 'kevin-bot' : 'story', hero, username, text, ts: Date.now() })
+  },
   on(fn) {
     return on('chat:message', fn)
   }
@@ -142,6 +147,15 @@ export const battle = {
   onItem:   fn => on('battle:item',   fn),
   onRound:  fn => on('battle:round',  fn),
   onEnd:    fn => on('battle:end',    fn),
+}
+
+// ── Places ─────────────────────────────────────────────────────────────────
+// How stirred up a location is, and whether its boss is beaten:
+// { nodeId, chaos, cleared? }. Each browser keeps its own copy and tells the others.
+
+export const places = {
+  share(data) { if (channel) publish('place:update', data) },
+  on:   fn => on('place:update', fn),
 }
 
 // ── Raw subscribe / publish ────────────────────────────────────────────────

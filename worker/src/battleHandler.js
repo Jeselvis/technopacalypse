@@ -1,4 +1,5 @@
 import { ablyPublish, ablyPresence } from './ably.js'
+import { addRoomGold } from './inventoryHandler.js'
 
 const KEVIN_LINES   = ['why is it looking at me', 'guys should we stick together', 'haha nice one', 'i took off work for this']
 const KEVIN_ACTIONS = ['Attack', 'Attack', 'Attack', 'Ability', 'Guard']
@@ -353,6 +354,8 @@ function _playRound(session, picks) {
 
 async function _announceRound(roomCode, round, { partyActions, bossMove, log, won, lost, data, next }, env) {
   const goldReward = won ? (data.goldReward ?? 0) : 0
+  // Phones show it right away and fetch the real total when they're back on the map
+  if (goldReward) await addRoomGold(roomCode, goldReward, env.DB).run()
 
   await env.DB.prepare('DELETE FROM battle_picks WHERE room_code = ? AND round = ?')
     .bind(roomCode, round).run()

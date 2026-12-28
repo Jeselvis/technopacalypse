@@ -39,7 +39,8 @@ export function init(registry, heroId, heroesData) {
     triggeredEvents: [],     // ids of once-only events already fired
     discoveredHotspots: [], // ids of hidden hotspots found by tapping blind
     itemLog: [],             // silent audit trail [{ action, itemId, actor, tick, ts }]
-    chaosCounts: {},         // nodeId → number of explore actions taken there
+    chaosCounts: {},         // nodeId → how stirred up it is (tick_chaos effects)
+    exploreLog: {},          // nodeId → last few explore event ids, so they don't repeat
     hiddenSpotPayloads: {}, // spotId → { effects, notify } — loaded by events, cleared on find
   })
 }
@@ -135,6 +136,21 @@ export function kevinStole(id) {
 }
 
 export function hasItem(id) { return getInventory().some(i => i.id === id && i.qty > 0) }
+
+// What the party has right now, and what changed since: { gold, items: { id: ±qty } }
+export function lootNow() {
+  return { gold: getGold(), items: Object.fromEntries(getInventory().map(i => [i.id, i.qty])) }
+}
+
+export function lootSince(before) {
+  const now   = lootNow()
+  const items = {}
+  for (const id of Object.keys({ ...before.items, ...now.items })) {
+    const diff = (now.items[id] ?? 0) - (before.items[id] ?? 0)
+    if (diff) items[id] = diff
+  }
+  return { gold: now.gold - before.gold, items }
+}
 
 // ── Item log (hidden audit trail — never shown to players) ────────────────
 
@@ -264,6 +280,29 @@ export function consumePartyEffect(type) {
   const fx = effects[idx]
   set({ partyEffects: effects.filter((_, i) => i !== idx) })
   return fx
+}
+
+// Use up one skipped encounter, if there is one
+export function skipEncounter() {
+  const fx = consumePartyEffect('encounter_skip')
+  if (fx?.count > 1) addPartyEffect({ ...fx, count: fx.count - 1 })
+  return !!fx
+}
+
+// Best attack buff somebody has. They don't add up, or you could farm them.
+export function attackBuff(id) {
+  return Math.max(0, ...getPartyEffects()
+    .filter(fx => fx.type === 'stat_buff' && fx.target === id && fx.stat === 'attack').map(fx => fx.amount))
+}
+
+// when: 'next_combat' | 'next_rest'
+export function endBuffs(when) { removePartyEffect(fx => fx.type === 'stat_buff' && fx.expires === when) }
+
+// ── Explore ───────────────────────────────────────────────────────────────
+
+export function getExploreLog(nodeId) { return get()?.exploreLog?.[nodeId] ?? [] }
+export function logExplore(nodeId, eventId) {
+  set({ exploreLog: { ...(get()?.exploreLog ?? {}), [nodeId]: [...getExploreLog(nodeId), eventId].slice(-5) } })
 }
 
 // ── Triggered events ──────────────────────────────────────────────────────

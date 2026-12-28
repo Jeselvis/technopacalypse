@@ -4,6 +4,18 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-28 — "Stir Things Up" gets a real mix, driven by chaos
+
+**What was wrong:** the Alley had one fixed outcome per angle. Outcomes that called for a fight started nothing. Chaos was only counted on the phone that caused it. Beating a location's boss was recorded under the boss's name, so nothing was ever cleared and the road past Ocean Shore never opened. Gold and items won were wiped by the next inventory sync. Attack buffs and "skip an encounter" were stored and never used.
+
+**Now:** each go is one of four kinds (social, find, street fight, mini boss) and chaos at the location sets the odds. 29 new events, four mini bosses made from art we already had. Fights start for everyone at the location and pay out on a win.
+
+**Why chaos sets the odds instead of fixed weights:** it was already the counter that brings the location's boss at 3. Tying the mix to it makes a place go from chatty to dangerous on the way there, and calm down after.
+
+**Why most mini bosses have a way out:** you walk in with whatever HP you have left. Being dropped into a boss fight at 40 HP with no choice isn't funny.
+
+---
+
 ## 2026-12-28 — Shared fights really shared
 
 **Street fights:** each phone was making its own mobs with its own ids, so a kill sent to a friend never matched anything, and nothing ever sent `field:clear`. Positions were in pixels, which put friends in the wrong spot on a different screen. Each phone also rolled its own encounters, so friends often weren't in a fight at the same time. Now one phone hosts the fight for everyone on the trip, and another takes over if it drops out. Going down no longer ends the fight for you: it's lost when every player is down.

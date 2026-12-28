@@ -3,6 +3,10 @@ import { getChaosLevel, tickChaos } from '../lib/gameState.js'
 import { collect as collectInstallation } from './InstallationSystem.js'
 import { emit as busEmit } from './EventBus.js'
 import { hiddenSpotActions } from '../lib/socket.js'
+import { places } from '../lib/ably.js'
+import { pickOutcome } from './exploreMix.js'
+
+const BOSS_CHAOS = 3
 
 let _cache = null
 
@@ -20,30 +24,16 @@ export async function evaluate(trigger, context = {}) {
   const events = await loadEvents()
   const sceneEvents = []
 
-  // onExplore: weighted events compete for a single slot; scheme-specific events always fire
+  // onExplore: exactly one thing happens, picked by how stirred up the place is
   if (trigger === 'onExplore') {
-    const weighted = events.filter(e =>
-      e.trigger === trigger && e.weight != null &&
-      !GS.hasTriggeredEvent(e.id) &&
-      matchesConditions(e.conditions ?? {}, context)
-    )
-    const schemeSpecific = events.filter(e =>
-      e.trigger === trigger && e.weight == null &&
-      !GS.hasTriggeredEvent(e.id) &&
-      matchesConditions(e.conditions ?? {}, context)
-    )
-
-    if (weighted.length) {
-      const picked = _pickWeighted(weighted)
-      sceneEvents.push(..._processEvent(picked, context))
-    }
-    for (const event of schemeSpecific) {
-      sceneEvents.push(..._processEvent(event, context))
-    }
-    if (sceneEvents.length > 0 && GS.getActiveScheme()?.resolveAt === context.nodeId) {
-      GS.setActiveScheme(null)
-    }
-    return sceneEvents
+    const { nodeId } = context
+    const event = pickOutcome(
+      events.filter(e => e.trigger === trigger && !(e.once && GS.hasTriggeredEvent(e.id)) &&
+        matchesConditions(e.conditions ?? {}, context)),
+      { chaos: getChaosLevel(nodeId), tag: context.schemeTag, seen: GS.getExploreLog(nodeId) })
+    if (!event) return []
+    GS.logExplore(nodeId, event.id)
+    return _processEvent(event, context)
   }
 
   for (const event of events) {
@@ -133,16 +123,6 @@ function _processEvent(event, context) {
   return results
 }
 
-function _pickWeighted(events) {
-  const total = events.reduce((sum, e) => sum + (e.weight ?? 1), 0)
-  let roll = Math.random() * total
-  for (const e of events) {
-    roll -= (e.weight ?? 1)
-    if (roll <= 0) return e
-  }
-  return events[events.length - 1]
-}
-
 function applyEffects(effects, context) {
   const sceneEvents = []
   for (const fx of effects) {
@@ -159,14 +139,17 @@ const EFFECTS = {
   dialog: (fx) =>
     ({ type: 'dialog', speaker: fx.speaker, text: fx.text }),
 
+  notify: (fx) => ({ type: 'notify', text: fx.text }),
+
   gold_gain: (fx) => {
     GS.addGold(fx.amount)
     return { type: 'notify', text: `+${fx.amount} gold` }
   },
 
   gold_loss: (fx) => {
-    GS.spendGold(fx.amount)
-    return { type: 'notify', text: `-${fx.amount} gold` }
+    const paid = Math.min(fx.amount, GS.getGold())   // they take what you've got
+    GS.spendGold(paid)
+    return { type: 'notify', text: `-${paid} gold` }
   },
 
   heal_party: (fx) => {
@@ -203,7 +186,7 @@ const EFFECTS = {
 
   item_grant: (fx) => {
     GS.addItem(fx.itemId)
-    return { type: 'notify', text: `Got: ${fx.itemId}` }
+    return { type: 'notify', text: `Got: ${fx.itemId}`, itemId: fx.itemId }
   },
 
   random_item: () => {
@@ -215,7 +198,7 @@ const EFFECTS = {
     ]
     const id = pool[Math.floor(Math.random() * pool.length)]
     GS.addItem(id)
-    return { type: 'notify', text: `Found: ${id}` }
+    return { type: 'notify', text: `Found: ${id}`, itemId: id }
   },
 
   random_shop_items: (fx) => {
@@ -225,7 +208,7 @@ const EFFECTS = {
     for (let i = 0; i < count; i++) {
       const id = pool[Math.floor(Math.random() * pool.length)]
       GS.addItem(id)
-      results.push({ type: 'notify', text: `Lifted: ${id}` })
+      results.push({ type: 'notify', text: `Lifted: ${id}`, itemId: id })
     }
     return results
   },
@@ -249,14 +232,18 @@ const EFFECTS = {
     return results
   },
 
-  encounter: () => {
-    return { type: 'encounter' }
-  },
+  // mobs: who shows up, default is the location's usual crowd. win: effects if you win.
+  encounter: (fx) => ({ type: 'encounter', mobs: fx.mobs, win: fx.win }),
 
   tick_chaos: (fx, context) => {
     const nodeId = fx.nodeId ?? context.nodeId
     tickChaos(nodeId)
-    busEmit('chaosTick', { nodeId, level: getChaosLevel(nodeId) })
+    const level = getChaosLevel(nodeId)
+    busEmit('chaosTick', { nodeId, level })
+    places.share({ nodeId, chaos: level })
+    // The location's boss turns up on the next arrival (onArrive events), so say to come back
+    if (level === BOSS_CHAOS && GS.getLocationState(nodeId) === 'active')
+      return { type: 'notify', text: 'word got around. leave and come back, somebody big will be waiting.' }
     return null
   },
 
@@ -275,12 +262,12 @@ const EFFECTS = {
     return null
   },
 
-  random_outcome: (fx) => {
+  random_outcome: (fx, context) => {
     const roll = Math.random()
     let cumulative = 0
     for (const outcome of fx.outcomes) {
       cumulative += outcome.weight
-      if (roll < cumulative) return applyEffects(outcome.effects, {})
+      if (roll < cumulative) return applyEffects(outcome.effects, context)
     }
     return []
   },

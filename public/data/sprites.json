@@ -137,6 +137,17 @@
       { "id": "special", "file": "milk-special.webp" }
     ]
   },
+  "margaret": {
+    "file": "mob_margaret_attack.webp",
+    "staticFile": "mob_margaret_static.webp",
+    "deadFile": "mob_margaret_dead.webp",
+    "deadFrames": 6,
+    "frameWidth": 312,
+    "frameHeight": 424,
+    "scale": 0.5,
+    "flip": true,
+    "anims": { "attack": [0, 5] }
+  },
   "cricket": {
     "file": "mob_rickety_attack.webp",
     "staticFile": "mob_rickety_static.webp",

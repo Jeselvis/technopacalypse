@@ -56,9 +56,9 @@ export function queueActor(scene, id, only) {
 }
 
 // Everything a trash mob fight at this location can show
-export function queueField(scene, memberIds, nodeId, chaos) {
+export function queueField(scene, memberIds, nodeId, chaos, mobs = mobPool(nodeId, chaos)) {
   for (const id of memberIds) queueActor(scene, id)
-  for (const id of new Set(mobPool(nodeId, chaos))) queueActor(scene, id)
+  for (const id of new Set(mobs)) queueActor(scene, id)
   for (const id of ['bg_field', 'bg_victory', 'bg_defeat']) queueImage(scene, id)
 }
 
