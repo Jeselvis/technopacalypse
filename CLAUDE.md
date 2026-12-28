@@ -376,7 +376,7 @@ The last 3 events at a location don't repeat, the same kind twice running is les
 
 **Chaos ticks:** `tick_chaos` adds 1 at that location and tells the room (`place:update`). At 3 the next `onArrive` fires the location's boss. Beating that boss sets chaos back to 0 and the location to `cleared`, for everyone in the room, which opens the next one. Kept in each browser: a reload, or joining later, starts from 0.
 
-**Mini bosses** have `mini: true` in `bosses.json`: normal shared boss fights that don't clear the location. Rat King (Alley), Wayne and The Lawyer (Mall), Deacon's Mom (Suburbs), Margaret (Ocean Shore).
+**Mini bosses** have `mini: true` in `bosses.json`: normal shared boss fights that don't clear the location. Wayne and The Lawyer (Mall), Deacon's Mom (Suburbs), Margaret (Ocean Shore). The Alley has none yet, so its share goes to the other kinds. Rats are trash mobs, never a mini boss.
 
 ### Location bosses (planned)
 Each location has a field boss — Sunny recurring character who shows up after enough explore escalation:

@@ -2932,17 +2932,16 @@
     ]
   },
   {
-    "id": "alley_rat_king",
+    "id": "alley_rat_procession",
     "trigger": "onExplore",
     "conditions": {
       "nodeId": "alley"
     },
-    "kind": "boss",
-    "weight": 2,
-    "flavor": "The rats part down the middle. Something very large is coming through. It has a bone. It has always had the bone.",
+    "kind": "fight",
+    "flavor": "The rats part down the middle. Something is coming through. It's a rat. It's a regular rat. He has a bone.",
     "choices": [
       {
-        "label": "Fight the Rat King.",
+        "label": "Take the bone.",
         "effects": [
           {
             "type": "tick_chaos",
@@ -2951,11 +2950,27 @@
           {
             "type": "dialog",
             "speaker": "paladin",
-            "text": "there can't be two kings. that's not me saying that. that's rat law."
+            "text": "that was his bone. there's a lot of them and they all really liked him having that bone."
           },
           {
-            "type": "trigger_boss",
-            "bossId": "rat_king"
+            "type": "encounter",
+            "mobs": [
+              "mob_rat"
+            ],
+            "win": [
+              {
+                "type": "item_grant",
+                "itemId": "trash_bag"
+              },
+              {
+                "type": "random_item"
+              },
+              {
+                "type": "dialog",
+                "speaker": "paladin",
+                "text": "we got the bone. it's a chicken bone. i don't know what i thought it was."
+              }
+            ]
           }
         ]
       },

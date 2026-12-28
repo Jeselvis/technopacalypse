@@ -231,13 +231,12 @@ No code change required. Any unknown `action` value routes through `onAction` �
 | `mob_snail` | The Snail | Suburbs ≥3 chaos, all others ≥4 chaos (roaming) |
 | `foxy` | Foxy | The Mall |
 | `artemis` | Artemis | roaming |
-| `rat_king` | The Rat King (mini) | The Alley |
 | `mob_wayne` | Wayne (mini) | The Mall |
 | `mob_lawyer` | The Lawyer (mini) | The Mall |
 | `mob_macs_mom` | Deacon's Mom (mini) | The Suburbs |
 | `margaret` | Margaret (mini) | Ocean Shore |
 
-Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doesn't clear the location. Give the player at least one way out that isn't fighting.
+Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doesn't clear the location. Rats are trash mobs, never a mini boss. Give the player at least one way out that isn't fighting.
 
 ### Portrait IDs (for social encounters)
 
@@ -428,7 +427,7 @@ mall_explore_sneaky, mall_explore_aggressive, mall_explore_defensive, mall_explo
 mall_kiosk_guy, mall_food_court, mall_wayne_again,
 suburbs_defensive, suburbs_selfish, suburbs_wally, suburbs_bonnie,
 alley_cleric_shrine, alley_teen_drinkers, alley_health_inspector, alley_rat_uprising, alley_pot_of_gold,
-alley_rat_king, alley_shopping_cart, alley_wrong_dumpster,
+alley_rat_procession, alley_shopping_cart, alley_wrong_dumpster,
 mall_photo_studio, mall_lost_and_found, mall_fountain, mall_mattress_sale, mall_dead_tooth,
 mall_wayne_cinnamon, mall_served,
 suburbs_explore_defensive, suburbs_explore_selfish, suburbs_hoa_meeting, suburbs_recycling_day,

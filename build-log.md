@@ -8,7 +8,7 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 **What was wrong:** the Alley had one fixed outcome per angle. Outcomes that called for a fight started nothing. Chaos was only counted on the phone that caused it. Beating a location's boss was recorded under the boss's name, so nothing was ever cleared and the road past Ocean Shore never opened. Gold and items won were wiped by the next inventory sync. Attack buffs and "skip an encounter" were stored and never used.
 
-**Now:** each go is one of four kinds (social, find, street fight, mini boss) and chaos at the location sets the odds. 29 new events, five mini bosses made from art we already had. Fights start for everyone at the location and pay out on a win.
+**Now:** each go is one of four kinds (social, find, street fight, mini boss) and chaos at the location sets the odds. 29 new events, four mini bosses made from art we already had. Fights start for everyone at the location and pay out on a win.
 
 **Why chaos sets the odds instead of fixed weights:** it was already the counter that brings the location's boss at 3. Tying the mix to it makes a place go from chatty to dangerous on the way there, and calm down after.
 
