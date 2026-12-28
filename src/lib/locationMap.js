@@ -5,6 +5,7 @@ import SocialEncounter from './socialEncounter.js'
 import { hiddenSpotActions } from './socket.js'
 import { inventoryActions } from './socket.js'
 import { chat } from './ably.js'
+import { saveLoot } from './api.js'
 import ShopOverlay from './shopOverlay.js'
 import { queueImage } from './assets.js'
 import { isTouch, viewRect, COVER } from './viewport.js'
@@ -251,25 +252,29 @@ export default class LocationMap {
   async _resolveExplore(node, schemePicked) {
     GS.setActiveScheme({ tags: [schemePicked], resolveAt: node.id })
     const context     = { nodeId: node.id, schemeTag: schemePicked, heroId: this.scene.registry.get('heroId') }
+    const before      = GS.lootNow()
     const sceneEvents = await evalEvents('onExplore', context)
 
     const socialEvent = sceneEvents.find(e => e.type === 'social_encounter')
     if (socialEvent) {
-      this._socialEncounter.open(socialEvent, choiceEffects =>
-        this._finishExplore(node, applyChoiceEffects(choiceEffects, context)))
+      this._socialEncounter.open(socialEvent, choiceEffects => {
+        const now = GS.lootNow()   // a friend may have gone shopping while you were deciding
+        this._finishExplore(node, applyChoiceEffects(choiceEffects, context), now)
+      })
       return
     }
-    this._finishExplore(node, sceneEvents)
+    this._finishExplore(node, sceneEvents, before)
   }
 
   // Say what happened, then start the fight if it came to that
-  _finishExplore(node, sceneEvents) {
+  _finishExplore(node, sceneEvents, before) {
     this._tellGang(sceneEvents)
+    const saved = this._saveLoot(before)   // fights fetch the party's things, so they have to wait for this
 
     const boss  = sceneEvents.find(e => e.type === 'trigger_boss')
     const brawl = sceneEvents.find(e => e.type === 'encounter')
-    const next  = boss  ? () => this.scene.startBoss(boss.bossId)
-                : brawl ? () => this.scene.startBrawl(brawl)
+    const next  = boss  ? () => saved.then(() => this.scene.startBoss(boss.bossId))
+                : brawl ? () => saved.then(() => this.scene.startBrawl(brawl))
                 : null
 
     this.open(node)
@@ -280,10 +285,14 @@ export default class LocationMap {
 
   // You won the fight you started. Here's what you got out of it.
   showSpoils(effects) {
+    const before      = GS.lootNow()
     const sceneEvents = applyChoiceEffects(effects, { nodeId: this._node.id })
+    this._saveLoot(before)
     this._tellGang(sceneEvents)
     this._showEventResult(sceneEvents, this._node.name)
   }
+
+  _saveLoot(before) { return saveLoot(this.scene.registry.get('roomCode'), GS.lootSince(before)) }
 
   // Friends only see their own screen, so the story goes in the chat
   _tellGang(sceneEvents) {

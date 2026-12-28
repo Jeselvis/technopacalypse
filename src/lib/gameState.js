@@ -136,6 +136,21 @@ export function kevinStole(id) {
 
 export function hasItem(id) { return getInventory().some(i => i.id === id && i.qty > 0) }
 
+// What the party has right now, and what changed since: { gold, items: { id: ±qty } }
+export function lootNow() {
+  return { gold: getGold(), items: Object.fromEntries(getInventory().map(i => [i.id, i.qty])) }
+}
+
+export function lootSince(before) {
+  const now   = lootNow()
+  const items = {}
+  for (const id of Object.keys({ ...before.items, ...now.items })) {
+    const diff = (now.items[id] ?? 0) - (before.items[id] ?? 0)
+    if (diff) items[id] = diff
+  }
+  return { gold: now.gold - before.gold, items }
+}
+
 // ── Item log (hidden audit trail — never shown to players) ────────────────
 
 export function logItem(action, itemId, actor = 'player') {

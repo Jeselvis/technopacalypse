@@ -7,7 +7,7 @@ export async function handleInventoryGet(url, env) {
   return _json(await _currentState(roomCode, env.DB))
 }
 
-// POST /api/inventory/action — buy / sell / use / drop / check
+// POST /api/inventory/action — buy / sell / use / drop / loot / check
 export async function handleInventoryAction(request, env, ctx) {
   const body = await request.json().catch(() => null)
   if (!body) return _json({ error: 'Bad request' }, 400)
@@ -86,6 +86,26 @@ export async function handleInventoryAction(request, env, ctx) {
       break
     }
 
+    // Something happened to the party: gold and items it won or lost
+    case 'loot': {
+      const { gold = 0, items = {} } = body
+      const entries = Object.entries(items)
+      if (!Number.isInteger(gold) || entries.length > 10 || !entries.every(([, n]) => Number.isInteger(n)))
+        return _json({ error: 'Bad loot' }, 400)
+
+      const changes = entries.map(([id, n]) => n > 0
+        ? DB.prepare(
+            'INSERT INTO room_inventory (room_code, item_id, qty) VALUES (?, ?, ?) ' +
+            'ON CONFLICT(room_code, item_id) DO UPDATE SET qty = qty + excluded.qty'
+          ).bind(roomCode, id, n)
+        : DB.prepare(
+            'UPDATE room_inventory SET qty = MAX(0, qty + ?) WHERE room_code = ? AND item_id = ?'
+          ).bind(n, roomCode, id))
+      if (gold) changes.push(addRoomGold(roomCode, gold, DB))
+      if (changes.length) await DB.batch(changes)
+      break
+    }
+
     case 'check':
       break  // just broadcast current state
 
@@ -107,6 +127,10 @@ export async function initRoomInventory(roomCode, DB) {
   await DB.prepare(
     'INSERT OR IGNORE INTO room_gold (room_code, gold) VALUES (?, 100)'
   ).bind(roomCode).run()
+}
+
+export function addRoomGold(roomCode, amount, DB) {
+  return DB.prepare('UPDATE room_gold SET gold = MAX(0, gold + ?) WHERE room_code = ?').bind(amount, roomCode)
 }
 
 // ── Internal ──────────────────────────────────────────────────────────────────

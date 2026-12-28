@@ -83,6 +83,15 @@ export async function inventoryAction(roomCode, action, params = {}) {
   return data
 }
 
+// Tell the server what an outcome won or lost, or the next sync takes it back.
+// Never throws, and gives up after a few seconds so nothing waits on it for long.
+export async function saveLoot(roomCode, { gold, items }) {
+  if (!roomCode || (!gold && !Object.keys(items).length)) return
+  const late = new Promise(resolve => setTimeout(resolve, 4000))
+  const sent = inventoryAction(roomCode, 'loot', { gold, items }).catch(err => console.warn('Loot not saved:', err))
+  await Promise.race([sent, late])
+}
+
 // ── Boss fights ────────────────────────────────────────────────────────────
 
 // what: 'start' (or join) | 'pick'
