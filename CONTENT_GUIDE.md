@@ -78,7 +78,9 @@ A short survival RPG set in the Sunny universe. The gang plus Kevin (the Waitres
   // onExplore: player hits "Stir Things Up" at a location
   // onDiscover: player finds a hidden hotspot by tapping its invisible zone
   once?: boolean          // default false — if true, fires once per game ever
-  weight?: number         // relative probability when drawing from explore pool (default 1)
+  weight?: number         // onExplore: how likely among events of the same kind (default 1)
+  kind?: "social" | "find" | "fight" | "boss"  // onExplore: chaos sets the odds between kinds.
+                          // Default: social if it has choices, find if not. Set it on every fight or mini boss.
   conditions: {
     nodeId?: string       // location id (see Locations below)
     locationState?: "active" | "cleared" | "controlled"
@@ -204,9 +206,8 @@ No code change required. Any unknown `action` value routes through `onAction` �
 | `notify` | `text: string` | Shows a brief toast notification to the initiating player (not a character voice line) |
 | `remove_item` | `itemId: string` | Removes one copy of this item from shared inventory |
 | `tick_chaos` | `nodeId: string` | Increments hidden chaos counter at location (triggers boss after threshold) |
-| `trigger_boss` | `bossId: string` | Transitions to boss fight for this location |
-| `encounter` | _(none)_ | Launches a Field encounter for all players in the room |
-| `combat` | _(none)_ | Alias for `encounter` — launches Field for all players (used in onExplore choices) |
+| `trigger_boss` | `bossId: string` | Starts a boss fight. onArrive and onExplore |
+| `encounter` | `mobs?: string[], win?: Effect[]` | onExplore only. Street fight for everyone at the location. `mobs`: who shows up (repeat an id to make it likelier; default is the location's usual crowd). `win`: applied if they win, include a dialog |
 | `load_hidden_spot` | `spotId: string, effects: Effect[], notify: string` | Silently pre-loads a hidden hotspot with a payload; fires when player next discovers that spot |
 
 ### Locations
@@ -228,8 +229,15 @@ No code change required. Any unknown `action` value routes through `onAction` �
 | `da_maniac` | Da' Maniac | Ocean Shore |
 | `milk` | Milk Brothers | The Dairy |
 | `mob_snail` | The Snail | Suburbs ≥3 chaos, all others ≥4 chaos (roaming) |
-| `macs_mom` | Mac's Mom | The Suburbs _(planned)_ |
-| `lawyer` | The Lawyer | The Mall _(planned)_ |
+| `foxy` | Foxy | The Mall |
+| `artemis` | Artemis | roaming |
+| `rat_king` | The Rat King (mini) | The Alley |
+| `mob_wayne` | Wayne (mini) | The Mall |
+| `mob_lawyer` | The Lawyer (mini) | The Mall |
+| `mob_macs_mom` | Deacon's Mom (mini) | The Suburbs |
+| `margaret` | Margaret (mini) | Ocean Shore |
+
+Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doesn't clear the location. Give the player at least one way out that isn't fighting.
 
 ### Portrait IDs (for social encounters)
 
@@ -325,9 +333,10 @@ Items can have a `conditionalUse[]` array in `items.json`. First matching condit
 
 `onExplore` events are **group events**. When any player hits "Stir Things Up":
 - `dialog` effects → broadcast as chat messages to **all players** (everyone sees the story)
-- `gold_gain` / `item_grant` etc. → applied server-side, `inventory:sync` sent to all
-- `encounter` effect → launches Field for **all players** simultaneously
-- `tick_chaos` → synced to all clients via `chaos:update`
+- `gold_gain` / `item_grant` etc. → saved for the whole room
+- Healing, damage and buffs → only the player who stirred things up
+- `encounter` and `trigger_boss` → start the fight for **everyone at that location**
+- `tick_chaos` → shared with the room. Put one on anything loud: chaos is what brings fights, mini bosses and then the location's boss
 
 Write dialog lines knowing every player will read them in chat. They're the communal record of what happened.
 
@@ -374,6 +383,8 @@ Write dialog lines knowing every player will read them in chat. They're the comm
 }
 ```
 
+Any character's standing picture also works as a portrait, by file name without the extension: `cleric-static`, `mob_wayne_static`, `mob_lawyer_static`, `mob_macs_mom_static`, `mob_margaret_static`.
+
 Portraits are pre-rendered pixel art images. Only use portrait IDs from the table above — generating a new NPC portrait requires art + a new ID added to that table first.
 
 ### onExplore example (Wildwood — the boardwalk)
@@ -387,7 +398,7 @@ Portraits are pre-rendered pixel art images. Only use portrait IDs from the tabl
   "flavor": "Under the boardwalk you find three men doing things you can't unsee. Mac recognizes this spot immediately.",
   "choices": [
     { "label": "Fight them out",
-      "effects": [{ "type": "combat" }] },
+      "effects": [{ "type": "encounter" }] },
     { "label": "Pay them $20 to stop",
       "effects": [{ "type": "gold_loss", "amount": 20 },
                   { "type": "dialog", "speaker": "baron", "text": "worth every penny. i used to do worse here." }] },
@@ -416,6 +427,14 @@ mall_sneaky, mall_aggressive,
 mall_explore_sneaky, mall_explore_aggressive, mall_explore_defensive, mall_explore_weird, mall_explore_selfish,
 mall_kiosk_guy, mall_food_court, mall_wayne_again,
 suburbs_defensive, suburbs_selfish, suburbs_wally, suburbs_bonnie,
+alley_cleric_shrine, alley_teen_drinkers, alley_health_inspector, alley_rat_uprising, alley_pot_of_gold,
+alley_rat_king, alley_shopping_cart, alley_wrong_dumpster,
+mall_photo_studio, mall_lost_and_found, mall_fountain, mall_mattress_sale, mall_dead_tooth,
+mall_wayne_cinnamon, mall_served,
+suburbs_explore_defensive, suburbs_explore_selfish, suburbs_hoa_meeting, suburbs_recycling_day,
+suburbs_sprinklers, suburbs_block_party, suburbs_robe_family, suburbs_deacons_mom,
+wildwood_timeshare, wildwood_metal_detector, wildwood_funnel_cake, wildwood_volleyball,
+wildwood_dog_pack, wildwood_margaret,
 wildwood_aggressive, wildwood_weird, wildwood_sneaky, wildwood_defensive, wildwood_selfish,
 wildwood_mcpoyle_sighting, wildwood_seagull_swarm,
 wildwood_drop_tower_discover, wildwood_waitress_night,
