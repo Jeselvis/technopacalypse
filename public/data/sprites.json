@@ -336,6 +336,65 @@
       ]
     }
   },
+  "paladins_uncle": {
+    "file": "paladins_uncle_attack.webp",
+    "staticFile": "paladins_uncle_static.webp",
+    "deadFile": "paladins_uncle_dead.webp",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.5,
+    "anims": {
+      "attack": [
+        0,
+        7
+      ]
+    }
+  },
+  "bridge_doctor": {
+    "file": "bridge_doctor_attack.webp",
+    "staticFile": "bridge_doctor_static.webp",
+    "deadFile": "bridge_doctor_dead.webp",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.5,
+    "anims": {
+      "attack": [
+        0,
+        7
+      ]
+    }
+  },
+  "landlord": {
+    "file": "landlord_attack.webp",
+    "staticFile": "landlord_static.webp",
+    "deadFile": "landlord_dead.webp",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.5,
+    "anims": {
+      "attack": [
+        0,
+        7
+      ]
+    },
+    "moves": [
+      { "id": "snake_bite", "file": "landlord_attack2.webp" }
+    ]
+  },
+  "rat_king": {
+    "file": "rat_king_attack.webp",
+    "staticFile": "rat_king_static.webp",
+    "deadFile": "rat_king_dead.webp",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.6,
+    "anims": {
+      "attack": [
+        0,
+        7
+      ]
+    }
+  },
   "portrait_bonnie": {
     "file": "portrait_bonnie.webp"
   },

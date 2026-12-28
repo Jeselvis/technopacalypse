@@ -391,7 +391,7 @@ The last 3 events at a location don't repeat, the same kind twice running is les
 
 **Chaos ticks:** `tick_chaos` adds 1 at that location and tells the room (`place:update`). At 3 the next `onArrive` fires the location's boss. Beating that boss sets chaos back to 0 and the location to `cleared`, for everyone in the room, which opens the next one. Saved for the room (see Places).
 
-**Mini bosses** have `mini: true` in `bosses.json`: normal shared boss fights that don't clear the location. Wayne and The Lawyer (Mall), Deacon's Mom (Suburbs), Margaret (Ocean Shore). The Alley has none yet, so its share goes to the other kinds. Rats are trash mobs, never a mini boss.
+**Mini bosses** have `mini: true` in `bosses.json`: normal shared boss fights that don't clear the location. Wayne and The Lawyer (Mall), Deacon's Mom (Suburbs), Margaret (Ocean Shore), Paladin's Uncle, The Landlord and The Rat King (Alley), The Bridge Doctor (Under the Bridge, `bridge`). An ordinary rat is a trash mob, never a mini boss. The Rat King is the exception: nine rats knotted together by their tails, with its own art.
 
 ### Location bosses (planned)
 Each location has a field boss — Sunny recurring character who shows up after enough explore escalation:
@@ -853,6 +853,9 @@ npm run dev    # Vite on :5173, proxies /api and /ws to :8787
 | Rickety Cricket | Rickety (boss) / The Cleric | "Rickety" alone is fine; "Rickety Cricket" is not |
 | The Waitress | Sandy | Side character in Wildwood events |
 | Bonnie | Millicent | Paladin's mom |
+| Uncle Jack | Paladin's Uncle | Alley mini boss. The joke is his hands and his lawyering, nothing else |
+| Z | The Bridge Doctor | Mini boss under the bridge. Baron's friend: calm, kind, not a doctor. No drug, crime or dog-harm jokes |
+| Hwang | The Landlord | Alley mini boss. Paladin and Baron's landlord: rent, the broken heat, snake sandwiches. No jokes about his name or accent |
 | Da' Maniac | The Mauler | Boss at Ocean Shore |
 | Poppins (the dog) | Scraps | — |
 | Invigaron | Powervitol | The Mauler's MLM product |
@@ -906,6 +909,10 @@ Used verbatim in RetroDiffusion / OpenArt prompts. Keep these precise.
 | `kevin` | Kevin | average young man, default starter RPG armor slightly too big, oversized tilted helmet (one size too large, slides over brow), gaming headset worn OVER the helmet with mic boom in front of face, wooden sword at hip, guileless happy expression — genuinely happy to be included, has no idea what he's gotten into. Face: Bad Luck Brian likeness. |
 | `mob_wayne` | Wayne | stocky 30-something Philly man in a beat-up manual wheelchair, 76ers t-shirt under open zip hoodie, cargo shorts, beat-up New Balances, Cinnabon box wedged under right arm, Wawa coffee in cup holder. Sharp narrowed eyes, strong jaw, 3-day stubble, slightly receding hairline. Flushed with righteous indignation. Attack: Guilt Laser — points finger left, fingertip glows yellow-white, fires, recoils. Death: The Cinnabon Sacrifice — lunges for falling Cinnabon, misses, slumps. Episode ref: "Charlie Gets Crippled" S2E01 — the actual disabled guy at the mall who calls out Mac and Dennis for faking. |
 | `mob_lawyer` | The Lawyer | tall lean mid-40s man, rich medium-brown hair side-parted, prominent square chin, angular face, smug predatory smile. Dark charcoal fitted suit, white dress shirt, purple-grey diagonal striped tie. Slim leather briefcase in one hand. Posture: upright and arrogant, slightly tilted back — a man who has never lost a case. Attack: The Deposition — produces legal pad, writes furiously leaning left, tears page off, hurls it as paper shuriken. Death: Bird Law — giant origami crane of legal documents dive-bombs him, pins him to floor. Crane perches on chest. Bird law wins. |
+| `paladins_uncle` | Paladin's Uncle | small nervous man in his 50s, thinning brown hair, thick mustache, cheap ill-fitting tan suit, brown tie. Wears GIANT obviously fake pinkish rubber hands over his own, each as big as his torso, visible cuffs at the wrists, and is extremely proud of them. Attack: Big Hands, winds up and slaps left with one giant hand, it wobbles. Death: both rubber hands fly off, he sees his normal small hands, hides them, and collapses into a ball on the ground, hands lying either side. |
+| `bridge_doctor` | The Bridge Doctor | tall, broad-shouldered Black man in his 40s, short beard, warm relaxed confident smile. Knit beanie, worn olive work jacket over a grey hoodie, very worn-out patched jean shorts, work boots. Oven mitt on one hand like a surgical glove, small Allen wrench in the other, headlamp worn as a doctor's head mirror. Attack: The Allen Wrench, calmly pulls on the oven mitt, checks an imaginary chart, jabs left with the wrench. Death: sits down, takes off the mitt, gives a friendly wave, lies back and naps with the beanie over his eyes. |
+| `landlord` | The Landlord | short, stooped, stubborn South Asian man in his 70s, white hair, large glasses, brown cardigan over a buttoned shirt, slacks, slippers. Enormous ring of keys in one hand, battered rent book under the other arm, wrapped sandwich in the cardigan pocket with a snake's tail sticking out. Attack: Rent Is Due, swings the key ring left. Death: singed banknotes flutter down, he drops everything to catch them and ends up sitting on the ground, happily counting. |
+| `rat_king` | The Rat King | a real rat king: nine mangy sewer rats in one heaped, wriggling mass, joined by their long tails in one huge filthy knot in the middle, each facing a different way with its own expression, moving as a single creature. The biggest rat sits on top wearing a tiny crown of bent bottle caps. Attack: The Big Roll, the mass heaves up and lunges left, all mouths biting. Death: the knot comes undone and the rats run off in every direction, leaving the bottle cap crown on the ground. |
 
 ---
 

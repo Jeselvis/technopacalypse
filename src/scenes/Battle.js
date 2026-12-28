@@ -262,7 +262,7 @@ export default class Battle extends Phaser.Scene {
       play(this.boss.s, this.bossId, m.anim)
       this._flashAttackName(m.name)
       const targetName = m.aoe ? 'everyone' : targets[0].name
-      log.push(`${m.name}: ${m.line.replace('{target}', targetName)}${totalDmg ? ` ${totalDmg}.` : ''}`)
+      log.push(`${m.name}: ${m.line.replaceAll('{target}', targetName)}${totalDmg ? ` ${totalDmg}.` : ''}`)
       this.cameras.main.shake(180, .006)
     }
     const k = this.party.find(h => h.id === 'kevin')
