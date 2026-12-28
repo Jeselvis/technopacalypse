@@ -39,7 +39,8 @@ export function init(registry, heroId, heroesData) {
     triggeredEvents: [],     // ids of once-only events already fired
     discoveredHotspots: [], // ids of hidden hotspots found by tapping blind
     itemLog: [],             // silent audit trail [{ action, itemId, actor, tick, ts }]
-    chaosCounts: {},         // nodeId → number of explore actions taken there
+    chaosCounts: {},         // nodeId → how stirred up it is (tick_chaos effects)
+    exploreLog: {},          // nodeId → last few explore event ids, so they don't repeat
     hiddenSpotPayloads: {}, // spotId → { effects, notify } — loaded by events, cleared on find
   })
 }
@@ -279,6 +280,13 @@ export function consumePartyEffect(type) {
   const fx = effects[idx]
   set({ partyEffects: effects.filter((_, i) => i !== idx) })
   return fx
+}
+
+// ── Explore ───────────────────────────────────────────────────────────────
+
+export function getExploreLog(nodeId) { return get()?.exploreLog?.[nodeId] ?? [] }
+export function logExplore(nodeId, eventId) {
+  set({ exploreLog: { ...(get()?.exploreLog ?? {}), [nodeId]: [...getExploreLog(nodeId), eventId].slice(-5) } })
 }
 
 // ── Triggered events ──────────────────────────────────────────────────────
