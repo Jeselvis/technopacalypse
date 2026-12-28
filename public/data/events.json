@@ -1358,7 +1358,7 @@
   {
     "id": "paddys_basement_discover",
     "trigger": "onDiscover",
-    "once": false,
+    "oncePerVisit": true,
     "conditions": {
       "nodeId": "paddy",
       "hotspotId": "paddys_basement"

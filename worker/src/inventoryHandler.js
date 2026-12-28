@@ -1,4 +1,5 @@
 import { ablyPublish } from './ably.js'
+import { claimOnce } from './progressHandler.js'
 
 // GET /api/inventory?room=CODE — fetch current shared state for a room
 export async function handleInventoryGet(url, env) {
@@ -86,12 +87,14 @@ export async function handleInventoryAction(request, env, ctx) {
       break
     }
 
-    // Something happened to the party: gold and items it won or lost
+    // Something happened to the party: gold and items it won or lost.
+    // Friends who arrive together all send theirs, so a claim is only paid the first time.
     case 'loot': {
-      const { gold = 0, items = {} } = body
+      const { gold = 0, items = {}, claim } = body
       const entries = Object.entries(items)
       if (!Number.isInteger(gold) || entries.length > 10 || !entries.every(([, n]) => Number.isInteger(n)))
         return _json({ error: 'Bad loot' }, 400)
+      if (claim && !await claimOnce(roomCode, String(claim), DB)) break
 
       const changes = entries.map(([id, n]) => n > 0
         ? DB.prepare(
