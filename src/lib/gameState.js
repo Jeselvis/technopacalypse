@@ -143,26 +143,32 @@ export function logItem(action, itemId, actor = 'player') {
   set({ itemLog: [...(get()?.itemLog ?? []).slice(-99), entry] })  // keep last 100
 }
 
+export const CRAWL_HP = 0.15   // share of HP you come back with after losing
+
 // ── Party ─────────────────────────────────────────────────────────────────
 
 export function getParty()        { return get()?.party ?? [] }
 export function getActiveParty()  { return getParty().filter(p => p.inParty && p.alive) }
 
-// A boss fight can leave a knocked-out hero below zero
 export function getHp(id) {
-  const p = getParty().find(m => m.id === id)
-  return p ? Math.max(0, p.hp) : null
+  return getParty().find(m => m.id === id)?.hp ?? null
+}
+
+// Get everyone back on their feet with at least this share of their HP
+export function reviveParty(share) {
+  set({ party: getParty().map(p => ({ ...p, hp: Math.max(p.hp, Math.ceil(p.maxHp * share)), alive: true })) })
 }
 
 export function updateMember(id, patch) {
   set({ party: getParty().map(p => p.id === id ? { ...p, ...patch } : p) })
 }
 
+// Damage outside a fight (bad food, a bad idea). It hurts, but only a fight can
+// knock you out: there's no losing screen out here to get you back up.
 export function damageMember(id, amount) {
   const p = getParty().find(m => m.id === id)
-  if (!p) return
-  const hp = Math.max(0, p.hp - amount)
-  updateMember(id, { hp, alive: hp > 0 })
+  if (!p || !p.alive) return
+  updateMember(id, { hp: Math.max(1, p.hp - amount) })
 }
 
 export function healMember(id, amount) {

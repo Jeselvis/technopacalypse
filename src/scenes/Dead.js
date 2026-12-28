@@ -1,12 +1,11 @@
 import Phaser from 'phaser'
 import { followScreen } from '../lib/viewport.js'
-import { getGold, spendGold, healParty, getParty, getInventory, useItem, updateMember, setCurrentNode } from '../lib/gameState.js'
+import { getGold, spendGold, reviveParty, getParty, getInventory, useItem, setCurrentNode, CRAWL_HP } from '../lib/gameState.js'
 import { clearHeroPick } from '../lib/heroPick.js'
 import { isTouch } from '../lib/viewport.js'
 import { openPhoneDialog, make } from '../lib/phoneDialog.js'
 
 const REJOIN_COST = 50
-const CRAWL_HP_PCT = 0.15
 
 const CURDLED = [
   "You've been curdled.",
@@ -61,7 +60,7 @@ export default class Dead extends Phaser.Scene {
       rejoinBtn.on('pointerout',  () => rejoinBtn.setColor('#b6ff3b'))
       rejoinBtn.on('pointerdown', () => {
         spendGold(REJOIN_COST)
-        healParty(999)
+        reviveParty(1)
         this.scene.start('Map')
       })
     }
@@ -74,7 +73,7 @@ export default class Dead extends Phaser.Scene {
     crawlBtn.on('pointerout',  () => crawlBtn.setColor('#c8b8e8'))
     crawlBtn.on('pointerdown', () => {
       crawlAction()
-      this._crawlRevive()
+      reviveParty(CRAWL_HP)
       setCurrentNode('paddy')
       this.scene.start('Map')
     })
@@ -88,6 +87,7 @@ export default class Dead extends Phaser.Scene {
     bailBtn.on('pointerdown', () => {
       // Confirm — this is a destructive action
       const bail = () => {
+        reviveParty(1)
         localStorage.removeItem('tp_last_room')
         clearHeroPick(this.registry.get('userId'), this.registry.get('roomCode'))
         this.scene.start('Select')
@@ -189,13 +189,5 @@ export default class Dead extends Phaser.Scene {
       crawlLabel:  'Crawl to Paddy\'s — 15% HP',
       crawlAction: () => {}
     }
-  }
-
-  // Revive all party members at 15% of their own maxHp
-  _crawlRevive() {
-    getParty().forEach(p => {
-      const hp = Math.max(1, Math.ceil((p.maxHp ?? 100) * CRAWL_HP_PCT))
-      updateMember(p.id, { hp, alive: true })
-    })
   }
 }
