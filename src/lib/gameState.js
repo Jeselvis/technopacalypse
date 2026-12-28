@@ -154,6 +154,11 @@ export function getHp(id) {
   return getParty().find(m => m.id === id)?.hp ?? null
 }
 
+// How somebody's doing, from their share of HP
+export function condition(share) {
+  return share <= 0 ? 'down' : share <= 0.25 ? 'bad' : share <= 0.6 ? 'hurt' : 'good'
+}
+
 // Get everyone back on their feet with at least this share of their HP
 export function reviveParty(share) {
   set({ party: getParty().map(p => ({ ...p, hp: Math.max(p.hp, Math.ceil(p.maxHp * share)), alive: true })) })

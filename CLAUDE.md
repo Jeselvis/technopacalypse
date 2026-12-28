@@ -170,6 +170,12 @@ All five active — random pick per spawn.
 ### Party HP
 Each browser owns its own hero's HP (`gameState.js`) and publishes it in presence; there is no server copy. `HUD.js` sends it whenever it changes, `partyStrip.js` shows everyone's. Fights write HP back when they end, so friends see the result, not each hit. **Kevin is per browser**: everyone fights with their own copy, so his HP is never shared. Max HP and stats are looked up from `heroes.json` by `heroId`.
 
+HP carries through everything. Nobody is ever left at 0 on the map, because nothing there revives them:
+- **Lost a street fight:** losing screen, then a flash back to the last location with 15% HP (`CRAWL_HP`).
+- **Won, but knocked out:** back up with 1 HP, in street and boss fights.
+- **Boss fights** start from current HP for you and Kevin. The two random helpers start full and nothing is saved for them.
+- **Damage from events and items on the map** stops at 1 HP.
+
 ### Votes
 `votes.cast()` → `POST /api/vote` → saved in D1 → `vote:update`. About 2s after every player present agrees, Kevin chimes in and `vote:resolved` goes out. Rules that matter:
 - Count people, not connections: presence lists a player twice for a while after a rejoin.
@@ -226,7 +232,7 @@ All core scenes exist. Key ones:
 - `Login.js` / `Lobby.js` / `Select.js` — auth + hero pick flow. Login tabs: "I have a game" / "New game". Register password placeholder: "create a password". Subtitle: "doing a game".
 - `Map.js` — world map, travel, encounters, vote system, node visual states (glow/pulse/dim), scheme panel, party sprites (hero + kevin_static, both at 0.1 scale, solo = hero only). Pan and zoom: see Phones below
 - `Field.js` — real-time trash mob phase. Opens with "GET READY!" → 5→4→3→2→1 countdown (~6s); player movement and Kevin AI blocked during it, mob spawner starts after. **Virtual joystick + attack button** (`src/lib/joystick.js`): desktop = hold+drag base to steer (right-click anywhere = attack); mobile = left thumb joystick, right thumb button. Physics cranked for chaos (low drag, high bounce, big knockback). Attack has frame-based hit window: first 75% of frames = active hit (mob.hp -2, 580px/s knockback); last 25% = recovery bump (mob.hp -0.25, velocity-proportional pushback); no attack = tiny velocity-based scratch. Desktop canvas events suppressed (no context menu, no text selection, no drag). Sprite-based mobs: walk→attack on proximity, death anim→vanish. Win/loss paintings full-screen on exit.
-- `Battle.js` — turn-based boss fight. Party on the left, boss on the right: heroes use their `attack_right` sheets, bosses face left. Actions: Attack, Ability, Guard, Be a Dick. Boss moves weighted-random from `bosses.json`. Hit feedback: white flash + recoil tween + floating damage number (red party / gold boss). Attack name flashes center-screen in gold on each boss move. "Be a Dick" drags Kevin forward with `kevin:drag` anim + tween sequence (struggle → drag → hold → slink back). `item:used` event from HUD routes items in mid-fight.
+- `Battle.js` — turn-based boss fight. Party on the left, boss on the right: heroes use their `attack_right` sheets, bosses face left. Actions: Attack, Ability, Guard, Be a Dick. Boss moves weighted-random from `bosses.json`. HP bar under each party member. Hit feedback: white flash + recoil tween + floating damage number (red party / gold boss). Attack name flashes center-screen in gold on each boss move. "Be a Dick" drags Kevin forward with `kevin:drag` anim + tween sequence (struggle → drag → hold → slink back). `item:used` event from HUD routes items in mid-fight.
 - `Dead.js` — party wipe. Tiered options: **Rejoin ($50)** full heal stay in place (if gold ≥ 50) + **Crawl to Paddy's** (cost scales with resources: free if gold ≥ 50, lose all gold if 0 < gold < 50, lose last item if gold = 0 + items, free floor if truly destitute) + **Bail** (full reset → Select). Crawl revives all party at 15% maxHp, sets currentNode to paddy.
 - `HUD.js` — persistent top overlay, dumpster bag button + live gold display (`$N` right of icon, polls update()), never pauses
 

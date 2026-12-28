@@ -4,7 +4,7 @@ import { makeActor, placeActor, play } from '../actors.js'
 import { queueActor, queueImage, registerAnims } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
 import { followScreen, fillRect } from '../lib/viewport.js'
-import { addGold, updateMember, getParty, getCurrentNode, applyInventorySync } from '../lib/gameState.js'
+import { addGold, updateMember, getHp, condition, getCurrentNode, applyInventorySync } from '../lib/gameState.js'
 import { fetchInventory } from '../lib/api.js'
 import { resolveItemUse } from '../systems/ItemSystem.js'
 import { emit as busEmit } from '../systems/EventBus.js'
@@ -17,6 +17,7 @@ const _pickWeighted = moves => {
   for (const m of moves) { roll -= (m.weight ?? 1); if (roll <= 0) return m }
   return moves[moves.length - 1]
 }
+const HP_COLORS = { good: 0xb6ff3b, hurt: 0xffc93b, bad: 0xff4f6a, down: 0xff4f6a }
 const KEVIN = ['why is it looking at me', 'guys should we stick together', 'brb dog ate a sock', 'haha nice one', 'i took off work for this']
 const DICK_LINES = [
   'The gang found a use for Kevin.',
@@ -48,7 +49,11 @@ export default class Battle extends Phaser.Scene {
     this.boss.max = this.boss.hp
     this.boss.s = makeActor(this, bossId, 0, 0)
     this.party = this.lineup
-      .map(h => ({ ...h, max: h.hp, s: makeActor(this, h.id, 0, 0), guard: false }))
+      .map(h => ({ ...h, max: h.hp, hp: this._startHp(h), s: makeActor(this, h.id, 0, 0), guard: false }))
+    for (const h of this.party) {
+      h.barBg = this.add.rectangle(0, 0, 1, 1, 0x3a2060).setStrokeStyle(2, 0x0d0716)
+      h.bar   = this.add.rectangle(0, 0, 1, 1).setOrigin(0, 0.5)
+    }
     this.panel = this.add.rectangle(0, 0, 10, 10, 0x120822).setOrigin(0).setStrokeStyle(2, 0xffc93b)
     const st = { fontFamily: 'monospace', fontSize: 16, color: '#f6ecff' }
     this.status = this.add.text(0, 0, '', st)
@@ -71,6 +76,20 @@ export default class Battle extends Phaser.Scene {
     // Snapshot shared inventory before first turn — ensures item counts are accurate
     const roomCode = this.registry.get('roomCode')
     if (roomCode) fetchInventory(roomCode).then(s => applyInventorySync(s)).catch(() => {})
+  }
+
+  // You and Kevin bring the HP you walked in with. The other two are helpers who
+  // only exist in this fight, so they show up fresh and nothing is saved for them.
+  _mine(h) { return h.id === this.lineup[0].id || h.id === 'kevin' }
+  _startHp(h) { return this._mine(h) ? Math.max(1, getHp(h.id) ?? h.hp) : h.hp }
+
+  // Health bars stay under their fighter's feet through hits and Kevin being thrown
+  update() {
+    for (const { s, bar, barBg } of this.party) {
+      const y = s.y + 7 * this.stage.u
+      barBg.setPosition(s.x, y)
+      bar.setPosition(s.x - barBg.width / 2, y)
+    }
   }
 
   // The fighters stand on the stage; everything you read or tap is in the panel
@@ -135,7 +154,11 @@ export default class Battle extends Phaser.Scene {
 
     this.party.forEach((h, i) => placeActor(h.s,
       v.x + v.w * (0.13 + (i % 2) * (portrait ? 0.2 : 0.115)),
-      v.y + stageH * (0.37 + i * 0.2), u))
+      v.y + stageH * (0.35 + i * 0.195), u))   // leaves room for the last one's health bar
+    for (const { bar, barBg } of this.party) {
+      barBg.setSize(64 * u, 7 * u)
+      bar.setSize(64 * u, 7 * u)
+    }
   }
 
   // Shrinks the text until it fits its box
@@ -148,7 +171,12 @@ export default class Battle extends Phaser.Scene {
   refresh() {
     this.bossText.setText(`${this.boss.name}   HP ${Math.max(0, this.boss.hp)}/${this.boss.max}`)
     this.status.setText(this.party.map(h => `${h.name.padEnd(8)} ${String(Math.max(0, h.hp)).padStart(3)}/${h.max}`).join('\n'))
-    this.party.forEach(h => { h.s.setAlpha(h.hp > 0 ? 1 : .3); h.s.label?.setAlpha(h.hp > 0 ? 1 : .3) })
+    this.party.forEach(h => {
+      const share = Math.max(0, h.hp / h.max)
+      h.s.setAlpha(share ? 1 : .3)
+      h.s.label?.setAlpha(share ? 1 : .3)
+      h.bar.setScale(share, 1).setFillStyle(HP_COLORS[condition(share)])
+    })
   }
   act(h, a, out) {
     const hit = n => { this.boss.hp -= n; play(h.s, h.id, 'attack_right'); this._showHit(this.boss.s, n, '#ffc93b', 1); return n }
@@ -333,7 +361,11 @@ export default class Battle extends Phaser.Scene {
   }
 
   finish(msg, won) {
-    this.party.forEach(h => updateMember(h.id, { hp: h.hp, alive: h.hp > 0 }))
+    // Won: anyone knocked out crawls back with 1 HP, same as a street fight
+    this.party.filter(h => this._mine(h)).forEach(h => {
+      const hp = Math.max(won ? 1 : 0, h.hp)
+      updateMember(h.id, { hp, alive: hp > 0 })
+    })
     if (won) busEmit('bossDefeated', { bossId: this.bossId, nodeId: getCurrentNode() })
     this.refresh()
     this._setLog(msg + '\n\n(tap to continue)')
