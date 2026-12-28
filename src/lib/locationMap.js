@@ -75,7 +75,8 @@ export default class LocationMap {
       return { x: v.x + (v.w - w) / 2, y: v.y + head + (room - h) / 2, w, h }
     }
     const w = Math.min(v.h * IMG_W / IMG_H, v.w * 0.55)
-    return { x: v.x + (v.w - w) / 2, y: v.y, w, h: v.h }
+    const x = Math.min((v.w - w) / 2, v.w - this.scene.partyStrip.sideroom() - w)   // clear of the party strip
+    return { x: v.x + Math.max(0, x), y: v.y, w, h: v.h }
   }
 
   // ── Render ──────────────────────────────────────────────────────────────────

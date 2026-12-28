@@ -162,6 +162,13 @@ export default class Map extends Phaser.Scene {
     this.locationPanel?.relayout()
   }
 
+  // Someone joined or left, so the party strip covers more or less than before
+  stripResized() {
+    this._placeHint()
+    this.locationPanel.relayout()
+    if (!this.traveling) this._setView(this.view.x, this.view.y, this.view.zoom)
+  }
+
   _zoomLimits() {
     const { width, height } = this.scale.gameSize
     const fit = Math.min(width / BASE_W, height / BASE_H)
@@ -182,16 +189,30 @@ export default class Map extends Phaser.Scene {
     const { width, height } = this.scale.gameSize
     const zoom = Math.min(width / (x2 - x1 + 140), height / (y2 - y1 + 160))
     this._setView((x1 + x2) / 2, (y1 + y2) / 2, Phaser.Math.Clamp(zoom, fit, fill))
+
+    // Slide the map down if somewhere you can go sits under the party strip
+    const strip = this.partyStrip.area()
+    const reach = TAP_R * pxPerCss(this)
+    const hidden = near.map(n => {
+      const at = this.view.zoom * (n.x - this.view.x) + width / 2
+      if (at < strip.left - reach || at > strip.right + reach) return 0
+      return strip.bottom + reach - (this.view.zoom * (n.y - this.view.y) + height / 2)
+    })
+    const slide = Math.max(0, ...hidden)
+    if (slide) this._setView(this.view.x, this.view.y - slide / this.view.zoom, this.view.zoom)
   }
 
   _setView(x, y, zoom) {
     const { width, height } = this.scale.gameSize
     const halfW = width / zoom / 2, halfH = height / zoom / 2
-    // On touch the map can lift clear of the bag and chat buttons along the bottom
+    // On touch the map can lift clear of the bag and chat buttons along the bottom,
+    // and drop clear of the party strip along the top
     const lift = isTouch() ? 70 * pxPerCss(this) / zoom : 0
+    const drop = isTouch() ? (this.partyStrip.area().bottom + TAP_R * pxPerCss(this)) / zoom : 0
     // Keep the map edge at the screen edge; center it on an axis it doesn't fill
     const cx = halfW * 2 >= BASE_W ? BASE_W / 2 : Phaser.Math.Clamp(x, halfW, BASE_W - halfW)
-    const cy = halfH * 2 >= BASE_H ? BASE_H / 2 : Phaser.Math.Clamp(y, halfH, BASE_H - halfH + lift)
+    const top = halfH - drop, bottom = BASE_H - halfH + lift
+    const cy = top > bottom ? BASE_H / 2 : Phaser.Math.Clamp(y, top, bottom)
     this.view = { x: cx, y: cy, zoom }
     this.cameras.main.setZoom(zoom).centerOn(cx, cy)
 

@@ -45,15 +45,25 @@ export default class PartyStrip {
     draw()
   }
 
-  // Space the strip takes up on a phone, in canvas pixels: along the top when
-  // upright, in the right corner when sideways. Desktop has room to spare.
-  headroom() { return this._room(true,  r => r.bottom) }
-  sideroom() { return this._room(false, r => window.innerWidth - r.left) }
+  // Nothing tappable may end up under the strip. On a phone it covers this much,
+  // in canvas pixels: across the top when upright, the right corner when sideways.
+  // Desktop has room to spare, so it counts as nothing there.
+  area() {
+    if (!isTouch()) return { left: 0, right: 0, bottom: 0 }
+    const { left, right, bottom } = this._el.getBoundingClientRect()
+    const k = pxPerCss(this._scene)
+    return { left: left * k, right: right * k, bottom: bottom * k }
+  }
 
-  _room(portrait, measure) {
+  // Height to keep clear when upright
+  headroom() { return this._upright() ? this.area().bottom : 0 }
+
+  // Width to keep clear on the right when sideways
+  sideroom() { return this._upright() || !isTouch() ? 0 : this._scene.scale.gameSize.width - this.area().left }
+
+  _upright() {
     const { width, height } = this._scene.scale.gameSize
-    if (!isTouch() || (height > width) !== portrait) return 0
-    return measure(this._el.getBoundingClientRect()) * pxPerCss(this._scene)
+    return height > width
   }
 
   // ── Who's here ─────────────────────────────────────────────────────────────
@@ -99,12 +109,14 @@ export default class PartyStrip {
     if (now === this._last) return   // game state changes often, usually not about this
     this._last = now
 
+    const joined = this._el.childElementCount && this._el.childElementCount !== people.length
     this._el.replaceChildren(...people.map(p => {
       const cell = make('span', `ps-cell hp-${p.mood}`)
       cell.append(this._face(p), _bar(p), make('span', 'ps-name', p.name))
       return cell
     }))
     this._page?.replaceChildren(...people.map(p => this._card(p)))
+    if (joined) this._scene.stripResized()
   }
 
   _face({ hero }) {
