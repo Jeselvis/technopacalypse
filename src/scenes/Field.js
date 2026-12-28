@@ -2,12 +2,12 @@
 // Real physics: mobs chain into mobs into players. Everything bounces.
 import Phaser from 'phaser'
 import { makeActor, resizeActor, play } from '../actors.js'
-import { mobPool, queueField, registerAnims } from '../lib/assets.js'
+import { mobPool, queueActor, queueField, registerAnims } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
 import { followScreen, fillRect } from '../lib/viewport.js'
 import { getActiveParty, updateMember, getChaosLevel, reviveParty, CRAWL_HP } from '../lib/gameState.js'
 import Joystick from '../lib/joystick.js'
-import { field as ablyField } from '../lib/ably.js'
+import FieldNet from '../lib/fieldNet.js'
 
 // Physics — intentionally over the top for chaos
 const PLAYER_ACCEL    = 3200
@@ -39,14 +39,24 @@ function streetFor(v, u) {
 export default class Field extends Phaser.Scene {
   constructor() { super('Field') }
 
-  init({ nodeId } = {}) {
-    this.nodeId = nodeId
-    this.chaos  = getChaosLevel(nodeId)
-    this.pool   = mobPool(nodeId, this.chaos)
+  // fight: set when it's shared with the rest of the room (see lib/fieldNet.js)
+  init({ nodeId, chaos, fight, friends = [], slot = 0 } = {}) {
+    this.nodeId  = nodeId
+    this.chaos   = chaos ?? getChaosLevel(nodeId)
+    this.pool    = mobPool(nodeId, this.chaos)
+    this.friends = friends   // hero ids, so their art is ready
+    this.slot    = slot      // a different starting spot for each player
+    this.done    = false
+    this.ready   = false
+    this.net     = fight ? new FieldNet(this, fight) : null
+    this.events.once('shutdown', () => { this.net?.close(); this.net = null })
   }
 
+  // This phone runs the mobs, Kevin and the score. Always true when playing alone.
+  get hosting() { return !this.net || this.net.hosting }
+
   preload() {
-    queueField(this, getActiveParty().map(p => p.id), this.nodeId, this.chaos)
+    queueField(this, [...getActiveParty().map(p => p.id), ...this.friends], this.nodeId, this.chaos)
     for (const key of ['joystick_base', 'joystick_knob', 'attack_btn_idle', 'attack_btn_pressed'])
       if (!this.textures.exists(key)) this.load.image(key, `assets/${key}.webp`)
     showLoading(this)
@@ -57,7 +67,6 @@ export default class Field extends Phaser.Scene {
     this.heroId          = heroId
     this.returnTo        = returnTo ?? null
     this.resumePath      = resumePath ?? null
-    this.done            = false
     this.kills           = 0
     this.target          = returnTo ? ENCOUNTER_KILLS : STANDALONE_KILLS
     this.countdownActive = true
@@ -68,8 +77,10 @@ export default class Field extends Phaser.Scene {
     this.street        = null
     this.outro         = null
     this.countdownTxt  = null
-    this._remoteSprites = {}   // heroId → sprite for other players
-    this._mpUnsubs      = []
+    this.nextMob       = 0
+    this.downSince     = null
+    this.peers         = {}     // userId → their fighter
+    this.attack        = null   // [how many, which animation], for the other phones
     followScreen(this, v => this._layout(v))
 
     this.buildPlayers(heroId)
@@ -88,11 +99,17 @@ export default class Field extends Phaser.Scene {
       onAttack: () => this._doAttack(),
     })
 
-    // Countdown, then kick off spawning + multiplayer sync
+    this.ready = true
+    if (this.net) {
+      this.hostChanged()
+      this.net.begin()
+      if (this.net.result !== undefined) return this.exit(this.net.result)   // took too long to load
+    }
+
+    // Countdown, then kick off spawning
     this._countdown(() => {
       this.countdownActive = false
       this.time.addEvent({ delay: 700, loop: true, callback: this.spawnMob, callbackScope: this })
-      if (this.registry.get('roomCode')) this._initFieldMultiplayer()
     })
   }
 
@@ -152,8 +169,8 @@ export default class Field extends Phaser.Scene {
   buildPlayers(heroId) {
     const party  = getActiveParty()
 
-    party.forEach((member, i) => {
-      const angle = (i / Math.max(party.length, 1)) * Math.PI * 2
+    party.forEach(member => {
+      const angle = member.id === 'kevin' ? Math.PI : [0, 1.5, 0.5, 0.75][this.slot % 4] * Math.PI
       const x = this.mid.x + Math.cos(angle) * 110 * this.size
       const y = this.mid.y + Math.sin(angle) * 80 * this.size
       const s = makeActor(this, member.id, x, y)
@@ -188,7 +205,7 @@ export default class Field extends Phaser.Scene {
   buildColliders() {
     // Mobs hit mobs → chain reactions + mutual damage
     this.physics.add.collider(this.mobs, this.mobs, (a, b) => {
-      if (a.isDying || b.isDying) return
+      if (a.isDying || b.isDying || !this.hosting) return
       const relSpd = Math.hypot(
         a.body.velocity.x - b.body.velocity.x,
         a.body.velocity.y - b.body.velocity.y
@@ -196,8 +213,8 @@ export default class Field extends Phaser.Scene {
       if (relSpd < 120) return
       a.hp--
       b.hp--
-      if (a.hp <= 0) this.killMob(a, false)
-      if (b.hp <= 0) this.killMob(b, false)
+      if (a.hp <= 0) this.killMob(a)
+      if (b.hp <= 0) this.killMob(b)
     })
 
     // Player runs into mob → knockback + damage
@@ -229,6 +246,7 @@ export default class Field extends Phaser.Scene {
     else if (me._facingRight && this.anims.exists(`${me.memberId}:attack_right`))
       anim = 'attack_right'
     play(me, me.memberId, anim)
+    this.attack = [(this.attack?.[0] ?? 0) + 1, anim]
   }
 
   updateAttackState() {
@@ -251,14 +269,7 @@ export default class Field extends Phaser.Scene {
       fontFamily: 'monospace', fontSize: 15, color: '#ffc93b'
     }).setOrigin(0.5, 0).setDepth(10)
 
-    this.hpBars = this.players.map(p => {
-      const bg  = this.add.rectangle(0, 0, 120, 14, 0x3a2060).setOrigin(0, 0.5).setDepth(10)
-      const bar = this.add.rectangle(0, 0, 120, 14, 0xb6ff3b).setOrigin(0, 0.5).setDepth(10)
-      const lbl = this.add.text(0, 0, p.memberId, {
-        fontFamily: 'monospace', fontSize: 11, color: '#f6ecff'
-      }).setOrigin(0, 0.5).setDepth(10)
-      return { bar, bg, lbl, player: p }
-    })
+    this.hpBars = this.players.map(p => this._makeBar(p, p.memberId))
 
     this.encounterText = null
     if (this.returnTo) {
@@ -268,15 +279,28 @@ export default class Field extends Phaser.Scene {
     }
   }
 
+  _makeBar(player, name) {
+    const bg  = this.add.rectangle(0, 0, 120, 14, 0x3a2060).setOrigin(0, 0.5).setDepth(10)
+    const bar = this.add.rectangle(0, 0, 120, 14, 0xb6ff3b).setOrigin(0, 0.5).setDepth(10)
+    const lbl = this.add.text(0, 0, name, {
+      fontFamily: 'monospace', fontSize: 11, color: '#f6ecff'
+    }).setOrigin(0, 0.5).setDepth(10)
+    return { bar, bg, lbl, player }
+  }
+
   // ── Spawn ──────────────────────────────────────────────────────────────────
 
   spawnMob() {
-    if (this.done || this.mobs.countActive(true) >= 25) return
+    if (this.done || !this.hosting || this.mobs.countActive(true) >= 25) return
     const a       = Math.random() * Math.PI * 2
     const { street: st, view: v, mid } = this
     const x       = Phaser.Math.Clamp(mid.x + Math.cos(a) * v.w * 0.58, st.x1, st.x2)
     const y       = Phaser.Math.Clamp(mid.y + Math.sin(a) * v.h * 0.7, st.y1, st.y2)
     const mobType = Phaser.Utils.Array.GetRandom(this.pool)
+    this._makeMob(`${this.net?.epoch ?? 0}.${this.nextMob++}`, mobType, x, y)
+  }
+
+  _makeMob(mobId, mobType, x, y) {
     const cfg     = this.cache.json.get('sprites')[mobType] ?? {}
     const scale   = cfg.scale ?? 1.2
 
@@ -292,7 +316,7 @@ export default class Field extends Phaser.Scene {
     mob.mobType = mobType
     mob.state   = 'walk'
     mob.isDying = false
-    mob.mobId   = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
+    mob.mobId   = mobId   // the same on every phone
 
     const sw = (cfg.frameWidth ?? 32) * scale * 0.6
     mob.shadow = this.add.ellipse(x, y, sw, sw * 0.25, 0x000000, 0.3).setScale(this.size)
@@ -300,6 +324,7 @@ export default class Field extends Phaser.Scene {
     if (this.anims.exists(mobType + ':walk')) mob.play(mobType + ':walk')
 
     this.mobs.add(mob, true)
+    return mob
   }
 
   // ── Collision handlers ─────────────────────────────────────────────────────
@@ -311,33 +336,32 @@ export default class Field extends Phaser.Scene {
 
     if (player.attackPhase === 'active') {
       // Full hit — big damage, mob rockets away
-      mob.hp -= 2
-      if (mob.hp <= 0) { this.killMob(mob); return }
-      mob.body.setVelocity(Math.cos(ang) * 580, Math.sin(ang) * 580)
-      this.tweens.add({ targets: mob, alpha: 0.1, duration: 50, yoyo: true })
+      this.hurtMob(mob, 2, Math.cos(ang) * 580, Math.sin(ang) * 580, 0.1)
     } else if (player.attackPhase === 'recovery') {
       // Follow-through bump — tiny damage, proportional pushback
-      mob.hp -= 0.25
-      if (mob.hp <= 0) { this.killMob(mob); return }
-      mob.body.setVelocity(Math.cos(ang) * spd * 0.5, Math.sin(ang) * spd * 0.5)
-      this.tweens.add({ targets: mob, alpha: 0.35, duration: 50, yoyo: true })
+      this.hurtMob(mob, 0.25, Math.cos(ang) * spd * 0.5, Math.sin(ang) * spd * 0.5, 0.35)
     } else {
       // Pure physics bump — tiny scratch, velocity-based knockback
       if (spd < MIN_HIT_SPEED) return
-      mob.hp -= spd / 3000
-      if (mob.hp <= 0) { this.killMob(mob); return }
-      mob.body.setVelocity(Math.cos(ang) * spd * KNOCKBACK_MULT, Math.sin(ang) * spd * KNOCKBACK_MULT)
+      this.hurtMob(mob, spd / 3000, Math.cos(ang) * spd * KNOCKBACK_MULT, Math.sin(ang) * spd * KNOCKBACK_MULT)
     }
   }
 
-  killMob(mob, fromLocal = true) {
+  // Someone else hosting: show it right away, and tell them
+  hurtMob(mob, damage, vx, vy, flash) {
+    if (!this.hosting) this.net.hit(mob, damage, vx, vy)
+    mob.hp -= damage
+    if (mob.hp <= 0) { this.killMob(mob); return }
+    mob.body.setVelocity(vx, vy)
+    if (flash) this.tweens.add({ targets: mob, alpha: flash, duration: 50, yoyo: true })
+  }
+
+  killMob(mob) {
     if (mob.isDying) return
     mob.isDying = true
     mob.hp = 0
-    this.kills++
-    if (fromLocal && this.registry.get('roomCode')) {
-      ablyField.hit({ mobId: mob.mobId, kills: this.kills })
-    }
+    if (this.hosting) this.kills++   // otherwise the host keeps score
+    else this.net.predicted[mob.mobId] = Date.now()
     if (mob.body) mob.body.enable = false
     if (mob.shadow) this.tweens.add({ targets: mob.shadow, alpha: 0, duration: 200 })
 
@@ -374,13 +398,24 @@ export default class Field extends Phaser.Scene {
 
     this.moveLocalPlayer()
     this.updateKevin(dt)
+    this.updateRemote(dt)
     this.updateMobs(dt)
     this.updateAttackState()
     this.updateAnimations()
     this.updateShadows()
     this.updateUI()
 
-    if (this.kills >= this.target) this.exit(true)
+    if (!this.hosting) return
+    if (this.kills >= this.target) return this._endFight(true)
+
+    // Lost once every player is down. Kevin doesn't count. Give the last one time to fall over.
+    if (!this.players.every(p => p.isDown || p.isKevin)) this.downSince = null
+    else if (this.time.now - (this.downSince ??= this.time.now) > 2800) this._endFight(false)
+  }
+
+  _endFight(won) {
+    this.net?.end(won)
+    this.exit(won)
   }
 
   moveLocalPlayer() {
@@ -402,7 +437,7 @@ export default class Field extends Phaser.Scene {
 
   updateKevin(dt) {
     const kevin = this.players.find(p => p.isKevin)
-    if (!kevin || kevin.isDown || this.countdownActive) return
+    if (!kevin || kevin.isDown || !this.hosting || this.countdownActive) return
 
     this.kevinRetarget -= dt
     if (this.kevinRetarget <= 0) {
@@ -451,10 +486,14 @@ export default class Field extends Phaser.Scene {
       }
       if (!nearest) continue
 
+      const inRange          = nearestD < MOB_ATTACK_RANGE * this.size
       const movingLeft       = mob.x > nearest.x
       const hasDirectionalWalk = this.anims.exists(mob.mobType + ':walk_right')
 
-      if (nearestD < MOB_ATTACK_RANGE * this.size) {
+      if (inRange) this.hurtPlayer(nearest, MOB_DAMAGE_PS * dt)
+      if (!this.hosting) this._chase(mob, mob.net)
+
+      if (this.hosting ? inRange : mob.net.attacking) {
         // Switch to attack state
         if (mob.state !== 'attack') {
           mob.state = 'attack'
@@ -462,8 +501,6 @@ export default class Field extends Phaser.Scene {
           if (this.anims.exists(mob.mobType + ':attack')) mob.play(mob.mobType + ':attack')
         }
         mob.body.setAcceleration(0, 0)
-        // Contact damage
-        this.hurtPlayer(nearest, MOB_DAMAGE_PS * dt)
       } else {
         // Directional walk — asymmetric mobs use dedicated sheets, others flip
         const walkKey = hasDirectionalWalk
@@ -474,6 +511,7 @@ export default class Field extends Phaser.Scene {
           mob.state = 'walk'
           if (this.anims.exists(walkKey)) mob.play(walkKey)
         }
+        if (!this.hosting) continue
         // Seek toward player
         const ang = Math.atan2(nearest.y - mob.y, nearest.x - mob.x)
         const spd = Math.hypot(mob.body.velocity.x, mob.body.velocity.y)
@@ -494,7 +532,7 @@ export default class Field extends Phaser.Scene {
   updateAnimations() {
     for (const p of this.players) {
       if (p.isDown) continue
-      const spd          = Math.hypot(p.body.velocity.x, p.body.velocity.y)
+      const spd          = p.net ? p.net.speed : Math.hypot(p.body.velocity.x, p.body.velocity.y)
       const moving       = spd > 60
       const hasWalk      = this.anims.exists(`${p.memberId}:walk`)
       const hasWalkRight = this.anims.exists(`${p.memberId}:walk_right`)
@@ -525,7 +563,7 @@ export default class Field extends Phaser.Scene {
   // ── Helpers ────────────────────────────────────────────────────────────────
 
   hurtPlayer(player, amount) {
-    if (player.isDown) return
+    if (player.isDown || player.net) return   // each phone looks after its own hero
     player.memberHp = Math.max(0, player.memberHp - amount)
     if (player.memberHp <= 0) this.downPlayer(player)
   }
@@ -546,10 +584,9 @@ export default class Field extends Phaser.Scene {
         onComplete: () => this._vanishPlayer(player) })
     }
 
-    if (player.isLocal) {
-      // Death anim (~1.3s) + 1s vanish delay + buffer
-      this.time.delayedCall(2800, () => this.exit(false))
-    }
+    // update() ends the fight once nobody's left standing
+    if (player.isLocal && this.players.some(p => p.isPeer && !p.isDown))
+      this.encounterText?.setText("you're down. the gang can still win this.")
   }
 
   _vanishPlayer(player) {
@@ -558,43 +595,162 @@ export default class Field extends Phaser.Scene {
     })
   }
 
-  // ── Field multiplayer ──────────────────────────────────────────────────────
+  // ── Sharing the fight (lib/fieldNet.js) ────────────────────────────────────
+  // A fighter or mob with `net` set is moved by another phone. net.x and net.y are
+  // a share of the street, so the same spot works on every screen.
 
-  _initFieldMultiplayer() {
-    // Broadcast local hero position at ~10fps
-    this._posEvent = this.time.addEvent({
-      delay: 100, loop: true,
-      callback: () => {
-        const me = this.players.find(p => p.isLocal)
-        if (me && !me.isDown)
-          ablyField.move({ heroId: me.memberId, x: Math.round(me.x), y: Math.round(me.y) })
+  _toStreet({ x, y }) {
+    const st = this.street
+    return [+((x - st.x1) / (st.x2 - st.x1)).toFixed(4), +((y - st.y1) / (st.y2 - st.y1)).toFixed(4)]
+  }
+
+  _fromStreet(x, y) {
+    const st = this.street
+    return { x: st.x1 + x * (st.x2 - st.x1), y: st.y1 + y * (st.y2 - st.y1) }
+  }
+
+  // What the other phones need to know about your hero
+  describeMe() {
+    const me = this.players.find(p => p.isLocal)
+    const [x, y] = this._toStreet(me)
+    return {
+      hero: me.memberId, name: this.registry.get('username'), x, y,
+      hp: Math.ceil(me.memberHp), right: !!me._facingRight, attack: this.attack, down: me.isDown
+    }
+  }
+
+  // ...and, from the host, everything else
+  describeStreet() {
+    const kevin = this.players.find(p => p.isKevin)
+    const mobs  = this.mobs.getChildren().filter(m => !m.isDying)
+    return {
+      kills: this.kills,
+      live:  !this.countdownActive,
+      kevin: kevin && { at: this._toStreet(kevin), hp: Math.ceil(kevin.memberHp), right: !!kevin._facingRight, down: kevin.isDown },
+      mobs:  mobs.map(m => [m.mobId, m.mobType, ...this._toStreet(m), +m.hp.toFixed(2), m.state === 'attack' ? 1 : 0])
+    }
+  }
+
+  updatePeer(userId, { hero, name, x, y, hp, right, attack, down }) {
+    const p = this.peers[userId] ?? this._addPeer(userId, hero, name, x, y)
+    if (!p || p.isDown) return
+    Object.assign(p.net, { x, y })
+    p.memberHp     = hp
+    p._facingRight = right
+    if (down) return this.downPlayer(p)
+    if (attack && attack[0] !== p.net.attacks) {
+      const missed = p.net.attacks === undefined   // swung before we got here
+      p.net.attacks = attack[0]
+      if (!missed && this.anims.exists(`${hero}:${attack[1]}`)) { p.anims.stop(); play(p, hero, attack[1]) }
+    }
+    if (!this.anims.exists(`${hero}:walk_right`)) p.setFlipX(!right)
+  }
+
+  _addPeer(userId, hero, name, x, y) {
+    // Somebody we didn't expect. They show up once their art has loaded.
+    if (!this.textures.exists(hero + '_static')) {
+      if (this.load.isLoading()) return null
+      queueActor(this, hero)
+      this.load.once('complete', () => registerAnims(this))
+      this.load.start()
+      return null
+    }
+    const at = this._fromStreet(x, y)
+    const s  = makeActor(this, hero, at.x, at.y)
+    resizeActor(s, this.size)
+    s.setPosition(at.x, at.y).setAlpha(0.65)
+    this.physics.add.existing(s)
+    s.body.enable = false
+    s.memberId = hero
+    s.maxHp    = this.cache.json.get('heroes').find(h => h.id === hero)?.hp ?? 1
+    s.isPeer   = true
+    s.isDown   = false
+    s.net      = { x, y, speed: 0 }
+    this.players.push(s)
+    this.hpBars.push(this._makeBar(s, (name ?? hero).slice(0, 8)))
+    this._layoutUI()
+    return this.peers[userId] = s
+  }
+
+  dropPeer(userId) {
+    const p = this.peers[userId]
+    if (!p) return
+    delete this.peers[userId]
+    this.players.splice(this.players.indexOf(p), 1)
+    const [bar] = this.hpBars.splice(this.hpBars.findIndex(b => b.player === p), 1)
+    for (const o of [bar.bar, bar.bg, bar.lbl, p.shadow, p]) o.destroy()
+    this._layoutUI()
+  }
+
+  updateStreet({ kills, live, kevin: k, mobs }) {
+    this.kills = kills
+    if (live) this.skipCountdown = true   // the host is already swinging
+
+    const kevin = this.players.find(p => p.isKevin)
+    if (kevin && k && !kevin.isDown) {
+      ;[kevin.net.x, kevin.net.y] = k.at
+      kevin.memberHp     = k.hp
+      kevin._facingRight = k.right
+      if (k.down) this.downPlayer(kevin)
+    }
+
+    const here = new Map(this.mobs.getChildren().filter(m => !m.isDying).map(m => [m.mobId, m]))
+    for (const [id, type, x, y, hp, attacking] of mobs) {
+      let mob = here.get(id)
+      here.delete(id)
+      if (!mob) {
+        if (this.net.isPredicted(id)) continue
+        const at = this._fromStreet(x, y)
+        mob = this._makeMob(id, type, at.x, at.y)
       }
-    })
+      mob.hp  = hp
+      mob.net = { x, y, attacking: !!attacking }
+    }
+    for (const gone of here.values()) this.killMob(gone)
+  }
 
-    this._mpUnsubs = [
-      // Other players' positions → update or create their sprite
-      ablyField.onMove(({ heroId, x, y }) => {
-        if (heroId === this.heroId) return
-        let s = this._remoteSprites[heroId]
-        if (!s) {
-          s = makeActor(this, heroId, x, y)
-          resizeActor(s, this.size)
-          s.setAlpha(0.65)
-          this._remoteSprites[heroId] = s
-        }
-        s.setPosition(x, y)
-        if (s.shadow) s.shadow.setPosition(x, y)
-      }),
+  // Hits other players landed on our mobs
+  takeHits(hits) {
+    for (const mob of [...this.mobs.getChildren()]) {
+      const hit = !mob.isDying && hits[mob.mobId]
+      if (hit) this.hurtMob(mob, ...hit, 0.35)
+    }
+  }
 
-      // Another player killed a mob
-      ablyField.onHit(({ mobId }) => {
-        const mob = this.mobs?.getChildren().find(m => m.mobId === mobId && !m.isDying)
-        if (mob) this.killMob(mob, false)
-      }),
+  // Started, joined, or taken over: sort out who moves Kevin and the mobs
+  hostChanged() {
+    const kevin = this.players.find(p => p.isKevin)
+    if (kevin && !kevin.isDown) {
+      const [x, y] = this._toStreet(kevin)
+      kevin.net = this.hosting ? null : { x, y, speed: 0 }
+      kevin.body.enable = this.hosting
+      if (this.hosting) kevin.body.reset(kevin.x, kevin.y)
+    }
+    for (const mob of [...this.mobs.getChildren()]) {
+      if (mob.isDying) continue
+      if (this.hosting) mob.net = null
+      else { mob.shadow?.destroy(); mob.destroy() }   // the new host sends theirs
+    }
+  }
 
-      // Another player cleared all mobs
-      ablyField.onClear(() => { if (!this.done) this.exit(true) }),
-    ]
+  fightOver(won) { if (this.ready) this.exit(won) }
+
+  updateRemote(dt) {
+    for (const p of this.players) {
+      if (!p.net || p.isDown) continue
+      const to = this._fromStreet(p.net.x, p.net.y)
+      const k  = Math.min(1, dt * 12)
+      const dx = (to.x - p.x) * k, dy = (to.y - p.y) * k
+      p.setPosition(p.x + dx, p.y + dy)
+      p.net.speed = dt ? Math.hypot(dx, dy) / dt : 0
+    }
+  }
+
+  // Glide to where the host says, still solid enough to run into
+  _chase(mob, { x, y }) {
+    const to = this._fromStreet(x, y)
+    if (Math.hypot(to.x - mob.x, to.y - mob.y) > 220 * this.size) mob.body.reset(to.x, to.y)
+    else mob.body.setVelocity((to.x - mob.x) * 9, (to.y - mob.y) * 9)
   }
 
   // ── Countdown ─────────────────────────────────────────────────────────────
@@ -615,8 +771,10 @@ export default class Field extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(30)
 
     let i = 0
+    this.skipCountdown = false
     const next = () => {
-      if (i >= steps.length) {
+      if (this.done) return
+      if (i >= steps.length || this.skipCountdown) {
         this.countdownTxt.destroy()
         this.countdownTxt = null
         onDone()
@@ -647,19 +805,15 @@ export default class Field extends Phaser.Scene {
     if (this.done) return
     this.done = true
     this.joystick?.destroy()
-    this._posEvent?.remove()
-    this._mpUnsubs.forEach(off => off())
-    this._mpUnsubs = []
-    for (const s of Object.values(this._remoteSprites)) { s.shadow?.destroy(); s.destroy() }
-    this._remoteSprites = {}
-    this.players.forEach(p => {
+    this.net?.close()
+    this.players.filter(p => !p.isPeer).forEach(p => {
       // Survived: downed members crawl back with 1 HP. Lost: keep 0.
       const hp = (survived && p.isDown) ? 1 : Math.max(0, Math.ceil(p.memberHp))
       updateMember(p.memberId, { hp, alive: hp > 0 })
     })
 
     const bgKey  = survived ? 'bg_victory' : 'bg_defeat'
-    const label  = survived ? 'mob cleared.' : 'you got dropped.'
+    const label  = survived ? 'mob cleared.' : Object.keys(this.peers).length ? 'the gang got dropped.' : 'you got dropped.'
     const color  = survived ? '#b6ff3b' : '#ff4f6a'
 
     // Painting full-screen, then dim overlay, then text at bottom

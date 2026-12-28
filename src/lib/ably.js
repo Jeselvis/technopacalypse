@@ -56,8 +56,7 @@ export const chat = {
     if (/kevin/i.test(text) && !text.startsWith('/gang:')) pokeKevin(text)
   },
   on(fn) {
-    channel.subscribe('chat:message', msg => fn(msg.data))
-    return () => channel.unsubscribe('chat:message', fn)
+    return on('chat:message', fn)
   }
 }
 
@@ -93,12 +92,10 @@ export const votes = {
     if (!res.ok) throw new Error(`Vote failed (${res.status})`)
   },
   on(fn) {
-    channel.subscribe('vote:update', msg => fn(msg.data))
-    return () => channel.unsubscribe('vote:update', fn)
+    return on('vote:update', fn)
   },
   onResolved(fn) {
-    channel.subscribe('vote:resolved', msg => fn(msg.data))
-    return () => channel.unsubscribe('vote:resolved', fn)
+    return on('vote:resolved', fn)
   }
 }
 
@@ -126,8 +123,7 @@ export const presence = {
 export const inventory = {
   // Permanent subscription — stays alive (HUD, bag panel, etc.)
   on(fn) {
-    channel.subscribe('inventory:sync', msg => fn(msg.data))
-    return () => channel.unsubscribe('inventory:sync', msg => fn(msg.data))
+    return on('inventory:sync', fn)
   },
   // One-shot — fires once then auto-unsubscribes (used by shop/panel to wait for confirm)
   once(fn) {
@@ -141,31 +137,24 @@ export const inventory = {
 
 export const battle = {
   onStart:  fn => on('battle:start',  fn),
+  onRoster: fn => on('battle:roster', fn),
   onPicked: fn => on('battle:picked', fn),
+  onItem:   fn => on('battle:item',   fn),
   onRound:  fn => on('battle:round',  fn),
   onEnd:    fn => on('battle:end',    fn),
 }
 
-// ── Field events (real-time trash mob brawl) ───────────────────────────────
-
-export const field = {
-  move:    data => publish('field:move',  data),
-  hit:     data => publish('field:hit',   data),
-  clear:   data => publish('field:clear', data),
-  onMove:  fn => on('field:move',  fn),
-  onHit:   fn => on('field:hit',   fn),
-  onClear: fn => on('field:clear', fn),
-}
-
 // ── Raw subscribe / publish ────────────────────────────────────────────────
 
+// Returns an unsubscribe. Ably only drops the exact function it was given.
 export function on(eventName, fn) {
-  channel.subscribe(eventName, msg => fn(msg.data))
-  return () => channel.unsubscribe(eventName, msg => fn(msg.data))
+  const listener = msg => fn(msg.data)
+  channel.subscribe(eventName, listener)
+  return () => channel?.unsubscribe(eventName, listener)
 }
 
 export function publish(eventName, data) {
-  channel.publish(eventName, data)
+  return channel.publish(eventName, data)
 }
 
 export function getRoomCode() { return _roomCode }

@@ -82,3 +82,17 @@ export async function inventoryAction(roomCode, action, params = {}) {
   if (!res.ok) throw new Error(data.error ?? `Inventory action failed (${res.status})`)
   return data
 }
+
+// ── Boss fights ────────────────────────────────────────────────────────────
+
+// what: 'start' (or join) | 'pick' | 'item'
+export async function battleRequest(what, body) {
+  const res  = await fetch(`/api/battle/${what}`, {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeader() },
+    body:    JSON.stringify(body)
+  })
+  const data = await safeJson(res)
+  if (!res.ok) throw Object.assign(new Error(data.error ?? `Battle ${what} failed (${res.status})`), { status: res.status })
+  return data
+}

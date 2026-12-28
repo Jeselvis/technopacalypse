@@ -5,8 +5,8 @@ import { queueActor, queueImage, registerAnims } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
 import { followScreen, fillRect } from '../lib/viewport.js'
 import { addGold, updateMember, getHp, condition, getCurrentNode, applyInventorySync } from '../lib/gameState.js'
-import { fetchInventory, inventoryAction } from '../lib/api.js'
-import { battle as ablyBattle, getRoomCode, getUserId } from '../lib/ably.js'
+import { fetchInventory, battleRequest } from '../lib/api.js'
+import { battle as ablyBattle } from '../lib/ably.js'
 import { resolveItemUse } from '../systems/ItemSystem.js'
 import { emit as busEmit } from '../systems/EventBus.js'
 import { checkTransition } from '../systems/LocationSystem.js'
@@ -30,10 +30,17 @@ const DICK_LINES = [
 ]
 export default class Battle extends Phaser.Scene {
   constructor() { super('Battle') }
-  init({ heroId, bossId }) {
+  // taken: heroes friends are playing, so no helper turns up as one of them
+  init({ heroId, bossId, taken = [] }) {
     const all    = this.cache.json.get('heroes')
-    const others = Phaser.Utils.Array.Shuffle(all.filter(h => h.id !== heroId && h.id !== 'kevin')).slice(0, 2)
-    this.lineup  = [all.find(h => h.id === heroId), ...others, all.find(h => h.id === 'kevin')]
+    const spare  = all.filter(h => h.id !== heroId && h.id !== 'kevin')
+    const free   = spare.filter(h => !taken.includes(h.id))
+    const hero   = id => all.find(h => h.id === id)
+    this.helpers = Phaser.Utils.Array.Shuffle(free.length < 2 ? spare : free).slice(0, 2)
+    this.myKey   = this.registry.get('userId') ?? heroId
+    // In a room the server says who else is here (_setRoster), so wait for that
+    this.shared  = !!this.registry.get('roomCode')
+    this.lineup  = [{ key: this.myKey, ...hero(heroId) }, ...(this.shared ? [] : this.helpers), hero('kevin')]
     this.bgId    = this.cache.json.get('bosses')[bossId]?.bgId ?? 'bg_' + bossId
     this.bossId  = bossId
   }
@@ -49,12 +56,7 @@ export default class Battle extends Phaser.Scene {
     this.boss = { ...this.cache.json.get('bosses')[bossId] }
     this.boss.max = this.boss.hp
     this.boss.s = makeActor(this, bossId, 0, 0)
-    this.party = this.lineup
-      .map(h => ({ ...h, max: h.hp, hp: this._startHp(h), s: makeActor(this, h.id, 0, 0), guard: false }))
-    for (const h of this.party) {
-      h.barBg = this.add.rectangle(0, 0, 1, 1, 0x3a2060).setStrokeStyle(2, 0x0d0716)
-      h.bar   = this.add.rectangle(0, 0, 1, 1).setOrigin(0, 0.5)
-    }
+    this.party = this.lineup.map(h => this._makeFighter(h, h.hp, this._startHp(h)))
     this.panel = this.add.rectangle(0, 0, 10, 10, 0x120822).setOrigin(0).setStrokeStyle(2, 0xffc93b)
     const st = { fontFamily: 'monospace', fontSize: 16, color: '#f6ecff' }
     this.status = this.add.text(0, 0, '', st)
@@ -66,6 +68,11 @@ export default class Battle extends Phaser.Scene {
     this._mpUnsubs = []      // Ably unsubscribers
     this._timerSec = 0
     this._timerEvent = null
+    this._checkEvent = null
+    this._rev        = 0
+    this._serverHp   = null
+    this._seq        = 0
+    this._usedEarly  = []      // items used before the server answered
     this.buttons = ['Attack', 'Ability', 'Guard', 'Be a Dick'].map(a => {
       const box = this.add.rectangle(0, 0, 10, 10, 0x2a1a4a).setOrigin(0).setStrokeStyle(1, 0x5a4a7a)
         .setInteractive({ useHandCursor: true }).on('pointerdown', () => this._onAction(a))
@@ -75,6 +82,10 @@ export default class Battle extends Phaser.Scene {
 
     // HUD routes item use here via event — no pause, no busy check
     this.events.on('item:used', (_itemId, itemDef) => this._applyItem(itemDef))
+    this.events.once('shutdown', () => {
+      this.events.off('item:used')   // or the next fight uses every item twice
+      this._stopListening()
+    })
 
     this.refresh()
     followScreen(this, v => this._layout(v))
@@ -87,10 +98,20 @@ export default class Battle extends Phaser.Scene {
     }
   }
 
-  // You and Kevin bring the HP you walked in with. The other two are helpers who
-  // only exist in this fight, so they show up fresh and nothing is saved for them.
-  _mine(h) { return h.id === this.lineup[0].id || h.id === 'kevin' }
-  _startHp(h) { return this._mine(h) ? Math.max(1, getHp(h.id) ?? h.hp) : h.hp }
+  // hero: { key?, id, name, attack, ability }. key tells apart two players with the same hero.
+  _makeFighter({ key, ...hero }, max, hp) {
+    return {
+      ...hero, key: key ?? hero.id, max, hp, guard: false,
+      s:     makeActor(this, hero.id, 0, 0),
+      barBg: this.add.rectangle(0, 0, 1, 1, 0x3a2060).setStrokeStyle(2, 0x0d0716),
+      bar:   this.add.rectangle(0, 0, 1, 1).setOrigin(0, 0.5)
+    }
+  }
+
+  // You and Kevin bring the HP you walked in with. Helpers only exist in this fight,
+  // so they show up fresh and nothing is saved for them. Friends save their own.
+  _mine(h) { return h.key === this.myKey || h.id === 'kevin' }
+  _startHp(h) { return h === this.lineup[0] || h.id === 'kevin' ? Math.max(1, getHp(h.id) ?? h.hp) : h.hp }
 
   // Health bars stay under their fighter's feet through hits and Kevin being thrown
   update() {
@@ -104,6 +125,7 @@ export default class Battle extends Phaser.Scene {
   // The fighters stand on the stage; everything you read or tap is in the panel
   // under it. Fighters are sized to the stage, and a boss never outgrows it.
   _layout(v) {
+    this._view = v
     const { portrait } = v
     const right = v.x + v.w, bottom = v.y + v.h
     const PAD = 12
@@ -131,8 +153,9 @@ export default class Battle extends Phaser.Scene {
       label.setPosition(x + btnW / 2, y + btnH / 2).setFontSize(portrait ? 22 * f : tight ? 16 : 17)
     })
 
+    const crowd = Math.min(1, 4 / this.party.length)   // four friends and Kevin makes five
     const statusX = portrait ? v.x + PAD + 6 : btnX + btnW * 2 + (tight ? 20 : 26)
-    this.status.setPosition(statusX, top + PAD).setFontSize(portrait ? 18 * f : tight ? 13 : 15).setLineSpacing(portrait ? 4 * f : 9)
+    this.status.setPosition(statusX, top + PAD).setFontSize((portrait ? 18 * f : tight ? 13 : 15) * crowd).setLineSpacing((portrait ? 4 * f : 9) * crowd ** 3)
 
     const logX = portrait ? statusX : statusX + (tight ? 200 : 232)
     this.log.setPosition(logX, portrait ? top + PAD + statusH + 10 : top + PAD - 2)
@@ -164,7 +187,7 @@ export default class Battle extends Phaser.Scene {
 
     this.party.forEach((h, i) => placeActor(h.s,
       v.x + v.w * (0.13 + (i % 2) * (portrait ? 0.2 : 0.115)),
-      v.y + stageH * (0.35 + i * 0.195), u))   // leaves room for the last one's health bar
+      v.y + stageH * (0.35 + i * 0.585 / Math.max(3, this.party.length - 1)), u))   // leaves room for the last one's health bar
     for (const { bar, barBg } of this.party) {
       barBg.setSize(64 * u, 7 * u)
       bar.setSize(64 * u, 7 * u)
@@ -231,6 +254,7 @@ export default class Battle extends Phaser.Scene {
       const targets = m.aoe ? alive : [pick(alive)]
       let totalDmg = 0
       for (const t of targets) {
+        if (t._dodge) { t._dodge = false; log.push(`${t.name} dodges.`); continue }
         let d = R(...m.damage); if (t.guard) d = Math.round(d / 2)
         if (m.vulnerable?.includes(t.id)) d = Math.round(d * (m.vulnMultiplier ?? 2))
         t.hp -= d; totalDmg += d
@@ -314,7 +338,9 @@ export default class Battle extends Phaser.Scene {
   }
 
   _applyItem(itemDef) {
-    if (!itemDef) return
+    if (!itemDef || this._finished) return
+    if (this._mp) return this._shareItem(itemDef)
+    if (this.shared && this.busy && this._usedEarly) { this._usedEarly.push(itemDef); return }
     const alive = this.party.filter(h => h.hp > 0)
     if (!alive.length) return
     const { effects, notify } = resolveItemUse(itemDef, { context: 'battle', bossId: this.bossId })
@@ -322,6 +348,51 @@ export default class Battle extends Phaser.Scene {
     const log = this._applyBattleEffects(effects, alive)
     this._setLog(notify ?? (itemDef.name ? `Used ${itemDef.name}. ${log ?? ''}`.trim() : (log ?? '')))
     this.refresh()
+  }
+
+  // The server applies it, so it counts for everyone and the next round keeps it
+  async _shareItem(itemDef) {
+    const { effects } = resolveItemUse(itemDef, { context: 'battle', bossId: this.bossId })
+    const settled = this._settle(effects)
+    for (const fx of settled) if (fx.type === 'gold_gain') addGold(fx.amount)
+    try {
+      await battleRequest('item', { roomCode: this.registry.get('roomCode'), item: itemDef.name, effects: settled })
+    } catch (err) {
+      console.warn('Item did not land:', err)
+      if (this.scene.isActive() && !this._finished) this._setLog(`${itemDef.name} didn't land. Nobody saw that.`)
+    }
+  }
+
+  // Roll the dice and check the location here, leaving a plain list of effects
+  _settle(effects) {
+    return effects.flatMap(fx => {
+      if (fx.type === 'random_outcome') {
+        let roll = Math.random()
+        return this._settle((fx.outcomes ?? []).find(o => (roll -= o.weight) < 0)?.effects ?? [])
+      }
+      if (fx.type === 'conditional_effect') {
+        const target = !fx.ifNode || getCurrentNode() === fx.ifNode ? fx.then : fx.else
+        return target ? this._settle([target]) : []
+      }
+      return [fx]
+    })
+  }
+
+  _applyServerItem({ hpAfter, log, won, goldReward }) {
+    if (this._finished) return
+    this._takeHp(hpAfter)
+    this._setLog(this.busy ? `${this.log.text}\n${log}` : log)
+    this.refresh()
+    if (won) addGold(goldReward)
+  }
+
+  // HP from the server, unless we already have something newer
+  _takeHp({ boss, party, seq = 0 }) {
+    if (seq < this._seq) return
+    this._seq      = seq
+    this._serverHp = party
+    this.boss.hp   = boss
+    for (const h of this.party) h.hp = party[h.key] ?? h.hp
   }
 
   _applyBattleEffects(effects, alive) {
@@ -381,94 +452,176 @@ export default class Battle extends Phaser.Scene {
   // ── Multiplayer ────────────────────────────────────────────────────────────
 
   async _initMultiplayer(roomCode, bossId) {
-    const boss     = this.cache.json.get('bosses')[bossId]
-    const heroId   = this.registry.get('heroId')
-    const myHero   = this.party.find(h => h.id === heroId)
+    const { hp, moves, goldReward = 0, winText, loseText } = this.boss
+    const stats = (h, now = h.hp) => ({ id: h.id, name: h.name, hp: now, maxHp: h.max ?? h.hp, attack: h.attack, ability: h.ability })
+    const [me, kevin] = this.party
 
-    // Roster: local hero stats sent so Worker can calculate ability damage
-    const roster = this.party.map(h => ({
-      id: h.id, name: h.name, hp: h.hp, maxHp: h.max,
-      attack: h.attack, ability: h.ability
-    }))
+    this.busy = true
+    this._setLog('Waiting for the gang...')
 
-    const sessionData = {
-      bossMax:     boss.max ?? boss.hp,
-      bossMoves:   boss.moves,
-      roster,
-      goldReward:  boss.goldReward ?? 0,
-      winText:     boss.winText,
-      loseText:    boss.loseText,
-    }
-
-    try {
-      const res = await fetch('/api/battle/start', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('tp_token')}` },
-        body:    JSON.stringify({ roomCode, bossId, bossHp: boss.hp, sessionData })
-      })
-      const data = await res.json()
-      if (!res.ok) return  // fall back to single-player
-
-      // Sync HP if rejoining mid-fight
-      if (data.exists) {
-        this.boss.hp = data.bossHp
-        for (const h of this.party) {
-          if (data.partyHp?.[h.id] !== undefined) h.hp = data.partyHp[h.id]
-        }
-        this.refresh()
-      }
-    } catch { return }  // network error — fall back to single-player
-
-    this._mp     = true
-    this._heroId = heroId
-
-    // Subscribe to battle events
+    // Listen first, so nobody can join between asking and hearing back
     this._mpUnsubs = [
-      ablyBattle.onPicked(({ userId, heroId: hid }) => this._onPicked(userId, hid)),
-      ablyBattle.onRound(data => this._applyServerRound(data)),
-      ablyBattle.onEnd(data  => this.finish(data.message, data.result === 'win')),
+      ablyBattle.onRoster(state => this._setRoster(state)),
+      ablyBattle.onPicked(({ key }) => this._onPicked(key)),
+      ablyBattle.onItem(data => { if (this._mp) this._applyServerItem(data) }),
+      ablyBattle.onRound(data => { if (this._mp) this._applyServerRound(data) }),
+      ablyBattle.onEnd(data  => { if (this._mp) this.finish(data.message, data.result === 'win') }),
     ]
 
-    this._readyMap = {}  // heroId → true when picked
-    this._setLog('Pick your action.')
+    let state
+    try {
+      state = await battleRequest('start', {
+        roomCode, bossId, nodeId: this.registry.get('currentNode'),
+        boss: { bossMax: hp, bossMoves: moves, goldReward, winText, loseText },
+        me: stats(me, me.hp), kevin: stats(kevin, kevin.hp), helpers: this.helpers.map(h => stats(h))
+      })
+    } catch (err) {
+      console.warn('Fighting this one alone:', err)
+      if (this.scene.isActive()) this._goSolo()
+      return
+    }
+    if (!this.scene.isActive()) return
+
+    this._mp = true
+    this._setRoster(state)
+    this._catchUp(state)
+    this._useEarlyItems()
+  }
+
+  _useEarlyItems() {
+    const items = this._usedEarly
+    this._usedEarly = null
+    items?.forEach(item => this._applyItem(item))
+  }
+
+  // No server: your phone runs the fight, with helpers
+  _goSolo() {
+    this._mp = false
+    this._stopListening()
+    const others = this.helpers.slice(0, Math.max(0, 4 - this.party.length)).filter(h => !this.party.some(p => p.id === h.id))
+    this._loadArt(others, () => {
+      this.party.splice(1, 0, ...others.map(h => this._makeFighter(h, h.hp, h.hp)))
+      this._rearrange()
+      this.busy = false
+      this._enableButtons(true)
+      this._setLog('What do you do?')
+      this._useEarlyItems()
+    })
+  }
+
+  // Who's in the fight, from the server. Comes with the start and whenever a friend joins.
+  _setRoster({ roster, partyHp, rev }) {
+    if (rev <= this._rev || this._finished) return
+    this._rev = rev
+    this._loadArt(roster, () => {
+      if (rev < this._rev || this._finished) return   // somebody else joined while this loaded
+      const old = Object.fromEntries(this.party.map(h => [h.key, h]))
+      this.party = roster.map(({ key, maxHp, ...h }) => {
+        const had = old[key]
+        delete old[key]
+        if (had) return had
+        if (h.userId) this._setLog(`${this.log.text}\n${h.name} showed up.`)
+        return this._makeFighter({ key, ...h }, maxHp, this._serverHp?.[key] ?? partyHp[key])
+      }).sort((a, b) => (b.key === this.myKey) - (a.key === this.myKey))   // you're always first
+      for (const { s, bar, barBg } of Object.values(old))
+        for (const o of [s.shadow, s.label, s, bar, barBg]) o?.destroy()
+      this._rearrange()
+    })
+  }
+
+  _rearrange() {
+    this.refresh()
+    this._layout(this._view)
+  }
+
+  _loadArt(heroes, done) {
+    const run = () => { if (this.scene.isActive()) { registerAnims(this); done() } }
+    for (const h of heroes) queueActor(this, h.id, ['attackRightFile'])
+    if (!this.load.isLoading() && !this.load.list.size) return run()
+    this.load.once('complete', run)
+    this.load.start()
+  }
+
+  // Take over the server's version of the fight
+  _catchUp({ bossHp, partyHp, seq, round, status }) {
+    this.round = round
+    this._takeHp({ boss: bossHp, party: partyHp, seq })
+    this.refresh()
+    if (status === 'done') {
+      const won = bossHp <= 0
+      return this.finish((won ? this.boss.winText : this.boss.loseText) ?? (won ? 'Victory!' : 'Defeated.'), won)
+    }
+    this.busy = false
     this._startPickPhase()
   }
 
-  _onPicked(userId, heroId) {
-    if (!this._readyMap) this._readyMap = {}
-    this._readyMap[heroId] = true
-    const name = this.party.find(h => h.id === heroId)?.name ?? heroId
+  _onPicked(key) {
+    if (!this._mp || key === this.myKey) return
+    const name = this.party.find(h => h.key === key)?.name ?? 'Somebody'
     this._setLog(this.log.text + `\n${name}: ready.`)
   }
 
-  async _submitPick(action) {
+  _submitPick(action) {
     if (this.busy || this._picked) return
-    this._picked = true
+    this._picked = action
     this._stopPickPhase()
-    this.buttons.forEach(({ box, label }) => {
-      box.disableInteractive().setStrokeStyle(1, 0x2a1a4a)
-      label.setColor('#5a4a7a')
-    })
-    this._setLog(`${this.party.find(h => h.id === this._heroId)?.name ?? 'You'}: ${action}. Waiting for the gang...`)
+    this._enableButtons(false)
+    this._setLog(`${this.party[0].name}: ${action}. Waiting for the gang...`)
+    this._check()
+    this._checkEvent = this.time.addEvent({ delay: 6000, loop: true, callback: () => this._check() })
+  }
 
-    const roomCode = this.registry.get('roomCode')
+  // Send your pick. Repeats until the round comes back, in case it got lost or the
+  // friend everyone was waiting for has left.
+  async _check() {
+    const round = this.round
+    let res
     try {
-      await fetch('/api/battle/pick', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('tp_token')}` },
-        body:    JSON.stringify({ roomCode, action, heroId: this._heroId })
-      })
-    } catch { /* server will auto-resolve on timeout */ }
+      res = await battleRequest('pick', { roomCode: this.registry.get('roomCode'), round, action: this._picked || undefined })
+    } catch (err) {
+      // 409: this fight isn't ours any more. Anything else might work next time.
+      if (err.status === 409 && this.scene.isActive() && !this._finished && this._mp) {
+        this._stopPickPhase()
+        this._goSolo()
+      }
+      return
+    }
+    // The round already happened and we never heard. Give its message a moment to arrive.
+    if (res.late) this.time.delayedCall(1500, () => {
+      if (this.round !== round || this._finished || this.busy) return
+      this._setRoster(res.state)
+      this._stopPickPhase()
+      this._catchUp(res.state)
+    })
+  }
+
+  _enableButtons(on) {
+    this.buttons.forEach(({ box, label }) => {
+      if (on) box.setInteractive({ useHandCursor: true })
+      else    box.disableInteractive()
+      box.setStrokeStyle(1, on ? 0x5a4a7a : 0x2a1a4a)
+      label.setColor(on ? '#f6ecff' : '#5a4a7a')
+    })
   }
 
   _startPickPhase() {
-    this._picked   = false
+    this._stopPickPhase()
+    this._picked = null
+
+    if (this.party[0].hp <= 0) {
+      // Watching from the floor. If no player is left standing, somebody still has to
+      // keep the helpers going.
+      const anyone = this.party.some(h => h.userId && h.hp > 0)
+      this._enableButtons(false)
+      this._setLog("You're down. The gang carries on without you.")
+      if (!anyone) this.time.delayedCall(1500, () => { if (!this._finished) this._check() })
+      this._checkEvent = this.time.addEvent({ delay: 6000, loop: true, callback: () => this._check() })
+      return
+    }
+
     this._timerSec = 20
-    this._readyMap = {}
-    this.buttons.forEach(({ box, label }) => {
-      box.setInteractive({ useHandCursor: true }).setStrokeStyle(1, 0x5a4a7a)
-      label.setColor('#f6ecff')
-    })
+    this._enableButtons(true)
+    this._setLog('Pick your action.')
     this.timerText.setText('20s')
 
     this._timerEvent = this.time.addEvent({
@@ -486,17 +639,25 @@ export default class Battle extends Phaser.Scene {
 
   _stopPickPhase() {
     this._timerEvent?.remove()
-    this._timerEvent = null
+    this._checkEvent?.remove()
+    this._timerEvent = this._checkEvent = null
     this.timerText.setText('')
   }
 
-  _applyServerRound({ partyActions, bossMove, hpAfter, log, won, lost, goldReward = 0 }) {
-    if (this.busy) return
-    this.busy = true
+  _stopListening() {
+    this._mpUnsubs.forEach(off => off())
+    this._mpUnsubs = []
+  }
+
+  _applyServerRound({ round, partyActions, bossMove, hpAfter, log, won, lost, goldReward = 0 }) {
+    if (this._finished || round < this.round) return
+    this.busy  = true
+    this.round = round + 1
+    this._stopPickPhase()
 
     // Animate party actions
-    for (const { heroId, action, damage, healed } of partyActions) {
-      const h = this.party.find(p => p.id === heroId)
+    for (const { key, action, damage, healed } of partyActions) {
+      const h = this.party.find(p => p.key === key)
       if (!h || h.hp <= 0) continue
 
       if (action === 'Attack' || (action === 'Ability' && damage > 0)) {
@@ -504,7 +665,7 @@ export default class Battle extends Phaser.Scene {
         if (damage > 0) this._showHit(this.boss.s, damage, '#ffc93b', 1)
       }
       if (healed > 0) {
-        this.party.filter(p => (hpAfter.party[p.id] ?? 0) > 0)
+        this.party.filter(p => (hpAfter.party[p.key] ?? 0) > 0)
           .forEach(p => this._showHit(p.s, healed, '#b6ff3b', 0))
       }
       if (action === 'Be a Dick') {
@@ -519,14 +680,12 @@ export default class Battle extends Phaser.Scene {
       this._flashAttackName(bossMove.name)
       this.cameras.main.shake(180, .006)
       for (const h of this.party) {
-        const prev = h.hp, next = hpAfter.party[h.id] ?? h.hp
+        const prev = h.hp, next = hpAfter.party[h.key] ?? h.hp
         if (prev > next && prev > 0) this._showHit(h.s, prev - next, '#ff4f6a', -1)
       }
     }
 
-    // Apply server-authoritative HP
-    for (const h of this.party) h.hp = hpAfter.party[h.id] ?? h.hp
-    this.boss.hp = hpAfter.boss
+    this._takeHp(hpAfter)   // server-authoritative
     this.party.forEach(h => h.guard = false)
 
     this._setLog(log.join('\n'))
@@ -539,11 +698,13 @@ export default class Battle extends Phaser.Scene {
     if (lost) return this.finish(this.boss.loseText ?? 'Defeated.', false)
 
     this.time.delayedCall(700, () => {
+      if (this._finished) return   // an item ended it meanwhile
       this.party.forEach(h => play(h.s, h.id, 'idle'))
       play(this.boss.s, this.bossId, 'idle')
       this.busy = false
+      const said = this.log.text
       this._startPickPhase()
-      this._setLog('Pick your action.')
+      this._setLog(`${said}\n${this.log.text}`)   // keep what just happened on screen
     })
   }
 
@@ -551,8 +712,7 @@ export default class Battle extends Phaser.Scene {
     if (this._finished) return
     this._finished = true
     this._stopPickPhase()
-    this._mpUnsubs.forEach(off => off())
-    this._mpUnsubs = []
+    this._stopListening()
     // Won: anyone knocked out crawls back with 1 HP, same as a street fight
     this.party.filter(h => this._mine(h)).forEach(h => {
       const hp = Math.max(won ? 1 : 0, h.hp)
