@@ -155,7 +155,7 @@ All five active — random pick per spawn.
 - Room code = 4-char alphanum (e.g. `W4RP`)
 - One Ably channel per room: `room:CODE`
 - First player creates room, gets code, starts immediately
-- Others join mid-game via code. Each browser tracks its own map position, and joining or rejoining **starts at Paddy's**; there is no server copy of where the party is
+- Others join mid-game via code and land wherever the gang is (see Sticking together)
 - The hero pick is saved in `localStorage` per user + room (`tp_hero:USER:CODE`), so rejoining on the same device skips the picker. Bailing after a wipe or leaving the room clears it
 
 ### Live messages (Ably)
@@ -165,7 +165,17 @@ All five active — random pick per spawn.
 | `vote:update` | Worker | `{ votes: {userId→nodeId} }` |
 | `vote:resolved` | Worker | `{ nodeId }` |
 | `inventory:sync` | Worker (after every inventory mutation) | `{ inventory, gold, locationItems, shopStock }` |
-| presence | browser | `{ username, heroId, location, hp, trip }` (`trip` = where you're travelling to, or null) |
+| presence | browser | `{ username, heroId, location, hp, trip, node, leg, fight }` (`trip` = where you're travelling to, or null; the last three: see Sticking together) |
+
+### Sticking together
+The gang moves as one: nobody is ever left at a different location. No server copy; every phone shares `node` (location id) and `leg` (how many times the party has moved) in presence, and keeps both in the registry and on the device (`src/lib/whereabouts.js`).
+- **The highest `leg` is right.** A phone that's behind for 2.5s joins the others (`_regroup` → `_joinGang` in `Map.js`). Always move the party through `standAt` in `whereabouts.js`, or friends pull you straight back.
+- **Just loaded the page:** `leg` is -1 until you've looked who's here. Anyone already playing beats your saved spot. Nobody there: you're back where you were.
+- **They're on the road:** you wait, and land when they do. No arrival events for you, they had those.
+- **In a street fight:** `fight` in presence is the `field:start` message, so you walk into the same one.
+- **In a boss fight:** `_findFight` asks `GET /api/battle/state`. If it's `live` and somebody here is in it, you join and can act that round. Checked whenever the map opens, and on reconnecting.
+- **Lost a boss fight:** everyone picks on their own screen, but the party stays together. Paying to stay adds 2 to `leg`, crawling home 1, so it takes everybody crawling to end up at Paddy's.
+- **After being cut off or asleep** `onBack` in `ably.js` fires. Ably replays about two minutes of messages, after that they're gone, so anything that relies on a message should check again there.
 
 ### Party HP
 Each browser owns its own hero's HP (`gameState.js`) and publishes it in presence. The only server copy is `battle_sessions`, which starts from what each player walked in with and lasts one boss fight. `HUD.js` sends it whenever it changes, `partyStrip.js` shows everyone's. Fights write HP back when they end, so friends see the result, not each hit. **Kevin is per browser on the map.** In a shared fight there's one Kevin (the host's or the first player's), and everyone keeps his HP afterwards. Max HP and stats are looked up from `heroes.json` by `heroId`.
@@ -208,13 +218,13 @@ Simultaneous turns. Each player controls their own hero. Worker resolves combat,
 
 **D1 tables:** `battle_sessions (room_code PK, boss_id, round, boss_hp, party_hp JSON, session_data JSON, status)`, `battle_picks (room_code, round, user_id, hero_id, action — PK on first three)`.
 
-**Who's in it:** `roster` in `session_data`: up to 4 players, Kevin, and helpers to fill up to 4 fighters. A player who joins takes a helper's place. Entries have a `key` (user id for players, hero id for Kevin and helpers) because two players can bring the same hero. HP, picks and actions all go by `key`. `battle:start` pulls in anyone at the same location, or arriving there within a minute.
+**Who's in it:** `roster` in `session_data`: up to 4 players, Kevin, and helpers to fill up to 4 fighters. A player who joins takes a helper's place. Entries have a `key` (user id for players, hero id for Kevin and helpers) because two players can bring the same hero. HP, picks and actions all go by `key`. `battle:start` pulls in the whole party. Send `join: true` to enter a fight only if it's still going (409 if not); without it, `start` begins a new one.
 
 **Endpoints:** `POST /api/battle/start` (starts the fight or joins the live one), `POST /api/battle/pick` (upsertable until the round resolves), `GET /api/battle/state`.
 
 **Writes:** several phones change the same row at once, so every update goes through `_write`, which only succeeds if the row is unchanged since it was read. On failure, read again and redo.
 
-**Round resolution:** when every player who is in the fight, alive and still in the room has picked, or 28s after the last round. Phones repeat `pick` every 6s while waiting, which is what moves the round on when somebody leaves, and how a missed `battle:round` is caught up. Rounds keep counting up across fights in a room.
+**Round resolution:** when every player who is in the fight, alive and still in the room has picked, or 28s after the last round. Phones repeat `pick` every 6s while waiting, which is what moves the round on when somebody leaves, and how a missed `battle:round` is caught up. A phone that was cut off also checks as soon as it's back. Rounds keep counting up across fights in a room.
 
 **Client 20s timer:** auto-submits random action on expiry. No server timer.
 
@@ -242,7 +252,7 @@ Simultaneous turns. Each player controls their own hero. Worker resolves combat,
 
 **One phone hosts:** it creates and moves the mobs and Kevin, and counts kills. The others draw what it sends and report hits their own hero lands. Each phone owns its own hero's HP. Anything with `net` set is moved by another phone. Check `this.hosting` before changing mobs, Kevin or the score (always true when alone).
 
-**Host goes quiet for 2.5s:** the lowest user id left takes over from the last state it saw and raises `epoch`, so the old host follows when it comes back.
+**Host goes quiet for 2.5s:** the lowest user id left takes over from the last state it saw and raises `epoch`, so the old host follows when it comes back. A phone that is itself cut off never takes over.
 
 **Positions are a share of the street** (0 to 1), never pixels: every screen's street is a different size.
 
@@ -250,7 +260,7 @@ Simultaneous turns. Each player controls their own hero. Worker resolves combat,
 
 | Event | Payload |
 |---|---|
-| `field:start` | `{ fight, from, trip, nodeId, chaos, mobs? }` |
+| `field:start` | `{ fight, from, trip, nodeId, chaos, mobs?, idx? }` |
 | `field:tick` | `{ fight, from, me, hits?, host? }`, `host` = `{ epoch, kills, live, kevin, mobs[] }` |
 | `field:clear` | `{ fight, from, won }` |
 
