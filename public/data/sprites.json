@@ -91,13 +91,13 @@
     }
   },
   "furlord": {
-    "file": "furlord-attack.webp",
+    "file": "furlord-attack2.webp",
     "staticFile": "furlord-static.webp",
     "deadFile": "furlord-dead.webp",
     "walkFile": "furlord-walk.webp",
     "walkRightFile": "furlord-walk-right.webp",
     "attackRightFile": "furlord-attack-right.webp",
-    "altFile": "furlord-attack2.webp",
+    "abilityFile": "furlord-attack.webp",
     "frameWidth": 320,
     "frameHeight": 320,
     "scale": 0.3,

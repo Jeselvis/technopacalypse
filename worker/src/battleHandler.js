@@ -2,7 +2,7 @@ import { ablyPublish, ablyPresence } from './ably.js'
 import { addRoomGold } from './inventoryHandler.js'
 
 const KEVIN_LINES   = ['why is it looking at me', 'guys should we stick together', 'haha nice one', 'i took off work for this']
-const KEVIN_ACTIONS = ['Attack', 'Attack', 'Attack', 'Ability', 'Guard']
+const KEVIN_ACTIONS = ['Attack', 'Attack', 'Attack', 'Ability', 'Guard', 'Dodge']
 
 const PARTY_SIZE  = 4         // friends first, then Kevin, then helpers to fill up
 const MAX_PLAYERS = 4
@@ -290,6 +290,11 @@ function _playRound(session, picks) {
       }
       case 'Guard': {
         log.push(`${hero.name} guards.`)
+        break
+      }
+      case 'Dodge': {
+        hero._dodge = true
+        log.push(`${hero.name} gets out of the way.`)
         break
       }
       case 'Be a Dick': {
