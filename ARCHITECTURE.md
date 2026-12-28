@@ -260,8 +260,9 @@ All on `room:CODE` channel. Browser subscribes; Worker publishes.
        ┌─────────────────────────────────┐
        │  PICK PHASE  (20s countdown)    │
        │                                 │
-       │  Player 1: [Attack] [Ability]   │
-       │  Player 2: [Guard]  [Be a Dick] │
+       │  Player 1: [Attack] [Dodge]     │
+       │             [Ability] [Guard]   │
+       │             [Be a Dick]         │
        │  Kevin:    (auto-picked later)  │
        └─────────────────────────────────┘
               │                   │
@@ -397,6 +398,7 @@ All driven by `public/data/sprites.json`.
 | `staticFile` | `id_static` image | idle (setTexture in play()) |
 | `deadFile` | `id_dead` spritesheet | `id:defeated` anim (once) |
 | `altFile` | `id_alt` spritesheet | `id:attack2` anim (once) |
+| `abilityFile` | `id_ability` spritesheet | `id:ability` anim (once) — plays when player picks Ability in boss battle |
 | `walkFile` | `id_walk` spritesheet | `id:walk` anim (loop) |
 | `walkRightFile` | `id_walk_right` spritesheet | `id:walk_right` anim (loop) |
 | `attackRightFile` | `id_attack_right` spritesheet | `id:attack_right` anim (once) |

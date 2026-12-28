@@ -18,6 +18,10 @@ Use this doc to generate new events, installations, and schemes that import dire
 | `godling` | Dennis | The Golden God. Vain, self-obsessed, convinced he is the best at everything. |
 | `baron` | Frank | Greedy, blunt, always eating something. Considers himself a genius. |
 | `cleric` | Cricket | Derelict Street Priest. Haunted. Things keep going wrong for him. |
+| `paladins_uncle` | Jack Kelly | Small, nervous, deeply proud of his giant fake hands. Hopeful in a way that makes it worse. |
+| `landlord` | Hwang | Stubborn, unimpressed, has seen everything and is done with it. The snake is just there. |
+| `bridge_doctor` | Z | Warmest man alive. No medical training. Completely confident. |
+| `rat_king` | — | Nine rats, one will. The crowned rat gives orders. The others mostly comply. |
 
 ### IP rule — game names only
 

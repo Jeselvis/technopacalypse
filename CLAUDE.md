@@ -76,7 +76,8 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 - `file`: attack spritesheet → loaded as `id` texture
 - `staticFile`: standing image → loaded as `id_static` texture
 - `deadFile`: death spritesheet → loaded as `id_dead`, registered as `id:defeated` anim (plays once)
-- `altFile`: alternate attack sheet → loaded as `id_alt`, registered as `id:attack2` (furlord uses this 30% of attacks)
+- `altFile`: alternate attack sheet → loaded as `id_alt`, registered as `id:attack2`
+- `abilityFile`: ability animation sheet → loaded as `id_ability`, registered as `id:ability` (plays when player picks Ability in boss battle). Damage abilities face RIGHT; party-heal abilities face LEFT toward allies.
 - `walkFile`: walk spritesheet → loaded as `id_walk`, registered as `id:walk` (looped). Left-facing.
 - `walkRightFile`: walk spritesheet → loaded as `id_walk_right`, registered as `id:walk_right` (looped). Right-facing. **Must be genuinely redrawn, never mirrored.**
 - `attackRightFile`: attack spritesheet → loaded as `id_attack_right`, registered as `id:attack_right`. Right-facing attack. **Must be genuinely redrawn, never mirrored.**
@@ -121,8 +122,12 @@ All five active — random pick per spawn.
 | godling | Vain Warlock | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead. Photo ref: dennis.png |
 | baron | Feral Aristocrat (Meat Baron) | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead. Photo ref: frank.png |
 | cleric | Street Priest | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead. Photo ref: cricket.png |
-| furlord | Furlord | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead, attack2 (dual revolvers). Photo ref: frank.png |
+| furlord | Furlord | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead. Primary attack = dual revolvers (`file`). Coat flash = `abilityFile` (The Flash ability). Photo ref: frank.png |
 | kevin | Kevin | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead. Photo ref: badluckbrian.png |
+| paladins_uncle | Paladin's Uncle | ✅ 320×320, scale 0.5. Sheets: static, attack, dead. Mini-boss (Alley). Giant fake rubber hands. Photo ref: uncle jack.png |
+| landlord | The Landlord | ✅ 320×320, scale 0.5. Sheets: static, attack, dead, attack2 (snake_bite). Mini-boss (Alley). Photo ref: hwang.png |
+| bridge_doctor | The Bridge Doctor | ✅ 320×320, scale 0.5. Sheets: static, attack, dead. Mini-boss (Alley). Photo ref: z.png |
+| rat_king | The Rat King | ✅ 320×320, scale 0.6. Sheets: static, attack, dead. Mini-boss (Alley). Nine rats joined by tail knot. |
 | milk | Milk Brothers (boss) | ✅ Regenerated — 320×320, scale 2.5. Sheets: static, attack (Jug Swing), jet (Milk Jet), special (Lactose Communion), dead. Liam (right brother) has skin-colored eye patch with painted eye. Photo ref: liam and ryan.png |
 
 ### Hero sprite regeneration workflow (Spiral / GPT Image 2.5 Sunburst)
@@ -302,7 +307,7 @@ All core scenes exist. Key ones:
 - `Login.js` / `Lobby.js` / `Select.js` — auth + hero pick flow. Login tabs: "I have a game" / "New game". Register password placeholder: "create a password". Subtitle: "doing a game".
 - `Map.js` — world map, travel, encounters, vote system, node visual states (glow/pulse/dim), scheme panel, party sprites (hero + kevin_static, both at 0.1 scale, solo = hero only). Pan and zoom: see Phones below
 - `Field.js` — real-time trash mob phase. Opens with "GET READY!" → 5→4→3→2→1 countdown (~6s); player movement and Kevin AI blocked during it, mob spawner starts after. **Virtual joystick + attack button** (`src/lib/joystick.js`): desktop = hold+drag base to steer (right-click anywhere = attack); mobile = left thumb joystick, right thumb button. Physics cranked for chaos (low drag, high bounce, big knockback). Attack has frame-based hit window: first 75% of frames = active hit (mob.hp -2, 580px/s knockback); last 25% = recovery bump (mob.hp -0.25, velocity-proportional pushback); no attack = tiny velocity-based scratch. Desktop canvas events suppressed (no context menu, no text selection, no drag). Sprite-based mobs: walk→attack on proximity, death anim→vanish. Win/loss paintings full-screen on exit.
-- `Battle.js` — turn-based boss fight. Party on the left, boss on the right: heroes use their `attack_right` sheets, bosses face left. Actions: Attack, Ability, Guard, Be a Dick. Boss moves weighted-random from `bosses.json`. HP bar under each party member. Hit feedback: white flash + recoil tween + floating damage number (red party / gold boss). Attack name flashes center-screen in gold on each boss move. "Be a Dick" drags Kevin forward with `kevin:drag` anim + tween sequence (struggle → drag → hold → slink back). `item:used` event from HUD routes items in mid-fight.
+- `Battle.js` — turn-based boss fight. Party on the left, boss on the right: heroes use their `attack_right` sheets, bosses face left. Actions: **Attack, Ability, Guard, Dodge, Be a Dick** (5 buttons, 2×2 grid + Be a Dick alone on third row). Dodge sets `_dodge` flag — boss hit against that hero is skipped this round. Ability plays `id:ability` anim from `abilityFile`; each hero has a distinct ability sheet and a `line` field in heroes.json for the log. Boss moves weighted-random from `bosses.json`. HP bar under each party member. Hit feedback: white flash + recoil tween + floating damage number (red party / gold boss). Attack name flashes center-screen in gold on each boss move. "Be a Dick" drags Kevin forward with `kevin:drag` anim + tween sequence (struggle → drag → hold → slink back). `item:used` event from HUD routes items in mid-fight.
 - `Dead.js` — party wipe. Tiered options: **Rejoin ($50)** full heal stay in place (if gold ≥ 50) + **Crawl to Paddy's** (cost scales with resources: free if gold ≥ 50, lose all gold if 0 < gold < 50, lose last item if gold = 0 + items, free floor if truly destitute) + **Bail** (full reset → Select). Crawl revives all party at 15% maxHp, sets currentNode to paddy.
 - `HUD.js` — persistent top overlay, dumpster bag button + live gold display (`$N` right of icon, polls update()), never pauses
 

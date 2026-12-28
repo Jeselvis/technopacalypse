@@ -74,7 +74,7 @@ export default class Battle extends Phaser.Scene {
     this._serverHp   = null
     this._seq        = 0
     this._usedEarly  = []      // items used before the server answered
-    this.buttons = ['Attack', 'Ability', 'Guard', 'Be a Dick'].map(a => {
+    this.buttons = ['Attack', 'Dodge', 'Ability', 'Guard', 'Be a Dick'].map(a => {
       const box = this.add.rectangle(0, 0, 10, 10, 0x2a1a4a).setOrigin(0).setStrokeStyle(1, 0x5a4a7a)
         .setInteractive({ useHandCursor: true }).on('pointerdown', () => this._onAction(a))
       return { box, label: this.add.text(0, 0, a, st).setOrigin(0.5) }
@@ -139,7 +139,7 @@ export default class Battle extends Phaser.Scene {
     const statusH = 100 * f
     const logH    = Phaser.Math.Clamp(v.h * 0.17, 110, 170 * f)
     const clear   = Math.max(80, 66 * v.css)
-    const panelH  = portrait ? PAD + statusH + 10 + logH + PAD + btnH * 2 + 8 + PAD + clear : v.css > 1 ? 156 : 136
+    const panelH  = portrait ? PAD + statusH + 10 + logH + PAD + btnH * 3 + 16 + PAD + clear : v.css > 1 ? 156 : 136
     const top     = bottom - panelH - 4
     this.panel.setPosition(v.x + 4, top).setSize(v.w - 8, panelH)
 
@@ -215,11 +215,13 @@ export default class Battle extends Phaser.Scene {
   act(h, a, out) {
     const hit = n => { this.boss.hp -= n; play(h.s, h.id, 'attack_right'); this._showHit(this.boss.s, n, '#ffc93b', 1); return n }
     if (a === 'Guard') { h.guard = true; out.push(`${h.name} guards.`) }
+    else if (a === 'Dodge') { h._dodge = true; out.push(`${h.name} gets out of the way.`) }
     else if (a === 'Attack') out.push(`${h.name} hits for ${hit(R(h.attack * .8, h.attack * 1.2))}.`)
     else if (a === 'Ability') {
       const ab = h.ability
-      if (ab.heal) { this.party.forEach(p => { if (p.hp > 0) p.hp = Math.min(p.max, p.hp + ab.heal) }); out.push(`${h.name}: ${ab.name}. Party heals ${ab.heal}.`) }
-      else out.push(`${h.name}: ${ab.name}, ${hit(R(...ab.damage))} damage.`)
+      play(h.s, h.id, 'ability')
+      if (ab.heal) { this.party.forEach(p => { if (p.hp > 0) p.hp = Math.min(p.max, p.hp + ab.heal) }); out.push(ab.line ?? `${h.name}: ${ab.name}. Party heals ${ab.heal}.`) }
+      else out.push(ab.line ?? `${h.name}: ${ab.name}, ${hit(R(...ab.damage))} damage.`)
       if (ab.selfDamage) h.hp -= ab.selfDamage
     } else {
       const k = this.party.find(p => p.id === 'kevin' && p.hp > 0)
@@ -237,7 +239,7 @@ export default class Battle extends Phaser.Scene {
     if (this.busy) return
     this.busy = true
     const out = []
-    const picks = this.party.map((h, i) => [h, i === 0 ? choice : pick(['Attack', 'Attack', 'Ability', 'Guard'])])
+    const picks = this.party.map((h, i) => [h, i === 0 ? choice : pick(['Attack', 'Attack', 'Ability', 'Guard', 'Dodge'])])
     if (this.party[0].hp <= 0) picks.shift()
     picks.sort((a, b) => (b[1] === 'Guard') - (a[1] === 'Guard'))
     for (const [h, a] of picks) if (h.hp > 0 && this.boss.hp > 0) this.act(h, a, out)
@@ -635,7 +637,7 @@ export default class Battle extends Phaser.Scene {
         this.timerText.setText(`${this._timerSec}s`)
         if (this._timerSec <= 0) {
           this._stopPickPhase()
-          const actions = ['Attack', 'Attack', 'Attack', 'Ability', 'Guard']
+          const actions = ['Attack', 'Attack', 'Attack', 'Ability', 'Guard', 'Dodge']
           this._submitPick(actions[Math.floor(Math.random() * actions.length)])
         }
       }
@@ -665,9 +667,12 @@ export default class Battle extends Phaser.Scene {
       const h = this.party.find(p => p.key === key)
       if (!h || h.hp <= 0) continue
 
-      if (action === 'Attack' || (action === 'Ability' && damage > 0)) {
+      if (action === 'Attack' || (action === 'Ability' && damage > 0 && !this.party.find(p => p.key === key)?.ability?.heal)) {
         play(h.s, h.id, 'attack_right')
         if (damage > 0) this._showHit(this.boss.s, damage, '#ffc93b', 1)
+      }
+      if (action === 'Ability') {
+        play(h.s, h.id, 'ability')
       }
       if (healed > 0) {
         this.party.filter(p => (hpAfter.party[p.key] ?? 0) > 0)
