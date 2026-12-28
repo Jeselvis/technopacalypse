@@ -938,8 +938,7 @@ export default class Map extends Phaser.Scene {
   // Called by Field scene when combat ends
   resumeTravel({ path, idx, targetId, survived }) {
     if (!survived) {
-      this.traveling = false
-      this.hintText.setText('the gang regroups...')
+      this._wakeUpBack()
       return
     }
     // Fight came from stirring things up at a location, not from the road — nowhere to resume to
@@ -948,6 +947,19 @@ export default class Map extends Phaser.Scene {
       return
     }
     this.stepAlongPath(path, idx + 1, targetId)
+  }
+
+  // Lost a street fight: back to the last place you were, a little worse for wear
+  _wakeUpBack() {
+    const node = this.mapData.nodes.find(n => n.id === this.currentNode)
+    this.traveling = false
+    this.partyDot.setPosition(node.x, node.y)
+    this.ring.setPosition(node.x, node.y)
+    this._frameMap()
+    this.cameras.main.flash(900, 255, 255, 255)
+    presence.share({ location: node.name })
+    this.updateNodeStates()
+    this.hintText.setText(`you wake up at ${node.name}. nobody wants to talk about it.`)
   }
 
   async arriveAt(nodeId) {

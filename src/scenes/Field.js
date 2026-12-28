@@ -5,7 +5,7 @@ import { makeActor, resizeActor, play } from '../actors.js'
 import { mobPool, queueField, registerAnims } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
 import { followScreen, fillRect } from '../lib/viewport.js'
-import { getActiveParty, updateMember, getChaosLevel } from '../lib/gameState.js'
+import { getActiveParty, updateMember, getChaosLevel, reviveParty, CRAWL_HP } from '../lib/gameState.js'
 import Joystick from '../lib/joystick.js'
 import { field as ablyField } from '../lib/ably.js'
 
@@ -678,6 +678,7 @@ export default class Field extends Phaser.Scene {
       targets: txt, alpha: 1, duration: 400, delay: 500,
       onComplete: () => {
         this.time.delayedCall(2200, () => {
+          if (!survived) reviveParty(CRAWL_HP)
           if (this.returnTo === 'Map') {
             const mapScene = this.scene.get('Map')
             this.scene.stop('Field')

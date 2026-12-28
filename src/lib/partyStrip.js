@@ -164,10 +164,10 @@ function _bar({ pct }) {
   return bar
 }
 
+const STATUS = { down: 'on the floor', bad: 'basically dead', hurt: 'been better', good: 'fine' }
+
 function _condition(pct) {
   if (pct === null) return ['unknown', 'nobody knows']
-  if (pct === 0)    return ['down',    'on the floor']
-  if (pct <= 0.25)  return ['bad',     'basically dead']
-  if (pct <= 0.6)   return ['hurt',    'been better']
-  return ['good', 'fine']
+  const mood = GS.condition(pct)
+  return [mood, STATUS[mood]]
 }
