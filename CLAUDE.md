@@ -84,6 +84,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 - `mob: true`: all anims register as looped (attack loops while in range). Also enables walk anim.
 - Idle = static texture. Attack = Phaser auto-switches texture via AnimationFrame.textureKey — no manual setTexture needed.
 - All sheets are **4 columns × 2 rows = 8 frames** (mobs may vary, use deadFrames)
+- Generated sheets often spill over the 320 grid (a foot or a book lands in the next frame). Move each frame into a bigger cell instead of cropping, and set `frameWidth`/`frameHeight` to match. The standing picture must be as tall as `frameHeight`. The four mini bosses from 2026-12-28 are 336 tall and 368 to 464 wide
 - Sprite origin is **(0.5, 1)** (bottom-center) — prevents vertical jump on texture swap
 - Shadow ellipse created before sprite (renders beneath), synced to sprite position each frame in update()
 

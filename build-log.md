@@ -4,6 +4,13 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-28 — Four mini bosses
+
+- **Paladin's Uncle, The Landlord, The Rat King** (Alley) and **The Bridge Doctor** (Under the Bridge). Each has a lead-in under Stir Things Up with ways out that aren't fighting. Art by Tim with Spiral.
+- **Cut-off frames:** the sheets spilled over their 320 grid, so feet and props were clipped or showed up in the next frame. Every frame now sits in a wider cell, with the feet on one line. Nothing was repainted.
+- **Bosses standing back up:** a boss hit just before dying went back to its standing picture after the death animation. `play()` in `actors.js` now only reacts to its own animation ending.
+- **"{target}" in boss lines:** only the first one was filled in, so Artemis and The Snail showed the raw word. Fixed in `Battle.js` and `battleHandler.js`.
+
 ## 2026-12-28 — "Stir Things Up" gets a real mix, driven by chaos
 
 **What was wrong:** the Alley had one fixed outcome per angle. Outcomes that called for a fight started nothing. Chaos was only counted on the phone that caused it. Beating a location's boss was recorded under the boss's name, so nothing was ever cleared and the road past Ocean Shore never opened. Gold and items won were wiped by the next inventory sync. Attack buffs and "skip an encounter" were stored and never used.
