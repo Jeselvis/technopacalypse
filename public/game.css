@@ -888,6 +888,68 @@ input:focus { border-color: var(--green); }
 .pd-item-btns { grid-column: 1 / -1; display: flex; gap: 0.5em; margin-top: 0.4em; }
 .pd-item-btns .pd-btn { min-height: 2.6em; padding: 0.4em; }
 
+/* ── Party strip (src/lib/partyStrip.js) ──────────────────────────────────── */
+/* Upright phone: across the top. Everything else: top right, beside the chat panel. */
+.party-strip {
+  position: fixed; top: 8px; right: 276px;
+  display: flex; gap: 6px;
+  padding: 5px 7px;
+  background: rgba(18, 8, 34, 0.88); border: 1px solid var(--border);
+  font-family: var(--font);
+  cursor: pointer;
+  z-index: 19;   /* chat slides over it */
+}
+.party-strip.hidden { visibility: hidden; }   /* still measurable, unlike display: none */
+.party-strip:hover, .party-strip:active { border-color: var(--gold); }
+
+.hp-good {  --hp: var(--green); }
+.hp-hurt {  --hp: var(--gold); }
+.hp-bad  {  --hp: var(--danger); }
+.hp-down, .hp-unknown { --hp: var(--muted); }
+
+.ps-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 46px; }
+.ps-face {
+  display: flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px;
+  background: var(--bg) 50% 3% / 215% no-repeat;   /* zoomed in on the head */
+  border: 2px solid var(--hp);
+  color: var(--muted); font-size: 18px;
+}
+.hp-down .ps-face { filter: grayscale(1) brightness(0.55); }
+.ps-bar  { display: block; width: 100%; height: 6px; background: #3a2454; }
+.ps-fill { display: block; height: 100%; background: var(--hp); transition: width 0.4s; }
+.ps-name {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--text); font-size: 11px; line-height: 1.2;
+}
+
+@media (pointer: coarse) { .party-strip { right: 8px; } }
+@media (pointer: coarse) and (orientation: portrait) {
+  .party-strip { right: auto; left: 50%; transform: translateX(-50%); }
+  .ps-cell { width: min(56px, 15.5vw); }
+  .ps-face { width: 44px; height: 44px; }
+}
+
+/* The page behind it */
+.pd-party  { display: grid; gap: 0.6em; text-align: left; }
+.pd-member {
+  display: grid; grid-template-columns: 3.6em 1fr; gap: 0.35em 0.8em; align-items: center; align-content: start;
+  padding: 0.7em; background: var(--bg); border: 1px solid var(--border);
+}
+.pd-member > :not(.ps-face, .pd-member-info) { grid-column: 1 / -1; }
+.pd-member .ps-face  { width: 3.6em; height: 3.6em; font-size: inherit; }
+.pd-member-info      { min-width: 0; overflow-wrap: anywhere; }
+.pd-member-status    { color: var(--hp); font-size: 0.85em; margin-top: 0.2em; }
+.pd-member.hp-down .pd-member-status, .pd-member.hp-unknown .pd-member-status { color: #a898c8; }
+.pd-member-hp        { display: flex; align-items: center; gap: 0.7em; white-space: nowrap; }
+.pd-member-hp .ps-bar { height: 0.6em; }
+.pd-member-stats     { color: #c8b8e8; font-size: 0.85em; }
+@media (orientation: landscape) { .pd-party { grid-template-columns: repeat(2, 1fr); font-size: 0.9em; } }
+@media (pointer: fine) {
+  .pd-checkup { font-size: 17px; }
+  .pd-checkup .pd-actions { max-width: 20em; }
+}
+
 /* ── Choices and shop on phones: fill the screen, everything bigger ───────── */
 @media (max-width: 600px), (max-height: 500px), (pointer: coarse) {
   .se-overlay, .shop-overlay { font-size: clamp(17px, 4.8vmin, 28px); }

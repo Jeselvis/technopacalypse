@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import InventoryPanel from '../lib/inventoryPanel.js'
 import * as GS from '../lib/gameState.js'
+import { presence } from '../lib/ably.js'
 import { viewRect, centerUiCamera } from '../lib/viewport.js'
 
 // Always-on-top scene. Never paused. Never stopped.
@@ -12,6 +13,7 @@ export default class HUD extends Phaser.Scene {
 
   create() {
     this.inventoryPanel = new InventoryPanel(this)
+    this._shareHp()
 
     // Dumpster icon — bottom-left, 54px, well clear of chat panel
     const SIZE = 54
@@ -72,6 +74,19 @@ export default class HUD extends Phaser.Scene {
     this.scale.on('resize', layout)
     this.events.once('shutdown', () => this.scale.off('resize', layout))
     layout()
+  }
+
+  // Your HP lives in this browser, so tell the room whenever it changes. Here
+  // because the HUD is the one scene that's always running, fights included.
+  _shareHp() {
+    let last = GS.getHp(this.registry.get('heroId'))
+    const onChange = () => {
+      const hp = GS.getHp(this.registry.get('heroId'))
+      if (hp !== last) presence.share({ hp })
+      last = hp
+    }
+    GS.onChange(onChange)
+    this.events.once('shutdown', () => GS.offChange(onChange))
   }
 
   update() {

@@ -6,7 +6,7 @@ let channel = null
 let _roomCode  = null
 let _userId    = null
 let _username  = null
-let _heroId    = null
+let _me        = {}     // what the room knows about you: { username, heroId, location, hp }
 
 // ── Init ───────────────────────────────────────────────────────────────────
 
@@ -35,7 +35,8 @@ export async function connect(userId, username, roomCode) {
   })
   channel = client.channels.get(`room:${roomCode}`)
 
-  await channel.presence.enter({ username })
+  _me = { username }
+  await channel.presence.enter(_me)
 }
 
 export function disconnect() {
@@ -104,19 +105,19 @@ export const votes = {
 // ── Presence ───────────────────────────────────────────────────────────────
 
 export const presence = {
+  // Fires with the current members, then on every change. Returns an unsubscribe.
   on(fn) {
-    // Fire immediately with current members, then on every change
-    channel.presence.get().then(members => fn(members))
-    channel.presence.subscribe(() => {
-      channel.presence.get().then(members => fn(members))
-    })
+    let live = true
+    const update = () => channel.presence.get().then(members => { if (live) fn(members) })
+    update()
+    channel.presence.subscribe(update)
+    return () => { live = false; channel?.presence.unsubscribe(update) }
   },
-  setHero(heroId) {
-    _heroId = heroId
-    channel?.presence.update({ username: _username, heroId: _heroId })
-  },
-  updateLocation(locationName) {
-    channel?.presence.update({ username: _username, heroId: _heroId, location: locationName })
+  // Tell the room something about you: { heroId, location, hp }.
+  // Ably replaces the whole record each time, so anything not passed is kept from before.
+  share(patch) {
+    _me = { ..._me, ...patch }
+    channel?.presence.update(_me)
   }
 }
 

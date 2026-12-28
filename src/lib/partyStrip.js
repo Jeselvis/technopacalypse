@@ -1,0 +1,173 @@
+// Who's in the gang and how they're holding up. A row of faces with HP bars that
+// stays on the map; tap it for a page with everyone's numbers.
+//
+// Your HP comes from this browser's game state. Everyone else's comes from Ably
+// presence, which HUD.js keeps up to date. Kevin is the exception: each browser
+// plays its own Kevin, so the one shown here is yours.
+
+import { presence } from './ably.js'
+import { abilityText } from './heroCarousel.js'
+import { keepTouches, make, openPhoneDialog } from './phoneDialog.js'
+import { isTouch, pxPerCss } from './viewport.js'
+import * as GS from './gameState.js'
+
+const KEVIN_ID = 'kevin-bot'
+
+export default class PartyStrip {
+  // scene: the Map. The strip hides while it sleeps and goes away when it stops.
+  constructor(scene) {
+    this._scene   = scene
+    this._heroes  = scene.cache.json.get('heroes')
+    this._sprites = scene.cache.json.get('sprites')
+    this._members = []
+    this._page    = null
+
+    this._el = make('button', 'party-strip')
+    this._el.setAttribute('aria-label', 'The gang: HP and stats')
+    this._el.addEventListener('click', () => this._openPage())
+    keepTouches(this._el)
+    document.body.append(this._el)
+
+    const draw = () => this._draw()
+    const hide = () => this._el.classList.add('hidden')
+    const show = () => this._el.classList.remove('hidden')
+    GS.onChange(draw)
+    const unsubscribe = presence.on(members => { this._members = members; draw() })
+    scene.events.on('sleep', hide)
+    scene.events.on('wake', show)
+    scene.events.once('shutdown', () => {
+      GS.offChange(draw)
+      unsubscribe()
+      scene.events.off('sleep', hide)
+      scene.events.off('wake', show)
+      this._el.remove()
+    })
+    draw()
+  }
+
+  // Nothing tappable may end up under the strip. On a phone it covers this much,
+  // in canvas pixels: across the top when upright, the right corner when sideways.
+  // Desktop has room to spare, so it counts as nothing there.
+  area() {
+    if (!isTouch()) return { left: 0, right: 0, bottom: 0 }
+    const { left, right, bottom } = this._el.getBoundingClientRect()
+    const k = pxPerCss(this._scene)
+    return { left: left * k, right: right * k, bottom: bottom * k }
+  }
+
+  // Height to keep clear when upright
+  headroom() { return this._upright() ? this.area().bottom : 0 }
+
+  // Width to keep clear on the right when sideways
+  sideroom() { return this._upright() || !isTouch() ? 0 : this._scene.scale.gameSize.width - this.area().left }
+
+  _upright() {
+    const { width, height } = this._scene.scale.gameSize
+    return height > width
+  }
+
+  // ── Who's here ─────────────────────────────────────────────────────────────
+
+  _people() {
+    const { registry } = this._scene
+    const myId   = registry.get('userId')
+    const heroId = registry.get('heroId')
+    const people = [this._person('you', heroId, GS.getHp(heroId), this._scene.traveling ? null : this._scene._nodeName())]
+
+    // Someone who just rejoined is listed twice for a while. Keep the newest.
+    const latest = {}
+    for (const m of this._members) {
+      if (m.clientId === myId || m.clientId === KEVIN_ID) continue
+      if (!(latest[m.clientId]?.timestamp > m.timestamp)) latest[m.clientId] = m
+    }
+    for (const id of Object.keys(latest).sort()) {
+      const { username, heroId, hp, location } = latest[id].data ?? {}
+      people.push(this._person(username ?? 'somebody', heroId, hp, location))
+    }
+
+    const kevin = this._person('Kevin', 'kevin', GS.getHp('kevin'))
+    kevin.where = 'with you'
+    if (kevin.hp > 0) kevin.status = "says he's fine"
+    return [...people, kevin]
+  }
+
+  _person(name, heroId, hp, location) {
+    const hero = this._heroes.find(h => h.id === heroId)
+    const pct  = hero && Number.isFinite(hp) ? Math.min(1, Math.max(0, hp / hero.hp)) : null
+    const [mood, status] = !hero ? ['unknown', 'still picking a character'] : _condition(pct)
+    return {
+      name, hero, hp, pct, mood, status,
+      where: !hero || location === undefined ? '' : location ?? 'on the road'
+    }
+  }
+
+  // ── Drawing ────────────────────────────────────────────────────────────────
+
+  _draw() {
+    const people = this._people()
+    const now = JSON.stringify(people)
+    if (now === this._last) return   // game state changes often, usually not about this
+    this._last = now
+
+    const joined = this._el.childElementCount && this._el.childElementCount !== people.length
+    this._el.replaceChildren(...people.map(p => {
+      const cell = make('span', `ps-cell hp-${p.mood}`)
+      cell.append(this._face(p), _bar(p), make('span', 'ps-name', p.name))
+      return cell
+    }))
+    this._page?.replaceChildren(...people.map(p => this._card(p)))
+    if (joined) this._scene.stripResized()
+  }
+
+  _face({ hero }) {
+    const face = make('span', 'ps-face', hero ? '' : '?')
+    if (hero) face.style.backgroundImage = `url("assets/${this._sprites[hero.id].staticFile}")`
+    return face
+  }
+
+  _openPage() {
+    this._page = make('div', 'pd-party')
+    this._page.append(...this._people().map(p => this._card(p)))
+    const { el } = openPhoneDialog(this._scene, {
+      title:    'The Gang Gets a Checkup',
+      subtitle: 'nobody here is a doctor',
+      body:     [this._page],
+      actions:  [{ label: "We're Fine", kind: 'go', onTap: () => { this._page = null } }]
+    })
+    el.classList.add('pd-wide', 'pd-checkup')
+  }
+
+  _card(p) {
+    const card = make('div', `pd-member hp-${p.mood}`)
+    const info = make('div', 'pd-member-info')
+    info.append(make('div', 'pd-item-name', p.name))
+    if (p.hero && p.hero.name !== p.name) info.append(make('div', 'pd-item-desc', p.hero.name))
+    info.append(make('div', 'pd-member-status', [p.status, p.where].filter(Boolean).join(' · ')))
+    card.append(this._face(p), info)
+    if (!p.hero) return card
+
+    const hp = make('div', 'pd-member-hp')
+    hp.append(_bar(p), make('span', '', `${p.pct === null ? '?' : Math.ceil(p.hp)}/${p.hero.hp} HP`))
+    const { attack, speed, ability } = p.hero
+    card.append(hp,
+      make('div', 'pd-member-stats', `ATK ${attack} · SPD ${speed}`),
+      make('div', 'pd-item-desc', `${ability.name}: ${abilityText(ability)}`))
+    return card
+  }
+}
+
+function _bar({ pct }) {
+  const bar  = make('span', 'ps-bar')
+  const fill = make('span', 'ps-fill')
+  fill.style.width = `${(pct ?? 0) * 100}%`
+  bar.append(fill)
+  return bar
+}
+
+function _condition(pct) {
+  if (pct === null) return ['unknown', 'nobody knows']
+  if (pct === 0)    return ['down',    'on the floor']
+  if (pct <= 0.25)  return ['bad',     'basically dead']
+  if (pct <= 0.6)   return ['hurt',    'been better']
+  return ['good', 'fine']
+}

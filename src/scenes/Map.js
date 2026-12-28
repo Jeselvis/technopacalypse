@@ -5,6 +5,7 @@ import { gameEvents } from '../lib/socket.js'
 import { setChatRoomCode, setChatHero, kevinMessage } from '../lib/chatPanel.js'
 import LocationMap from '../lib/locationMap.js'
 import InventoryPanel from '../lib/inventoryPanel.js'
+import PartyStrip from '../lib/partyStrip.js'
 import SchemePanel from '../lib/schemePanel.js'
 import { evaluate as evalEvents } from '../systems/EventSystem.js'
 import { initReactiveEvents } from '../systems/EventBus.js'
@@ -45,13 +46,13 @@ export default class Map extends Phaser.Scene {
     if (heroId) this.registry.set('heroId', heroId)
     const resolvedHero = heroId ?? this.registry.get('heroId')
     setChatHero(resolvedHero)
-    presence.setHero(resolvedHero)
 
     this._setupCameras()
     if (this.textures.exists('bg_map')) this._world(this.add.image(480, 270, 'bg_map').setDisplaySize(960, 540))
     this.mapData     = this.cache.json.get('map')
     this.currentNode = this.registry.get('currentNode') ?? this.mapData.start
     this.traveling   = false
+    presence.share({ heroId: resolvedHero, location: this._nodeName(), hp: GS.getHp(resolvedHero) })
     this.pendingVotes = {}   // userId → nodeId (local mirror of server votes)
 
     const roomCode = this.registry.get('roomCode')
@@ -77,6 +78,7 @@ export default class Map extends Phaser.Scene {
     this.events.on('panel:closed', () => { this.panelOpen = false; this.updateNodeStates() })
     this.panelOpen = false
 
+    this.partyStrip = new PartyStrip(this)
     this.drawMap()
     this.drawParty()
     this.drawUI()
@@ -160,6 +162,13 @@ export default class Map extends Phaser.Scene {
     this.locationPanel?.relayout()
   }
 
+  // Someone joined or left, so the party strip covers more or less than before
+  stripResized() {
+    this._placeHint()
+    this.locationPanel.relayout()
+    if (!this.traveling) this._setView(this.view.x, this.view.y, this.view.zoom)
+  }
+
   _zoomLimits() {
     const { width, height } = this.scale.gameSize
     const fit = Math.min(width / BASE_W, height / BASE_H)
@@ -180,16 +189,30 @@ export default class Map extends Phaser.Scene {
     const { width, height } = this.scale.gameSize
     const zoom = Math.min(width / (x2 - x1 + 140), height / (y2 - y1 + 160))
     this._setView((x1 + x2) / 2, (y1 + y2) / 2, Phaser.Math.Clamp(zoom, fit, fill))
+
+    // Slide the map down if somewhere you can go sits under the party strip
+    const strip = this.partyStrip.area()
+    const reach = TAP_R * pxPerCss(this)
+    const hidden = near.map(n => {
+      const at = this.view.zoom * (n.x - this.view.x) + width / 2
+      if (at < strip.left - reach || at > strip.right + reach) return 0
+      return strip.bottom + reach - (this.view.zoom * (n.y - this.view.y) + height / 2)
+    })
+    const slide = Math.max(0, ...hidden)
+    if (slide) this._setView(this.view.x, this.view.y - slide / this.view.zoom, this.view.zoom)
   }
 
   _setView(x, y, zoom) {
     const { width, height } = this.scale.gameSize
     const halfW = width / zoom / 2, halfH = height / zoom / 2
-    // On touch the map can lift clear of the bag and chat buttons along the bottom
+    // On touch the map can lift clear of the bag and chat buttons along the bottom,
+    // and drop clear of the party strip along the top
     const lift = isTouch() ? 70 * pxPerCss(this) / zoom : 0
+    const drop = isTouch() ? (this.partyStrip.area().bottom + TAP_R * pxPerCss(this)) / zoom : 0
     // Keep the map edge at the screen edge; center it on an axis it doesn't fill
     const cx = halfW * 2 >= BASE_W ? BASE_W / 2 : Phaser.Math.Clamp(x, halfW, BASE_W - halfW)
-    const cy = halfH * 2 >= BASE_H ? BASE_H / 2 : Phaser.Math.Clamp(y, halfH, BASE_H - halfH + lift)
+    const top = halfH - drop, bottom = BASE_H - halfH + lift
+    const cy = top > bottom ? BASE_H / 2 : Phaser.Math.Clamp(y, top, bottom)
     this.view = { x: cx, y: cy, zoom }
     this.cameras.main.setZoom(zoom).centerOn(cx, cy)
 
@@ -366,6 +389,8 @@ export default class Map extends Phaser.Scene {
       y: v.y + height / 2 + (y - this.view.y) * this.view.zoom
     }
   }
+
+  _nodeName() { return this.mapData.nodes.find(n => n.id === this.currentNode)?.name }
 
   // ── Visibility helpers ────────────────────────────────────────────────────
 
@@ -593,11 +618,13 @@ export default class Map extends Phaser.Scene {
     this._drawPin()
   }
 
-  // Desktop: bottom left. Touch: top center, clear of the bag and chat buttons.
+  // Desktop: bottom left. Touch: top center, clear of the bag and chat buttons,
+  // and under the party strip (upright) or beside it (sideways).
   _placeHint() {
     if (!isTouch() || !this.hintText) return
     const v = viewRect(this)
-    this.hintText.setOrigin(0.5, 0).setPosition(BASE_W / 2, v.y + 14).setWordWrapWidth(v.w - 32)
+    this.hintText.setOrigin(0.5, 0).setPosition(BASE_W / 2, v.y + 14 + this.partyStrip.headroom())
+      .setWordWrapWidth(v.w - 32 - 2 * this.partyStrip.sideroom())
   }
 
   _drawPin() {
@@ -828,7 +855,7 @@ export default class Map extends Phaser.Scene {
     this._myVote   = null
     this._renderMyVote()
     this._closeVoteDialog()
-    presence.updateLocation(null)   // clear location while on the road
+    presence.share({ location: null })   // clear location while on the road
     this.locationPanel._destroy()   // close panel, no 'panel:closed' event (travel owns the state now)
     this.pendingVotes = {}
     this.renderVotePips()
@@ -942,7 +969,7 @@ export default class Map extends Phaser.Scene {
 
     const node   = this.mapData.nodes.find(n => n.id === nodeId)
     const heroId = this.registry.get('heroId')
-    presence.updateLocation(node.name)
+    presence.share({ location: node.name })
 
     if (node.type === 'boss') {
       // Brief pause before launching battle

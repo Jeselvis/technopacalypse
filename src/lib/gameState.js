@@ -52,6 +52,10 @@ function set(patch) {
   _reg?.set(KEY, { ..._reg.get(KEY), ...patch })
 }
 
+// Run fn after every change to the game state
+export function onChange(fn)  { _reg.events.on('changedata-' + KEY, fn) }
+export function offChange(fn) { _reg.events.off('changedata-' + KEY, fn) }
+
 // ── Gold ──────────────────────────────────────────────────────────────────
 
 export function getGold()         { return get()?.gold ?? 0 }
@@ -143,6 +147,12 @@ export function logItem(action, itemId, actor = 'player') {
 
 export function getParty()        { return get()?.party ?? [] }
 export function getActiveParty()  { return getParty().filter(p => p.inParty && p.alive) }
+
+// A boss fight can leave a knocked-out hero below zero
+export function getHp(id) {
+  const p = getParty().find(m => m.id === id)
+  return p ? Math.max(0, p.hp) : null
+}
 
 export function updateMember(id, patch) {
   set({ party: getParty().map(p => p.id === id ? { ...p, ...patch } : p) })
