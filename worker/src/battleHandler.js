@@ -333,7 +333,7 @@ function _playRound(session, picks) {
       }
 
       const targetName = bossMove.aoe ? 'everyone' : targets[0].name
-      log.push(`${bossMove.name}: ${(bossMove.line ?? '').replace('{target}', targetName)}${totalDmg ? ` ${totalDmg}.` : ''}`)
+      log.push(`${bossMove.name}: ${(bossMove.line ?? '').replaceAll('{target}', targetName)}${totalDmg ? ` ${totalDmg}.` : ''}`)
     }
   }
 
