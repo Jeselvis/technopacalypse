@@ -809,6 +809,7 @@ export default class Field extends Phaser.Scene {
     if (this.done) return
     this.done = true
     this.joystick?.destroy()
+    this.fightId = this.net?.id
     this.net?.close()
     this.players.filter(p => !p.isPeer).forEach(p => {
       // Survived: downed members crawl back with 1 HP. Lost: keep 0.
@@ -841,7 +842,7 @@ export default class Field extends Phaser.Scene {
             const mapScene = this.scene.get('Map')
             this.scene.stop('Field')
             this.scene.wake('Map')
-            mapScene.resumeTravel({ ...this.resumePath, survived })
+            mapScene.resumeTravel({ ...this.resumePath, survived, fight: this.fightId })
           } else if (!survived) {
             this.scene.start('Map')
           } else {

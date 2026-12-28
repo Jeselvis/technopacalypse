@@ -2187,7 +2187,6 @@
       },
       {
         "label": "Help him.",
-        "schemeRequired": "aggressive",
         "effects": [
           {
             "type": "item_grant",

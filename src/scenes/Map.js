@@ -502,6 +502,7 @@ export default class Map extends Phaser.Scene {
     const { nodes, edges } = this.mapData
     const { getReachable } = await import('../systems/LocationSystem.js')
     const allReachable = await getReachable(this.currentNode)
+    if (this.sys.getStatus() >= Phaser.Scenes.SHUTDOWN) return   // a boss fight started meanwhile
 
     // Filter reachable to only visible nodes
     this._reachableSet = new Set(allReachable.filter(id => {
@@ -963,8 +964,8 @@ export default class Map extends Phaser.Scene {
     if (this.traveling || this._fight || this._battling || !this.sys.isActive()) return
     this._closePanels()
     const nodeId = this.currentNode, chaos = GS.getChaosLevel(nodeId)
-    this._spoils = win ?? null
     this._fight  = newFight('here:' + nodeId, mobs)
+    this._spoils = win ? { fight: this._fight.id, win } : null
     if (this.registry.get('roomCode')) announce(this._fight, nodeId, chaos)
     this._launchField(null, nodeId, chaos)
   }
@@ -1029,8 +1030,9 @@ export default class Map extends Phaser.Scene {
   }
 
   // Called by Field scene when combat ends
-  resumeTravel({ path, idx, targetId, survived }) {
-    const spoils = this._spoils
+  resumeTravel({ path, idx, targetId, survived, fight }) {
+    // If a friend started one at the same moment and we ended up in theirs, they get paid
+    const spoils = (!fight || fight === this._spoils?.fight) && this._spoils?.win
     this._fight = this._spoils = null
     if (!survived) {
       this._wakeUpBack()
