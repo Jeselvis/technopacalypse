@@ -14,7 +14,7 @@ const TRIES       = 6
 // Every write only goes through if nobody else has changed the row since we read it;
 // otherwise read it again and redo the work.
 //
-// session_data: { bossMax, bossMoves[], goldReward, winText, loseText, roster[], rev, roundAt, seq, dodging[] }
+// session_data: { bossMax, bossMoves[], goldReward, winText, loseText, nodeId, roster[], rev, roundAt, seq, dodging[] }
 //   rev goes up when the roster changes, seq whenever anybody's HP might have. Messages
 //   can arrive out of order, so phones ignore HP with a lower seq than they already have.
 // roster[]:     { key, userId?, id, name, maxHp, attack, ability }
@@ -39,7 +39,8 @@ function _state(session) {
   return {
     bossId: session.boss_id, bossHp: session.boss_hp, bossMax: data.bossMax,
     partyHp: JSON.parse(session.party_hp), roster: data.roster, rev: data.rev, seq: data.seq,
-    round: session.round, status: session.status
+    round: session.round, status: session.status,
+    nodeId: data.nodeId, live: _isLive(session, session.boss_id)
   }
 }
 
@@ -55,7 +56,8 @@ export async function handleBattleState(url, env) {
 export async function handleBattleStart(request, env, payload) {
   // boss: { bossMax, bossMoves[], goldReward, winText, loseText }
   // me, kevin, helpers[]: { id, name, hp, maxHp, attack, ability }
-  const { roomCode, bossId, nodeId, boss, me, kevin, helpers = [] } = await request.json()
+  // join: only if it's still going, never start a new one
+  const { roomCode, bossId, nodeId, boss, me, kevin, helpers = [], join } = await request.json()
   if (!roomCode || !bossId || !boss || !me || !kevin) return _json({ error: 'Missing fields' }, 400)
   const channel = `room:${roomCode}`
 
@@ -74,8 +76,10 @@ export async function handleBattleStart(request, env, payload) {
       return _json(state)
     }
 
+    if (join) return _json({ error: 'That fight is over' }, 409)
+
     const seq     = session ? JSON.parse(session.session_data).seq ?? 0 : 0   // carries on, like rounds do
-    const data    = { ...boss, roster: [], rev: 0, seq }
+    const data    = { ...boss, nodeId, roster: [], rev: 0, seq }
     const partyHp = {}
     for (const h of [...helpers.slice(0, PARTY_SIZE - 2), kevin]) _add(data, partyHp, h.id, h)
     _join(data, partyHp, payload.sub, me)

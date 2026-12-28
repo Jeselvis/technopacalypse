@@ -94,6 +94,13 @@ export async function saveLoot(roomCode, { gold, items }) {
 
 // ── Boss fights ────────────────────────────────────────────────────────────
 
+// The room's fight, or null. live: still going, so you can join it.
+export async function fetchBattle(roomCode) {
+  const res = await fetch(`/api/battle/state?room=${roomCode}`, { headers: authHeader() })
+  if (!res.ok) throw new Error(`Battle fetch failed (${res.status})`)
+  return (await res.json()).session
+}
+
 // what: 'start' (or join) | 'pick' | 'item'
 export async function battleRequest(what, body) {
   const res  = await fetch(`/api/battle/${what}`, {

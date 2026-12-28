@@ -19,6 +19,7 @@ import * as GS from '../lib/gameState.js'
 import { isTouch, useScreenCanvas, useBaseCanvas, viewRect, centerUiCamera, pxPerCss, BASE_W, BASE_H } from '../lib/viewport.js'
 import { getLeg, standAt, restoreSpot } from '../lib/whereabouts.js'
 import { showIn, isOver } from '../lib/fieldNet.js'
+import { fetchBattle } from '../lib/api.js'
 import { onBack } from '../lib/ably.js'
 
 const NODE_R   = 10
@@ -879,10 +880,14 @@ export default class Map extends Phaser.Scene {
   // location, in their street fight, or in their boss fight.
 
   _keepTogether() {
-    if (!this._settled) this.time.delayedCall(5000, () => this._settle())   // no word on who's here
+    const missed = this.registry.get('missedFight')   // we just came from it
+    this.registry.remove('missedFight')
+    if (this._settled) { if (!missed) this._findFight() }
+    else this.time.delayedCall(5000, () => this._settle())   // no word on who's here
 
     const offBack = onBack(() => {
       this._regroup()
+      this._findFight()
       setTimeout(() => this._leaveDeadFight(), 3000)   // time to hear from the others. Our own clock stops while we sleep.
     })
     this.events.once('shutdown', offBack)
@@ -895,6 +900,7 @@ export default class Map extends Phaser.Scene {
     this.registry.set('settled', true)
     if (this._gang()) return this._joinGang()
     presence.share({ leg: getLeg(this.registry) })
+    this._findFight()
   }
 
   // Everyone else who's out playing: [{ id, node, leg, trip, fight, ... }]. Right after a
@@ -945,6 +951,7 @@ export default class Map extends Phaser.Scene {
     }
     if (fight && !isOver(fight.fight)) return this._joinLate(fight)
     if (this._gangOnRoad()) this.hintText.setText(LEFT_BEHIND)
+    this._findFight()
   }
 
   // No arrival events: the gang already had those
@@ -988,6 +995,22 @@ export default class Map extends Phaser.Scene {
     this.traveling = false
     const gang = this._gang()
     this._standWith(nodeId, gang?.node === nodeId ? gang.leg : getLeg(this.registry) + 1)
+    this._findFight()
+  }
+
+  // Is there a boss fight we should be in? True if we're off to it, null if nobody can say.
+  async _findFight() {
+    const roomCode = this.registry.get('roomCode')
+    if (!roomCode) return null
+    let fight
+    try { fight = await fetchBattle(roomCode) } catch { return null }
+    if (!fight?.live || !this._settled || !this.sys.isActive() || this.traveling || this._fight || this._battling) return false
+
+    const here = new Set([this.registry.get('userId'), ...this._others().map(o => o.id)])
+    if (!fight.roster.some(h => here.has(h.userId))) return false   // left over from people who quit
+    if (fight.nodeId && fight.nodeId !== this.currentNode) this._standWith(fight.nodeId, getLeg(this.registry))
+    this._startBattle(this.registry.get('heroId'), fight.bossId, true)
+    return true
   }
 
   // We were gone long enough to miss how a street fight ended
@@ -1163,12 +1186,13 @@ export default class Map extends Phaser.Scene {
     })
   }
 
-  _startBattle(heroId, bossId) {
+  // join: a friend's fight, so only if it's still going
+  _startBattle(heroId, bossId, join = false) {
     if (this._battling) return
     this._battling = true
     this._closePanels()
     const taken = this._members.filter(m => m.clientId !== this.registry.get('userId')).map(m => m.data?.heroId)
-    this._whenLoaded(() => this.scene.start('Battle', { heroId, bossId, taken }))
+    this._whenLoaded(() => this.scene.start('Battle', { heroId, bossId, taken, join }))
   }
 
   // A friend ran into a boss. You're in it, or if you're on the road, on arrival.
@@ -1177,7 +1201,7 @@ export default class Map extends Phaser.Scene {
     if (this.traveling) this._bossAhead = { bossId, nodeId, at: Date.now() }
     else if (this.sys.isActive() && !this._fight) {
       if (nodeId && nodeId !== this.currentNode) this._standWith(nodeId, getLeg(this.registry))
-      this._startBattle(this.registry.get('heroId'), bossId)
+      this._startBattle(this.registry.get('heroId'), bossId, true)
     }
   }
 
@@ -1202,6 +1226,7 @@ export default class Map extends Phaser.Scene {
       this._openPanel(this.mapData.nodes.find(n => n.id === this.currentNode))
       if (spoils) this.locationPanel.showSpoils(spoils)
       this._regroup()
+      this._findFight()
       return
     }
     this.stepAlongPath(path, idx + 1, targetId)
@@ -1248,11 +1273,12 @@ export default class Map extends Phaser.Scene {
     const ahead = this._bossAhead
     this._bossAhead = null
     if (ahead?.nodeId === nodeId && Date.now() - ahead.at < 60_000) {
-      this._startBattle(heroId, ahead.bossId)
+      this._startBattle(heroId, ahead.bossId, true)
     } else if (node.type === 'boss') {
       // Brief pause before launching battle
-      this.time.delayedCall(800, () => {
-        this._startBattle(heroId, node.bossId)
+      this.time.delayedCall(800, async () => {
+        // Late: they may have started, or even finished. Only start it ourselves if we can't tell.
+        if (!late || await this._findFight() === null) this._startBattle(heroId, node.bossId)
       })
     } else {
       this._openPanel(node)
