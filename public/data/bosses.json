@@ -590,7 +590,7 @@
       },
       {
         "name": "Snake Sandwich",
-        "anim": "attack",
+        "anim": "snake_bite",
         "weight": 1,
         "damage": [
           0,

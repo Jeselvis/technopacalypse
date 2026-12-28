@@ -376,7 +376,10 @@
         0,
         7
       ]
-    }
+    },
+    "moves": [
+      { "id": "snake_bite", "file": "landlord_attack2.webp" }
+    ]
   },
   "rat_king": {
     "file": "rat_king_attack.webp",
