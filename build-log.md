@@ -4,6 +4,16 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-28 — Shared fights really shared
+
+**Street fights:** each phone was making its own mobs with its own ids, so a kill sent to a friend never matched anything, and nothing ever sent `field:clear`. Positions were in pixels, which put friends in the wrong spot on a different screen. Each phone also rolled its own encounters, so friends often weren't in a fight at the same time. Now one phone hosts the fight for everyone on the trip, and another takes over if it drops out. Going down no longer ends the fight for you: it's lost when every player is down.
+
+**Boss fights:** the server only knew the first player's lineup, so a friend's picks did nothing. Everyone now joins with their own hero and HP. Also fixed on the way: two picks at the same moment could play a round twice, a player elsewhere in the room could hold a round up forever, and an abandoned fight was picked up by the next boss.
+
+**Why host on a phone and not the Worker:** mobs need moving many times a second. That would need a Durable Object; Ably plus one phone needs nothing new.
+
+---
+
 ## 2026-12-27 — Multiplayer battles (boss + trash mob)
 
 ### Boss battles — simultaneous turns via Worker

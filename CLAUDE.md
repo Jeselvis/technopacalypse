@@ -165,13 +165,13 @@ All five active — random pick per spawn.
 | `vote:update` | Worker | `{ votes: {userId→nodeId} }` |
 | `vote:resolved` | Worker | `{ nodeId }` |
 | `inventory:sync` | Worker (after every inventory mutation) | `{ inventory, gold, locationItems, shopStock }` |
-| presence | browser | `{ username, heroId, location, hp }` |
+| presence | browser | `{ username, heroId, location, hp, trip }` (`trip` = where you're travelling to, or null) |
 
 ### Party HP
-Each browser owns its own hero's HP (`gameState.js`) and publishes it in presence. The only server copy is `battle_sessions`, which starts from the first player's HP and lasts one boss fight. `HUD.js` sends it whenever it changes, `partyStrip.js` shows everyone's. Fights write HP back when they end, so friends see the result, not each hit. **Kevin is per browser**: everyone fights with their own copy, so his HP is never shared. Max HP and stats are looked up from `heroes.json` by `heroId`.
+Each browser owns its own hero's HP (`gameState.js`) and publishes it in presence. The only server copy is `battle_sessions`, which starts from what each player walked in with and lasts one boss fight. `HUD.js` sends it whenever it changes, `partyStrip.js` shows everyone's. Fights write HP back when they end, so friends see the result, not each hit. **Kevin is per browser on the map.** In a shared fight there's one Kevin (the host's or the first player's), and everyone keeps his HP afterwards. Max HP and stats are looked up from `heroes.json` by `heroId`.
 
 HP carries through everything. Nobody is ever left at 0 on the map, because nothing there revives them:
-- **Lost a street fight:** losing screen, then a flash back to the last location with 15% HP (`CRAWL_HP`).
+- **Lost a street fight** (every player down, Kevin doesn't count): losing screen, then a flash back to the last location with 15% HP (`CRAWL_HP`).
 - **Won, but knocked out:** back up with 1 HP, in street and boss fights.
 - **Boss fights** start from current HP for you and Kevin. The two random helpers start full and nothing is saved for them.
 - **Damage from events and items on the map** stops at 1 HP.
@@ -205,36 +205,48 @@ Simultaneous turns. Each player controls their own hero. Worker resolves combat,
 
 **D1 tables:** `battle_sessions (room_code PK, boss_id, round, boss_hp, party_hp JSON, session_data JSON, status)`, `battle_picks (room_code, round, user_id, hero_id, action — PK on first three)`.
 
-**Endpoints:** `POST /api/battle/start` (idempotent — creates or returns existing), `POST /api/battle/pick` (upsertable until round resolves), `GET /api/battle/state` (rejoin).
+**Who's in it:** `roster` in `session_data`: up to 4 players, Kevin, and helpers to fill up to 4 fighters. A player who joins takes a helper's place. Entries have a `key` (user id for players, hero id for Kevin and helpers) because two players can bring the same hero. HP, picks and actions all go by `key`. `battle:start` pulls in anyone at the same location, or arriving there within a minute.
 
-**Round resolution:** when all present (non-Kevin) players have picked, `ctx.waitUntil(_resolveRound(...))` runs — applies picks + Kevin's random action + boss move, updates D1, clears picks, broadcasts `battle:round`. Win/lose → `battle:end`.
+**Endpoints:** `POST /api/battle/start` (starts the fight or joins the live one), `POST /api/battle/pick` (upsertable until the round resolves), `GET /api/battle/state`.
+
+**Writes:** several phones change the same row at once, so every update goes through `_write`, which only succeeds if the row is unchanged since it was read. On failure, read again and redo.
+
+**Round resolution:** when every player who is in the fight, alive and still in the room has picked, or 28s after the last round. Phones repeat `pick` every 6s while waiting, which is what moves the round on when somebody leaves, and how a missed `battle:round` is caught up. Rounds keep counting up across fights in a room.
 
 **Client 20s timer:** auto-submits random action on expiry. No server timer.
 
-**Single-player fallback:** no roomCode → `turn()` runs locally, unchanged.
+**Single-player fallback:** no roomCode, or the server can't start the fight → `turn()` runs locally with two helpers.
+
+**Not shared yet:** items used in a shared boss fight only change your own screen, and the next round overwrites them.
 
 **Ably events:**
 | Event | Payload |
 |---|---|
-| `battle:start` | `{ bossId, bossHp, bossMax, roster[] }` |
-| `battle:picked` | `{ userId, heroId }` — who's ready, not what they picked |
-| `battle:round` | `{ partyActions[], bossMove, hpAfter, log[], won, lost }` |
+| `battle:start` | `{ bossId, nodeId, userId }` |
+| `battle:roster` | the whole fight: `{ roster[], partyHp, bossHp, round, rev, ... }`, when a friend joins |
+| `battle:picked` | `{ key }` — who's ready, not what they picked |
+| `battle:round` | `{ round, partyActions[], bossMove, hpAfter, log[], won, lost }` |
 | `battle:end` | `{ result, goldReward, message }` |
 
-### Field multiplayer (trash mobs)
+### Street fights (multiplayer)
 
-**Position sync:** local hero broadcasts `field:move { heroId, x, y }` at ~10fps. Others create/update semi-transparent remote sprites. Cleans up on exit.
+`src/lib/fieldNet.js` keeps the phones in step; the "Sharing the fight" part of `Field.js` draws it. No Worker involved.
 
-**Mob kills shared:** each mob gets a `mobId` on spawn. Kill → `field:hit { mobId }` broadcast. Remote clients apply kill via `isDying` guard. Chain-reaction kills (mob-mob) are NOT broadcast — only player-initiated kills.
+**Who's in it:** everyone travelling to the same place. One phone per trip (lowest user id) rolls the encounters and `field:start` pulls the others in.
 
-**Field clear:** `field:clear` broadcast on last kill. All clients exit.
+**One phone hosts:** it creates and moves the mobs and Kevin, and counts kills. The others draw what it sends and report hits their own hero lands. Each phone owns its own hero's HP. Anything with `net` set is moved by another phone. Check `this.hosting` before changing mobs, Kevin or the score (always true when alone).
 
-**Ably events:**
-| Event | Direction | Payload |
-|---|---|---|
-| `field:move` | browser → room | `{ heroId, x, y }` |
-| `field:hit` | browser → room | `{ mobId }` |
-| `field:clear` | browser → room | `{}` |
+**Host goes quiet for 2.5s:** the lowest user id left takes over from the last state it saw and raises `epoch`, so the old host follows when it comes back.
+
+**Positions are a share of the street** (0 to 1), never pixels: every screen's street is a different size.
+
+**Message rate:** about 8 a second per phone. Ably's free plan allows 50 a second per room, so don't raise it much.
+
+| Event | Payload |
+|---|---|
+| `field:start` | `{ fight, from, trip, nodeId, chaos }` |
+| `field:tick` | `{ fight, from, me, hits?, host? }`, `host` = `{ epoch, kills, live, kevin, mobs[] }` |
+| `field:clear` | `{ fight, from, won }` |
 
 ### Not connected (still)
 `explore:resolved`, `chaos:update`, `game:field`, hidden spot sync still go through `socket.js` and do nothing. Moving those to Ably + Worker routes is still to do.
