@@ -250,5 +250,229 @@
         "line": "Demons in The Mauler's head. {target} gets caught in whatever comes out."
       }
     ]
+  },
+  "rat_king": {
+    "name": "The Rat King",
+    "hp": 700,
+    "mini": true,
+    "bgId": "bg_battle_alley",
+    "bossY": 200,
+    "goldReward": 60,
+    "winText": "The Rat King is down. The rats remove their hats. They had hats.\n\n[paladin] i'm not saying i'm king now. i'm saying there's an opening.",
+    "loseText": "The gang has been overthrown by a rat.\n\nThe rats were very gracious about it.",
+    "moves": [
+      {
+        "name": "The Bone",
+        "anim": "attack",
+        "weight": 3,
+        "damage": [
+          35,
+          65
+        ],
+        "line": "The Rat King hits {target} with the bone. It's a chicken bone. It's a big chicken."
+      },
+      {
+        "name": "Summon Greg",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          20,
+          40
+        ],
+        "aoe": true,
+        "line": "The Rat King squeaks once. Greg comes. Greg bites everyone."
+      },
+      {
+        "name": "Rat Law",
+        "anim": "attack",
+        "weight": 1,
+        "damage": [
+          0,
+          0
+        ],
+        "line": "The Rat King reads {target} their rights. They have none."
+      }
+    ]
+  },
+  "mob_wayne": {
+    "name": "Wayne",
+    "hp": 800,
+    "mini": true,
+    "bgId": "bg_battle_mall",
+    "bossY": 200,
+    "goldReward": 70,
+    "winText": "Wayne is down. So is the cinnamon bun.\n\n[kevin] we can't leave him like this. somebody get him a bun.\n[godling] i have never seen that man before.",
+    "loseText": "The gang was beaten by a man they once pretended to be.\n\nHe had a point.",
+    "moves": [
+      {
+        "name": "Guilt Laser",
+        "anim": "attack",
+        "weight": 3,
+        "damage": [
+          40,
+          75
+        ],
+        "vulnerable": [
+          "deacon",
+          "godling"
+        ],
+        "vulnMultiplier": 1.6,
+        "line": "Wayne points at {target}. It goes right through them."
+      },
+      {
+        "name": "He Tells Everybody",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          25,
+          45
+        ],
+        "aoe": true,
+        "line": "Wayne tells the whole food court what you did. The whole food court boos."
+      },
+      {
+        "name": "Sip Of Coffee",
+        "anim": "attack",
+        "weight": 1,
+        "damage": [
+          0,
+          0
+        ],
+        "line": "Wayne takes a long sip and looks at {target}. It's worse than being hit."
+      }
+    ]
+  },
+  "mob_lawyer": {
+    "name": "The Lawyer",
+    "hp": 850,
+    "mini": true,
+    "bgId": "bg_battle_mall",
+    "bossY": 200,
+    "goldReward": 80,
+    "winText": "The Lawyer has been buried under his own paperwork. It folded itself into a bird.\n\n[paladin] bird law. i told him. i TOLD him.",
+    "loseText": "The gang lost the case.\n\nThe gang was not aware there was a case.",
+    "moves": [
+      {
+        "name": "The Deposition",
+        "anim": "attack",
+        "weight": 3,
+        "damage": [
+          40,
+          70
+        ],
+        "line": "The Lawyer writes something down and throws it at {target}. It's legally binding. It's also sharp."
+      },
+      {
+        "name": "Class Action",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          25,
+          50
+        ],
+        "aoe": true,
+        "line": "The Lawyer names everyone. Everyone takes damages."
+      },
+      {
+        "name": "Objection",
+        "anim": "attack",
+        "weight": 1,
+        "damage": [
+          0,
+          0
+        ],
+        "line": "The Lawyer objects to {target}. In general."
+      }
+    ]
+  },
+  "mob_macs_mom": {
+    "name": "Deacon's Mom",
+    "hp": 950,
+    "mini": true,
+    "bgId": "bg_battle_suburbs",
+    "bossY": 200,
+    "goldReward": 60,
+    "winText": "She's out. The cigarette is still going.\n\n[deacon] she let us win. that's love. that's what love looks like.",
+    "loseText": "The gang was defeated by a woman who barely moved.\n\n[deacon] that's my mom.",
+    "moves": [
+      {
+        "name": "Grunt",
+        "anim": "attack",
+        "weight": 3,
+        "damage": [
+          0,
+          0
+        ],
+        "line": "She grunts at {target}. Nobody knows what it means. It sounded personal."
+      },
+      {
+        "name": "Secondhand Smoke",
+        "anim": "attack",
+        "weight": 3,
+        "damage": [
+          25,
+          45
+        ],
+        "aoe": true,
+        "line": "She exhales. Everyone is in it now."
+      },
+      {
+        "name": "She Looks At You",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          70,
+          110
+        ],
+        "vulnerable": [
+          "deacon"
+        ],
+        "vulnMultiplier": 1.5,
+        "line": "She looks directly at {target}. Nobody has ever been looked at like that."
+      }
+    ]
+  },
+  "margaret": {
+    "name": "Margaret",
+    "hp": 750,
+    "mini": true,
+    "bgId": "bg_battle_wildwood",
+    "bossY": 200,
+    "goldReward": 65,
+    "winText": "Margaret has gone back into the milk. It isn't clear how.\n\n[deacon] she'll call.\n[kevin] i don't think she'll call.",
+    "loseText": "The gang has been stared into submission.\n\nThere's milk on everyone.",
+    "moves": [
+      {
+        "name": "Milk Spit",
+        "anim": "attack",
+        "weight": 3,
+        "damage": [
+          35,
+          65
+        ],
+        "line": "Margaret spits milk at {target}. The range on it is unbelievable."
+      },
+      {
+        "name": "The Stare",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          0,
+          0
+        ],
+        "line": "Margaret stares at {target}. She doesn't blink. She may not have the option."
+      },
+      {
+        "name": "Family Style",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          25,
+          45
+        ],
+        "aoe": true,
+        "line": "Margaret shares the milk with everyone. Nobody asked. Nobody was asked."
+      }
+    ]
   }
 }

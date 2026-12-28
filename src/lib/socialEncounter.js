@@ -29,7 +29,7 @@ export default class SocialEncounter {
           </div>` : ''}
         <div class="se-content">
           ${speakerName ? `<div class="se-speaker">${speakerName}</div>` : ''}
-          ${text        ? `<div class="se-text">"${text}"</div>` : ''}
+          ${text        ? `<div class="se-text">${speakerName ? `"${text}"` : text}</div>` : ''}
           <div class="se-choices">
             ${choices.map((c, i) =>
               `<button class="se-choice" data-idx="${i}">${c.label}</button>`

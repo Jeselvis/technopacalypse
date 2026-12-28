@@ -139,6 +139,8 @@ const EFFECTS = {
   dialog: (fx) =>
     ({ type: 'dialog', speaker: fx.speaker, text: fx.text }),
 
+  notify: (fx) => ({ type: 'notify', text: fx.text }),
+
   gold_gain: (fx) => {
     GS.addGold(fx.amount)
     return { type: 'notify', text: `+${fx.amount} gold` }
