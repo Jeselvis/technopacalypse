@@ -541,5 +541,63 @@
         "line": "He tells {target} about some jean shorts he used to have. You gotta take them off sometimes. It's good advice."
       }
     ]
+  },
+  "landlord": {
+    "name": "The Landlord",
+    "hp": 800,
+    "mini": true,
+    "bgId": "bg_battle_alley",
+    "bossY": 200,
+    "goldReward": 60,
+    "winText": "The Baron threw some burning money at him. He's sitting down. He's counting it.\n\n[baron] that's the closest i've ever come to paying rent.\n[paladin] can we get heat now?\n[landlord] no.",
+    "loseText": "The gang has been evicted from an alley.\n\nThey're keeping the deposit.",
+    "moves": [
+      {
+        "name": "Rent Is Due",
+        "anim": "attack",
+        "weight": 3,
+        "damage": [
+          40,
+          70
+        ],
+        "vulnerable": [
+          "paladin",
+          "baron"
+        ],
+        "vulnMultiplier": 1.6,
+        "line": "He swings the big ring of keys at {target}. One of them is for your place. He won't say which."
+      },
+      {
+        "name": "He Turned Off The Heat",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          25,
+          50
+        ],
+        "aoe": true,
+        "line": "It's outside. He turned off the heat outside. Everyone is freezing."
+      },
+      {
+        "name": "Late Fee",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          55,
+          85
+        ],
+        "line": "He writes something in the book about {target}. It's a big number. It hurts."
+      },
+      {
+        "name": "Snake Sandwich",
+        "anim": "attack",
+        "weight": 1,
+        "damage": [
+          0,
+          0
+        ],
+        "line": "He takes a break and has a bite of his sandwich. He offers {target} some. It's snake."
+      }
+    ]
   }
 }

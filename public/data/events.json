@@ -4314,5 +4314,111 @@
         ]
       }
     ]
+  },
+  {
+    "id": "alley_landlord",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "alley"
+    },
+    "kind": "boss",
+    "weight": 2,
+    "portrait": "landlord_static",
+    "speaker": "The Landlord",
+    "flavor": "You are late. You are all late. Some of you don't even live there and you are late.",
+    "choices": [
+      {
+        "label": "Say you'll pay when he fixes the heat.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "alley"
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "i pay when he fixes the heat. he fixes the heat when i pay. it's a perfect system. nobody's done anything since 2013."
+          },
+          {
+            "type": "trigger_boss",
+            "bossId": "landlord"
+          }
+        ]
+      },
+      {
+        "label": "Pay the rent.",
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 40
+          },
+          {
+            "type": "heal_party",
+            "amount": 70
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "we paid it and he turned the heat on. i didn't know we had heat. i slept for like a whole day."
+          }
+        ]
+      },
+      {
+        "label": "Blame bad investments.",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "encounter_skip",
+                    "count": 1
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "paladin",
+                    "text": "i said the market's down. he said which market. i said the one by the bridge. he gave us till tomorrow."
+                  }
+                ]
+              },
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "tick_chaos",
+                    "nodeId": "alley"
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "godling",
+                    "text": "he asked to see the portfolio. paladin showed him a bag. it was a bag of bags."
+                  },
+                  {
+                    "type": "trigger_boss",
+                    "bossId": "landlord"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Baron talks shop with him.",
+        "schemeRequired": "selfish",
+        "effects": [
+          {
+            "type": "random_item"
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "neither of us has seen a doctor in thirty years. we split a snake sandwich. he gave me something from the lost and found. beautiful man."
+          }
+        ]
+      }
+    ]
   }
 ]
