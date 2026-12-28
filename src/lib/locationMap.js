@@ -6,6 +6,7 @@ import { hiddenSpotActions } from './socket.js'
 import { inventoryActions } from './socket.js'
 import { chat } from './ably.js'
 import { saveLoot } from './api.js'
+import { savePlace } from './progress.js'
 import ShopOverlay from './shopOverlay.js'
 import { queueImage } from './assets.js'
 import { isTouch, viewRect, COVER } from './viewport.js'
@@ -380,7 +381,7 @@ export default class LocationMap {
         break
       }
       case 'install': {
-        await setupInstallation(node.id, hs.installType)
+        if (await setupInstallation(node.id, hs.installType)) savePlace(node.id)
         this.refresh()
         break
       }

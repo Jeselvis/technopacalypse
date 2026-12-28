@@ -1,5 +1,6 @@
 // Single source of truth for all persistent game data.
 // Stored in Phaser's registry so every scene can read it.
+// Chaos, locations and once-only events are also saved for the room, see progress.js.
 // Call init() once when hero is selected. All other calls read/mutate from anywhere.
 
 import { inventoryActions } from './socket.js'
@@ -7,6 +8,7 @@ import { inventoryActions } from './socket.js'
 const KEY = 'gs'
 
 let _reg = null
+let _startStates = {}   // where every location starts
 
 export function init(registry, heroId, heroesData) {
   _reg = registry
@@ -43,6 +45,7 @@ export function init(registry, heroId, heroesData) {
     exploreLog: {},          // nodeId → last few explore event ids, so they don't repeat
     hiddenSpotPayloads: {}, // spotId → { effects, notify } — loaded by events, cleared on find
   })
+  _startStates = get().locationStates
 }
 
 export function get() {
@@ -337,4 +340,39 @@ export function setChaosLevel(nodeId, level) {
 }
 export function tickChaos(nodeId) {
   setChaosLevel(nodeId, getChaosLevel(nodeId) + 1)
+}
+
+// ── Saved progress ────────────────────────────────────────────────────────
+
+const STATES = ['undiscovered', 'active', 'cleared', 'controlled']   // a location only moves forward
+
+// What the server keeps about a location
+export function getPlace(nodeId) {
+  const { type, level } = getInstallations()[nodeId] ?? {}
+  return { state: getLocationState(nodeId), chaos: getChaosLevel(nodeId), install: type && { type, level } }
+}
+
+// Take in what the server has saved. changed: did that tell us anything new.
+// unsaved: what we know and it doesn't, because a save failed or was never made.
+export function applyProgress({ places, events }) {
+  const before  = JSON.stringify([get().locationStates, get().chaosCounts, getInstallations()])
+  const unsaved = { places: {}, events: get().triggeredEvents.filter(id => !events.includes(id)) }
+
+  for (const nodeId of new Set([...Object.keys(_startStates), ...Object.keys(places)])) {
+    const saved = places[nodeId], mine = getPlace(nodeId)
+    const ahead = STATES.indexOf(mine.state) > STATES.indexOf(saved?.state ?? _startStates[nodeId])
+    if (saved) {
+      setChaosLevel(nodeId, saved.chaos)
+      if (!ahead) setLocationState(nodeId, saved.state)
+      if (saved.install && !mine.install)
+        setInstallation(nodeId, { ...saved.install, startedAt: getGameTick(), pendingGold: 0, complications: [] })
+    }
+    if (ahead || (!saved && mine.chaos) || (mine.install && !saved?.install)) unsaved.places[nodeId] = getPlace(nodeId)
+  }
+  set({ triggeredEvents: [...new Set([...get().triggeredEvents, ...events])] })
+
+  return {
+    changed: before !== JSON.stringify([get().locationStates, get().chaosCounts, getInstallations()]),
+    unsaved: unsaved.events.length || Object.keys(unsaved.places).length ? unsaved : null,
+  }
 }

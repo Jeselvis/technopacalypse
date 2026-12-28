@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { votes, presence, inventory as ablyInventory, battle as ablyBattle, places } from '../lib/ably.js'
+import { restoreProgress } from '../lib/progress.js'
 import { fetchInventory } from '../lib/api.js'
 import { newFight, announce, watchFights } from '../lib/fieldNet.js'
 import { setChatRoomCode, setChatHero, kevinMessage } from '../lib/chatPanel.js'
@@ -100,6 +101,15 @@ export default class Map extends Phaser.Scene {
     if (!this.scene.isActive('HUD')) this.scene.launch('HUD')
 
     this._prefetch()
+    this._catchUp()
+  }
+
+  // Where the gang had got to: before a reload, before you joined, or while you were in a fight
+  async _catchUp() {
+    if (!await restoreProgress() || this.sys.getStatus() >= Phaser.Scenes.SHUTDOWN) return
+    this.updateNodeStates()
+    this.locationPanel.relayout()
+    if (!this.traveling) this._frameMap()   // there may be more places to go
   }
 
   // While you look at the map, fetch what's probably next: a fight here, then

@@ -63,6 +63,36 @@ export function getSession() {
   return { token, user: JSON.parse(user) }
 }
 
+// ── Saving ─────────────────────────────────────────────────────────────────
+
+// Saves go out one at a time, and nothing is fetched until they're in, so the map can't
+// load a copy from before the thing that just happened.
+let line = Promise.resolve()
+
+function save(path, body) {
+  const sent = line.then(async () => {
+    const res = await fetch(path, {
+      method:    'POST',
+      headers:   { 'Content-Type': 'application/json', ...authHeader() },
+      body:      JSON.stringify(body),
+      keepalive: true,   // still goes out if they close the page
+      signal:    AbortSignal.timeout(8000)
+    })
+    if (!res.ok) throw new Error((await safeJson(res)).error ?? `Save failed (${res.status})`)
+  })
+  line = sent.catch(() => {})
+  return sent
+}
+
+export const saveProgress = (roomCode, progress) => save('/api/progress', { roomCode, ...progress })
+
+export async function fetchProgress(roomCode) {
+  await line
+  const res = await fetch(`/api/progress?room=${roomCode}`, { headers: authHeader() })
+  if (!res.ok) throw new Error(`Progress fetch failed (${res.status})`)
+  return res.json()
+}
+
 // ── Inventory ──────────────────────────────────────────────────────────────
 
 export async function fetchInventory(roomCode) {

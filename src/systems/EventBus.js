@@ -17,6 +17,7 @@
  */
 
 import * as GS from '../lib/gameState.js'
+import { saveEvent } from '../lib/progress.js'
 import { applyEffectsRaw, matchConditions } from './EventSystem.js'
 
 const _handlers = []  // { signal, handler }
@@ -47,7 +48,7 @@ export async function initReactiveEvents() {
       if (event.once && GS.hasTriggeredEvent(event.id)) return
       if (!matchConditions(event.conditions ?? {}, context)) return
       applyEffectsRaw(event.effects ?? [], context)
-      if (event.once) GS.markEventTriggered(event.id)
+      if (event.once) { GS.markEventTriggered(event.id); saveEvent(event.id) }
     })
   }
 

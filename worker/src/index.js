@@ -4,6 +4,7 @@ import { runKevinCron } from './kevinCron.js'
 import { KEVIN_ID, KEVIN_NAME, kevinLine } from './kevin.js'
 import { replyAsKevin } from './kevinReply.js'
 import { handleInventoryGet, handleInventoryAction, initRoomInventory } from './inventoryHandler.js'
+import { handleProgressGet, handleProgressSave } from './progressHandler.js'
 import { handleBattleState, handleBattleStart, handleBattlePick, handleBattleItem } from './battleHandler.js'
 
 const MAX_PLAYERS = 4
@@ -87,6 +88,10 @@ async function handleRequest(request, env, ctx) {
     if (url.pathname === '/api/inventory/action' && request.method === 'POST') {
       return handleInventoryAction(request, env, ctx)
     }
+
+    // GET / POST /api/progress — chaos, locations and once-only events for the room
+    if (url.pathname === '/api/progress' && request.method === 'GET')  return handleProgressGet(url, env)
+    if (url.pathname === '/api/progress' && request.method === 'POST') return handleProgressSave(request, env)
 
     // GET  /api/battle/state — current session for rejoin
     if (url.pathname === '/api/battle/state' && request.method === 'GET') {

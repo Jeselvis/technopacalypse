@@ -3,7 +3,7 @@ import { getChaosLevel, tickChaos } from '../lib/gameState.js'
 import { collect as collectInstallation } from './InstallationSystem.js'
 import { emit as busEmit } from './EventBus.js'
 import { hiddenSpotActions } from '../lib/socket.js'
-import { places } from '../lib/ably.js'
+import { places, savePlace, saveEvent } from '../lib/progress.js'
 import { pickOutcome } from './exploreMix.js'
 
 const BOSS_CHAOS = 3
@@ -33,6 +33,7 @@ export async function evaluate(trigger, context = {}) {
       { chaos: getChaosLevel(nodeId), tag: context.schemeTag, seen: GS.getExploreLog(nodeId) })
     if (!event) return []
     GS.logExplore(nodeId, event.id)
+    if (event.once) saveEvent(event.id)
     return _processEvent(event, context)
   }
 
@@ -42,6 +43,7 @@ export async function evaluate(trigger, context = {}) {
     if (!matchesConditions(event.conditions ?? {}, context)) continue
 
     sceneEvents.push(..._processEvent(event, context))
+    if (event.once) saveEvent(event.id)
   }
 
   // Scheme consumed on first matching event
@@ -220,6 +222,7 @@ const EFFECTS = {
 
   installation_upgrade: (fx) => {
     GS.upgradeInstallation(fx.installation)
+    savePlace(fx.installation)
     return null
   },
 

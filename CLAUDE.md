@@ -35,6 +35,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 │   └── lib/
 │       ├── api.js           — fetch wrapper (auth, rooms)
 │       ├── ably.js          — live chat, votes, presence
+│       ├── progress.js      — saves chaos, locations and once-only events for the room
 │       ├── socket.js        — old WebSocket wrapper, never connected (see Multiplayer)
 │       ├── viewport.js      — screen-shaped canvas for Map on touch devices
 │       ├── phoneDialog.js   — full-screen dialogs for touch devices
@@ -48,6 +49,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 │   ├── schema.sql           — D1 schema + Kevin seed row
 │   └── src/
 │       ├── index.js         — Worker entry: auth, rooms, Ably token, votes, Kevin mention
+│       ├── progressHandler.js — saved progress per room
 │       ├── kevinCron.js     — Kevin's greeting + idle chatter (every 2 min)
 │       ├── kevinReply.js    — Kevin's AI replies when someone says his name
 │       ├── gameRoom.js      — old Durable Object, unused (no binding, no route)
@@ -183,7 +185,13 @@ HP carries through everything. Nobody is ever left at 0 on the map, because noth
 - Worker code that runs after the response **must** use `ctx.waitUntil`. A bare `setTimeout` is dropped, which is what used to strand votes.
 
 ### Places
-`place:update { nodeId, chaos, cleared? }`, browser → room (`places` in `ably.js`). Sent on every chaos tick and when a location's boss is beaten.
+`place:update { nodeId, chaos, cleared? }`, browser → room. Sent on every chaos tick and when a location's boss is beaten.
+
+**Saved for the room** (`src/lib/progress.js`, `worker/src/progressHandler.js`): chaos, location states, what's set up there, and once-only events, in `room_places (room_code, node_id, state, chaos, install)` and `room_events (room_code, event_id)`. Phones read their own game state and hand changes over:
+- Change a location in the game state, then call `places.share` from `progress.js` (not `ably.js`): it tells friends and saves. `savePlace` and `saveEvent` only save.
+- Map calls `restoreProgress()` every time it opens. It also sends anything the server missed.
+- A location only moves forward (`undiscovered` → `active` → `cleared` → `controlled`), so an old copy can't undo a win.
+- Without the two tables the Worker says so and each phone keeps its own copy, as it did before they existed.
 
 ### Shared inventory
 Party gold and inventory are shared per room, stored in D1. All mutations go through the Worker; the Worker broadcasts `inventory:sync` to all room members after every change.
@@ -374,7 +382,7 @@ Click → location panel closes → scheme panel → `_resolveExplore(node, sche
 
 The last 3 events at a location don't repeat, the same kind twice running is less likely, and events written for the chosen angle count triple within their kind.
 
-**Chaos ticks:** `tick_chaos` adds 1 at that location and tells the room (`place:update`). At 3 the next `onArrive` fires the location's boss. Beating that boss sets chaos back to 0 and the location to `cleared`, for everyone in the room, which opens the next one. Kept in each browser: a reload, or joining later, starts from 0.
+**Chaos ticks:** `tick_chaos` adds 1 at that location and tells the room (`place:update`). At 3 the next `onArrive` fires the location's boss. Beating that boss sets chaos back to 0 and the location to `cleared`, for everyone in the room, which opens the next one. Saved for the room (see Places).
 
 **Mini bosses** have `mini: true` in `bosses.json`: normal shared boss fights that don't clear the location. Wayne and The Lawyer (Mall), Deacon's Mom (Suburbs), Margaret (Ocean Shore). The Alley has none yet, so its share goes to the other kinds. Rats are trash mobs, never a mini boss.
 
@@ -411,7 +419,7 @@ Each location has a field boss — Sunny recurring character who shows up after 
 
 ## Location states
 
-Every location tracks state. Kept in each player's browser (`gameState.js`), not on the server.
+Every location tracks state, in `gameState.js` and saved for the room (see Places).
 
 ```
 undiscovered → active → cleared → controlled
