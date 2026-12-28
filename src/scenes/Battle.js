@@ -61,6 +61,7 @@ export default class Battle extends Phaser.Scene {
     this.bossText = this.add.text(0, 0, '', { ...st, fontSize: 20, color: '#ffc93b', stroke: '#0d0716', strokeThickness: 5 })
     this.log = this.add.text(0, 0, '', { ...st, color: '#b6ff3b' })
     this.busy = false
+    this._finished = false   // the scene is reused, so every fight has to start unfinished
     this._mp       = false   // true once multiplayer session confirmed
     this._mpUnsubs = []      // Ably unsubscribers
     this._timerSec = 0
