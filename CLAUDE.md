@@ -39,6 +39,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 │       ├── viewport.js      — screen-shaped canvas for Map on touch devices
 │       ├── phoneDialog.js   — full-screen dialogs for touch devices
 │       ├── heroCarousel.js  — phone hero picker (HTML overlay)
+│       ├── partyStrip.js    — always-on party HP strip on the map + the party page behind it
 │       ├── heroPick.js      — remembers each player's hero per room (localStorage)
 │       ├── loadingScreen.js — HTML loading screen (markup in index.html)
 │       └── assets.js        — on-demand art loading + animation setup
@@ -164,7 +165,10 @@ All five active — random pick per spawn.
 | `vote:update` | Worker | `{ votes: {userId→nodeId} }` |
 | `vote:resolved` | Worker | `{ nodeId }` |
 | `inventory:sync` | Worker (after every inventory mutation) | `{ inventory, gold, locationItems, shopStock }` |
-| presence | browser | `{ username, heroId, location }` |
+| presence | browser | `{ username, heroId, location, hp }` |
+
+### Party HP
+Each browser owns its own hero's HP (`gameState.js`) and publishes it in presence; there is no server copy. `HUD.js` sends it whenever it changes, `partyStrip.js` shows everyone's. Fights write HP back when they end, so friends see the result, not each hit. **Kevin is per browser**: everyone fights with their own copy, so his HP is never shared. Max HP and stats are looked up from `heroes.json` by `heroId`.
 
 ### Votes
 `votes.cast()` → `POST /api/vote` → saved in D1 → `vote:update`. About 2s after every player present agrees, Kevin chimes in and `vote:resolved` goes out. Rules that matter:
@@ -925,7 +929,7 @@ Cross-room chat so players can talk across groups. Ably already supports multipl
 
 **Preferred approach:** tab switcher in the chat panel — "room" / "global" tabs at top. Active tab shows that channel's messages, input sends to that channel. Same input area, just switches which Ably channel it reads/writes. No backend changes needed — pure client-side Ably subscription to a second channel.
 
-**Avatar heroId in presence:** ✅ Fixed. `ably.js` stores `_heroId`, exposes `presence.setHero(heroId)` which calls `channel.presence.update({ username, heroId })`. Map.js calls it on create. `updateLocation()` also includes heroId so it persists through location changes.
+**Avatar heroId in presence:** ✅ Fixed. `presence.share({ heroId, location, hp })` in `ably.js` merges what you pass into what the room already knows about you, so one update never wipes another. Map.js calls it on create.
 
 ### Shop overlay (`src/lib/shopOverlay.js`) ✅ Built
 Full-screen overlay replaces the old Phaser sub-panel shop.

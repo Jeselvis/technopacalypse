@@ -68,9 +68,11 @@ export default class LocationMap {
     if (!isTouch()) return { x: 0, y: 0, w: IMG_W, h: IMG_H }
     const v = viewRect(this.scene)
     if (v.h > v.w) {
-      const room = v.h - HEAD_H - FOOT_H
+      const head = HEAD_H + this.scene.partyStrip.headroom()
+      const room = v.h - head - FOOT_H
       const h    = Math.min(v.w * 1.5, room)   // art is 2:3
-      return { x: v.x, y: v.y + HEAD_H + (room - h) / 2, w: v.w, h }
+      const w    = h / 1.5
+      return { x: v.x + (v.w - w) / 2, y: v.y + head + (room - h) / 2, w, h }
     }
     const w = Math.min(v.h * IMG_W / IMG_H, v.w * 0.55)
     return { x: v.x + (v.w - w) / 2, y: v.y, w, h: v.h }
@@ -87,6 +89,7 @@ export default class LocationMap {
     const area  = this._area = this._artArea()
     const midX  = area.x + area.w / 2
     const midY  = area.y + area.h / 2
+    const top   = view.y + scene.partyStrip.headroom()
 
     // Backdrop — click outside image area to close.
     // On touch the location is a full page: only the button leaves, so a stray thumb can't.
@@ -111,14 +114,14 @@ export default class LocationMap {
     objs.push(absorber)
 
     // Location name
-    objs.push(scene.add.text(view.x + 16, view.y + 14, node.name, {
+    objs.push(scene.add.text(view.x + 16, top + 14, node.name, {
       fontFamily: 'monospace', fontSize: touch ? 22 : 16, color: '#ffc93b', fontStyle: 'bold'
     }).setShadow(1, 1, '#000', 3))
 
     // State badge
     const state = GS.getLocationState(node.id)
     const { text: badgeTxt, color: badgeColor } = _stateBadge(node, state)
-    objs.push(scene.add.text(view.x + 16, view.y + (touch ? 42 : 36), badgeTxt, {
+    objs.push(scene.add.text(view.x + 16, top + (touch ? 42 : 36), badgeTxt, {
       fontFamily: 'monospace', fontSize: touch ? 14 : 10, color: badgeColor
     }).setShadow(1, 1, '#000', 2))
 

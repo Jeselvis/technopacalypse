@@ -92,7 +92,7 @@ function _slide(h, sprite) {
           ${_bar('ATK', h.attack, 105)}
           ${_bar('SPD', h.speed,  200)}
         </div>
-        <div class="hc-ability"><b>${h.ability.name}</b> — ${_abilityText(h.ability)}</div>
+        <div class="hc-ability"><b>${h.ability.name}</b> — ${abilityText(h.ability)}</div>
       </div>
     </div>
   `
@@ -107,7 +107,7 @@ function _bar(label, val, max) {
   </div>`
 }
 
-function _abilityText({ damage, heal, selfDamage }) {
+export function abilityText({ damage, heal, selfDamage }) {
   const parts = []
   if (damage)     parts.push(`${damage[0]}–${damage[1]} damage`)
   if (heal)       parts.push(`heals ${heal}`)

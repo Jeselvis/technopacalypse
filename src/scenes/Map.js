@@ -5,6 +5,7 @@ import { gameEvents } from '../lib/socket.js'
 import { setChatRoomCode, setChatHero, kevinMessage } from '../lib/chatPanel.js'
 import LocationMap from '../lib/locationMap.js'
 import InventoryPanel from '../lib/inventoryPanel.js'
+import PartyStrip from '../lib/partyStrip.js'
 import SchemePanel from '../lib/schemePanel.js'
 import { evaluate as evalEvents } from '../systems/EventSystem.js'
 import { initReactiveEvents } from '../systems/EventBus.js'
@@ -45,13 +46,13 @@ export default class Map extends Phaser.Scene {
     if (heroId) this.registry.set('heroId', heroId)
     const resolvedHero = heroId ?? this.registry.get('heroId')
     setChatHero(resolvedHero)
-    presence.setHero(resolvedHero)
 
     this._setupCameras()
     if (this.textures.exists('bg_map')) this._world(this.add.image(480, 270, 'bg_map').setDisplaySize(960, 540))
     this.mapData     = this.cache.json.get('map')
     this.currentNode = this.registry.get('currentNode') ?? this.mapData.start
     this.traveling   = false
+    presence.share({ heroId: resolvedHero, location: this._nodeName(), hp: GS.getHp(resolvedHero) })
     this.pendingVotes = {}   // userId → nodeId (local mirror of server votes)
 
     const roomCode = this.registry.get('roomCode')
@@ -77,6 +78,7 @@ export default class Map extends Phaser.Scene {
     this.events.on('panel:closed', () => { this.panelOpen = false; this.updateNodeStates() })
     this.panelOpen = false
 
+    this.partyStrip = new PartyStrip(this)
     this.drawMap()
     this.drawParty()
     this.drawUI()
@@ -367,6 +369,8 @@ export default class Map extends Phaser.Scene {
     }
   }
 
+  _nodeName() { return this.mapData.nodes.find(n => n.id === this.currentNode)?.name }
+
   // ── Visibility helpers ────────────────────────────────────────────────────
 
   _isNodeVisible(node) {
@@ -593,11 +597,13 @@ export default class Map extends Phaser.Scene {
     this._drawPin()
   }
 
-  // Desktop: bottom left. Touch: top center, clear of the bag and chat buttons.
+  // Desktop: bottom left. Touch: top center, clear of the bag and chat buttons,
+  // and under the party strip (upright) or beside it (sideways).
   _placeHint() {
     if (!isTouch() || !this.hintText) return
     const v = viewRect(this)
-    this.hintText.setOrigin(0.5, 0).setPosition(BASE_W / 2, v.y + 14).setWordWrapWidth(v.w - 32)
+    this.hintText.setOrigin(0.5, 0).setPosition(BASE_W / 2, v.y + 14 + this.partyStrip.headroom())
+      .setWordWrapWidth(v.w - 32 - 2 * this.partyStrip.sideroom())
   }
 
   _drawPin() {
@@ -828,7 +834,7 @@ export default class Map extends Phaser.Scene {
     this._myVote   = null
     this._renderMyVote()
     this._closeVoteDialog()
-    presence.updateLocation(null)   // clear location while on the road
+    presence.share({ location: null })   // clear location while on the road
     this.locationPanel._destroy()   // close panel, no 'panel:closed' event (travel owns the state now)
     this.pendingVotes = {}
     this.renderVotePips()
@@ -942,7 +948,7 @@ export default class Map extends Phaser.Scene {
 
     const node   = this.mapData.nodes.find(n => n.id === nodeId)
     const heroId = this.registry.get('heroId')
-    presence.updateLocation(node.name)
+    presence.share({ location: node.name })
 
     if (node.type === 'boss') {
       // Brief pause before launching battle
