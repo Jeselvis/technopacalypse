@@ -13,7 +13,9 @@ const TRIES       = 6
 // Every write only goes through if nobody else has changed the row since we read it;
 // otherwise read it again and redo the work.
 //
-// session_data: { bossMax, bossMoves[], goldReward, winText, loseText, roster[], rev, roundAt }
+// session_data: { bossMax, bossMoves[], goldReward, winText, loseText, roster[], rev, roundAt, seq, dodging[] }
+//   rev goes up when the roster changes, seq whenever anybody's HP might have. Messages
+//   can arrive out of order, so phones ignore HP with a lower seq than they already have.
 // roster[]:     { key, userId?, id, name, maxHp, attack, ability }
 //   key is the player's user id, or the hero id for Kevin and helpers. Two players can
 //   bring the same hero, so HP and actions go by key.
@@ -22,6 +24,7 @@ const _read = (roomCode, env) =>
   env.DB.prepare('SELECT * FROM battle_sessions WHERE room_code = ?').bind(roomCode).first()
 
 async function _write(before, { bossId = before.boss_id, bossHp, partyHp, data, round, status = 'picking' }, env) {
+  data.seq = (data.seq ?? 0) + 1
   const res = await env.DB.prepare(`
     UPDATE battle_sessions SET boss_id = ?, boss_hp = ?, party_hp = ?, session_data = ?, round = ?, status = ?
     WHERE room_code = ? AND round = ? AND status = ? AND party_hp = ? AND session_data = ?
@@ -34,7 +37,7 @@ function _state(session) {
   const data = JSON.parse(session.session_data)
   return {
     bossId: session.boss_id, bossHp: session.boss_hp, bossMax: data.bossMax,
-    partyHp: JSON.parse(session.party_hp), roster: data.roster, rev: data.rev,
+    partyHp: JSON.parse(session.party_hp), roster: data.roster, rev: data.rev, seq: data.seq,
     round: session.round, status: session.status
   }
 }
@@ -70,7 +73,8 @@ export async function handleBattleStart(request, env, payload) {
       return _json(state)
     }
 
-    const data    = { ...boss, roster: [], rev: 0 }
+    const seq     = session ? JSON.parse(session.session_data).seq ?? 0 : 0   // carries on, like rounds do
+    const data    = { ...boss, roster: [], rev: 0, seq }
     const partyHp = {}
     for (const h of [...helpers.slice(0, PARTY_SIZE - 2), kevin]) _add(data, partyHp, h.id, h)
     _join(data, partyHp, payload.sub, me)
@@ -161,6 +165,67 @@ export async function handleBattlePick(request, env, payload, ctx) {
   return _json({ ok: true })
 }
 
+// POST /api/battle/item — somebody used an item. Doesn't cost them their pick.
+// effects: what it does, already settled by their phone (dice rolled, location checked).
+export async function handleBattleItem(request, env, payload) {
+  const { roomCode, item = 'something', effects } = await request.json()
+  if (!roomCode || !Array.isArray(effects)) return _json({ error: 'Missing fields' }, 400)
+
+  for (let i = 0; i < TRIES; i++) {
+    const session = await _read(roomCode, env)
+    const data    = session && JSON.parse(session.session_data)
+    const mine    = data?.roster.find(h => h.key === payload.sub)
+    if (!mine) return _json({ error: 'Not in this fight' }, 409)
+    if (session.status === 'done') return _json({ late: true, state: _state(session) })
+
+    const partyHp = JSON.parse(session.party_hp)
+    const fight   = { data, partyHp, bossHp: session.boss_hp }
+    const said    = effects.map(fx => _useItem(fight, mine, fx)).filter(Boolean)
+    const won     = fight.bossHp <= 0
+    const lost    = !won && Object.values(partyHp).every(hp => hp <= 0)
+
+    if (!await _write(session, {
+      bossHp: fight.bossHp, partyHp, data, round: session.round, status: won || lost ? 'done' : 'picking'
+    }, env)) continue
+
+    await ablyPublish(`room:${roomCode}`, 'battle:item', {
+      hpAfter: { boss: fight.bossHp, party: partyHp, seq: data.seq },
+      log: `${mine.name} used ${String(item).slice(0, 60)}. ${said.join(' ')}`.trim(),
+      won, lost, goldReward: won ? (data.goldReward ?? 0) : 0,
+    }, env.ABLY_KEY)
+    if (won || lost) await _announceEnd(roomCode, won, data, env)
+    return _json({ ok: true })
+  }
+  return _json({ error: 'Too many people at once, try again' }, 503)
+}
+
+// Same effects as _applyBattleEffects in Battle.js. Returns what to tell everyone.
+function _useItem(fight, user, { type, amount }) {
+  const { data, partyHp } = fight
+  const up     = data.roster.filter(h => partyHp[h.key] > 0)
+  const target = up.find(h => h === user) ?? up[0]   // you, or if you're down, whoever's still standing
+  const n      = Number(amount) || 0
+  const heal   = (h, by) => { partyHp[h.key] = Math.min(h.maxHp, partyHp[h.key] + by) }
+  if (!target) return null
+
+  switch (type) {
+    case 'heal_party':  up.forEach(h => heal(h, n)); return `Party heals ${n}.`
+    case 'heal_one':    heal(target, n); return `${target.name} heals ${n}.`
+    case 'buff_attack': target.attack += n; return `${target.name} +${n} attack.`
+    case 'fight_milk':  up.forEach(h => { heal(h, 40); h.attack += 25 }); return 'Party +40 HP, +25 attack.'
+    case 'dodge_once':
+      data.dodging = [...new Set([...(data.dodging ?? []), target.key])]
+      return `${target.name} will dodge the next attack.`
+    case 'damage_party':
+      data.roster.forEach(h => { partyHp[h.key] = Math.max(0, partyHp[h.key] - n) })
+      return `-${n} HP party.`
+    case 'damage_all_enemies':
+      fight.bossHp = Math.max(0, fight.bossHp - n)
+      return `-${n} HP enemy.`
+    default: return null
+  }
+}
+
 // ── Round resolution ──────────────────────────────────────────────────────────
 
 async function _resolveRound(roomCode, round, readPicks, env) {
@@ -176,6 +241,7 @@ function _playRound(session, picks) {
   const data    = JSON.parse(session.session_data)
   const partyHp = JSON.parse(session.party_hp)
   const { bossMoves, roster } = data
+  const dodging = new Set(data.dodging)
 
   let bossHp = session.boss_hp
   const log  = []
@@ -254,6 +320,11 @@ function _playRound(session, picks) {
       let totalDmg = 0
       for (const target of targets) {
         let d = _rand(...bossMove.damage)
+        if (dodging.has(target.key)) {
+          dodging.delete(target.key)
+          log.push(`${target.name} dodges.`)
+          continue
+        }
         if (guardedIds.includes(target.key)) d = Math.round(d / 2)
         if (bossMove.vulnerable?.includes(target.id)) d = Math.round(d * (bossMove.vulnMultiplier ?? 2))
         partyHp[target.key] = Math.max(0, (partyHp[target.key] ?? 0) - d)
@@ -275,7 +346,7 @@ function _playRound(session, picks) {
     partyActions, bossMove, log, won, lost, data,
     next: {
       bossHp, partyHp, round: session.round + 1, status: (won || lost) ? 'done' : 'picking',
-      data: { ...data, roundAt: Date.now() }
+      data: { ...data, roundAt: Date.now(), dodging: [...dodging] }
     }
   }
 }
@@ -290,20 +361,22 @@ async function _announceRound(roomCode, round, { partyActions, bossMove, log, wo
     round,
     partyActions,
     bossMove,
-    hpAfter: { boss: next.bossHp, bossMax: data.bossMax, party: next.partyHp },
+    hpAfter: { boss: next.bossHp, bossMax: data.bossMax, party: next.partyHp, seq: next.data.seq },
     log,
     won,
     lost,
     goldReward,
   }, env.ABLY_KEY)
 
-  if (won || lost) {
-    await ablyPublish(`room:${roomCode}`, 'battle:end', {
-      result:    won ? 'win' : 'lose',
-      goldReward,
-      message:   won ? (data.winText ?? 'Victory!') : (data.loseText ?? 'Defeated.'),
-    }, env.ABLY_KEY)
-  }
+  if (won || lost) await _announceEnd(roomCode, won, data, env)
+}
+
+function _announceEnd(roomCode, won, data, env) {
+  return ablyPublish(`room:${roomCode}`, 'battle:end', {
+    result:     won ? 'win' : 'lose',
+    goldReward: won ? (data.goldReward ?? 0) : 0,
+    message:    won ? (data.winText ?? 'Victory!') : (data.loseText ?? 'Defeated.'),
+  }, env.ABLY_KEY)
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

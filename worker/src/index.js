@@ -4,7 +4,7 @@ import { runKevinCron } from './kevinCron.js'
 import { KEVIN_ID, KEVIN_NAME, kevinLine } from './kevin.js'
 import { replyAsKevin } from './kevinReply.js'
 import { handleInventoryGet, handleInventoryAction, initRoomInventory } from './inventoryHandler.js'
-import { handleBattleState, handleBattleStart, handleBattlePick } from './battleHandler.js'
+import { handleBattleState, handleBattleStart, handleBattlePick, handleBattleItem } from './battleHandler.js'
 
 const MAX_PLAYERS = 4
 const KEVIN_AGREE_MS = 2_000   // Kevin catches up, then the gang leaves
@@ -101,6 +101,11 @@ async function handleRequest(request, env, ctx) {
     // POST /api/battle/pick — record action, resolve round when all present picked
     if (url.pathname === '/api/battle/pick' && request.method === 'POST') {
       return handleBattlePick(request, env, payload, ctx)
+    }
+
+    // POST /api/battle/item — apply an item to the shared fight
+    if (url.pathname === '/api/battle/item' && request.method === 'POST') {
+      return handleBattleItem(request, env, payload)
     }
 
     // POST /api/vote — record vote, check consensus, publish if resolved

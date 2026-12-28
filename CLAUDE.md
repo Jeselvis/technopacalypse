@@ -217,7 +217,9 @@ Simultaneous turns. Each player controls their own hero. Worker resolves combat,
 
 **Single-player fallback:** no roomCode, or the server can't start the fight → `turn()` runs locally with two helpers.
 
-**Not shared yet:** items used in a shared boss fight only change your own screen, and the next round overwrites them.
+**Items:** `POST /api/battle/item` applies them on the server and tells everyone (`battle:item`). The phone that used it rolls any dice and checks the location first. A new item effect that should work in boss fights needs a case in both `_applyBattleEffects` (Battle.js, solo) and `_useItem` (battleHandler.js, shared). It doesn't cost your pick.
+
+**HP order:** messages can arrive out of order, so HP carries a `seq` and phones ignore older ones (`_takeHp`).
 
 **Ably events:**
 | Event | Payload |
@@ -226,6 +228,7 @@ Simultaneous turns. Each player controls their own hero. Worker resolves combat,
 | `battle:roster` | the whole fight: `{ roster[], partyHp, bossHp, round, rev, ... }`, when a friend joins |
 | `battle:picked` | `{ key }` — who's ready, not what they picked |
 | `battle:round` | `{ round, partyActions[], bossMove, hpAfter, log[], won, lost }` |
+| `battle:item` | `{ hpAfter, log, won, lost }` |
 | `battle:end` | `{ result, goldReward, message }` |
 
 ### Street fights (multiplayer)
