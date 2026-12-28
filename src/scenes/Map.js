@@ -1,5 +1,5 @@
 import Phaser from 'phaser'
-import { votes, presence, inventory as ablyInventory } from '../lib/ably.js'
+import { votes, presence, inventory as ablyInventory, battle as ablyBattle } from '../lib/ably.js'
 import { fetchInventory } from '../lib/api.js'
 import { gameEvents } from '../lib/socket.js'
 import { newFight, announce, watchFights } from '../lib/fieldNet.js'
@@ -72,6 +72,8 @@ export default class Map extends Phaser.Scene {
     this._members       = []
     this._trip          = null   // where on the road we are: { path, idx, targetId }
     this._fight         = null   // the street fight we're heading into
+    this._bossAhead     = null   // a boss fight friends started where we're going
+    this._battling      = false
     this._myVote        = null
     this._myVoteText    = null
 
@@ -704,8 +706,8 @@ export default class Map extends Phaser.Scene {
 
   subscribeGameEvents() {
     if (this.registry.get('roomCode')) {
-      const off = watchFights(m => this._joinFight(m))
-      this.events.once('shutdown', off)
+      const offs = [watchFights(m => this._joinFight(m)), ablyBattle.onStart(m => this._joinBattle(m))]
+      this.events.once('shutdown', () => offs.forEach(off => off()))
     }
 
     gameEvents.onField(() => {
@@ -980,7 +982,17 @@ export default class Map extends Phaser.Scene {
   }
 
   _startBattle(heroId, bossId) {
-    this._whenLoaded(() => this.scene.start('Battle', { heroId, bossId }))
+    if (this._battling) return
+    this._battling = true
+    const taken = this._members.filter(m => m.clientId !== this.registry.get('userId')).map(m => m.data?.heroId)
+    this._whenLoaded(() => this.scene.start('Battle', { heroId, bossId, taken }))
+  }
+
+  // A friend ran into a boss. If you're there you're in it; if you're nearly there, on arrival.
+  _joinBattle({ bossId, nodeId, userId }) {
+    if (userId === this.registry.get('userId')) return
+    if (this.traveling) this._bossAhead = { bossId, nodeId, at: Date.now() }
+    else if (this.currentNode === nodeId) this._startBattle(this.registry.get('heroId'), bossId)
   }
 
   // Called by Field scene when combat ends
@@ -1031,7 +1043,11 @@ export default class Map extends Phaser.Scene {
     const heroId = this.registry.get('heroId')
     presence.share({ location: node.name, trip: null })
 
-    if (node.type === 'boss') {
+    const ahead = this._bossAhead
+    this._bossAhead = null
+    if (ahead?.nodeId === nodeId && Date.now() - ahead.at < 60_000) {
+      this._startBattle(heroId, ahead.bossId)
+    } else if (node.type === 'boss') {
       // Brief pause before launching battle
       this.time.delayedCall(800, () => {
         this._startBattle(heroId, node.bossId)

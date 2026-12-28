@@ -137,6 +137,7 @@ export const inventory = {
 
 export const battle = {
   onStart:  fn => on('battle:start',  fn),
+  onRoster: fn => on('battle:roster', fn),
   onPicked: fn => on('battle:picked', fn),
   onRound:  fn => on('battle:round',  fn),
   onEnd:    fn => on('battle:end',    fn),

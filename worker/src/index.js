@@ -93,9 +93,9 @@ async function handleRequest(request, env, ctx) {
       return handleBattleState(url, env)
     }
 
-    // POST /api/battle/start — create/return session, broadcast battle:start
+    // POST /api/battle/start — start the room's fight, or join it
     if (url.pathname === '/api/battle/start' && request.method === 'POST') {
-      return handleBattleStart(request, env)
+      return handleBattleStart(request, env, payload)
     }
 
     // POST /api/battle/pick — record action, resolve round when all present picked
