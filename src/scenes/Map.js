@@ -720,7 +720,7 @@ export default class Map extends Phaser.Scene {
 
   subscribeGameEvents() {
     if (this.registry.get('roomCode')) {
-      const offs = [watchFights(m => this._joinFight(m)), ablyBattle.onStart(m => this._joinBattle(m)), places.on(m => this._placeChanged(m)), spots.on(id => GS.spotFound(id)),
+      const offs = [watchFights(m => this._joinFight(m)), ablyBattle.onStart(m => this._joinBattle(m)), places.on(m => this._placeChanged(m)), spots.on(m => this._spotFound(m)),
         gang.on(m => this._gangEffects(m))]
       this.events.once('shutdown', () => offs.forEach(off => off()))
     }
@@ -971,6 +971,11 @@ export default class Map extends Phaser.Scene {
     if (going ? arriving && going === nodeId : this.currentNode === nodeId) applyEffectsRaw(effects)
   }
 
+  _spotFound({ id, nodeId }) {
+    if (!nodeId) GS.spotFound(id)
+    else if (!this.traveling && nodeId === this.currentNode) GS.markSearched(id)
+  }
+
   triggerEncounter(path, idx, targetId) {
     this.hintText.setText('random encounter!')
     const nodeId = this.currentNode, chaos = GS.getChaosLevel(nodeId)
@@ -1088,6 +1093,7 @@ export default class Map extends Phaser.Scene {
   async arriveAt(nodeId) {
     this.currentNode = nodeId
     this.registry.set('currentNode', nodeId)
+    GS.startVisit()
     this.traveling   = false
     this._drawPin()
     this._frameMap()

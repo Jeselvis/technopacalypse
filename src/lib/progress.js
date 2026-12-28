@@ -33,10 +33,11 @@ export function saveOutcome({ id, once }, before, trip) {
   else if (once) saveEvent(id)
 }
 
-// Somebody emptied a secret spot, so it's empty for everyone
+// Somebody emptied a secret spot, so it's empty for everyone. With a nodeId it's only
+// empty for this visit, for whoever is there with them.
 export const spots = {
-  share(id) { if (getRoomCode()) publish('spot:found', { id }) },
-  on: fn => on('spot:found', ({ id }) => fn(id)),
+  share(id, nodeId) { if (getRoomCode()) publish('spot:found', { id, nodeId }) },
+  on: fn => on('spot:found', fn),
 }
 
 // ── Catching up ────────────────────────────────────────────────────────────

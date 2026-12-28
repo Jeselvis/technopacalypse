@@ -409,7 +409,7 @@ export default class LocationMap {
     const ghost = this.scene.add.circle(hx, hy, 7, 0xffffff, 0.6).setDepth(12)
     this.scene.tweens.add({ targets: ghost, alpha: 0, duration: 500, onComplete: () => ghost.destroy() })
 
-    const context     = { nodeId: node.id, hotspotId: hs.id }
+    const context     = { nodeId: node.id, hotspotId: hs.id, visit: this.scene._tripId }
     const baseEvents  = await evalEvents('onDiscover', context)
 
     // Drain any payload loaded by other events (load_hidden_spot effect)

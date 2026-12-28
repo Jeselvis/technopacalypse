@@ -43,15 +43,21 @@ export async function evaluate(trigger, context = {}) {
     if (event.once && GS.hasTriggeredEvent(event.id)) continue
     if (!matchesConditions(event.conditions ?? {}, context)) continue
 
+    if (event.oncePerVisit) {
+      if (GS.isSearched(event.id)) continue
+      GS.markSearched(event.id)
+    }
+
     const before = GS.lootNow()
     // Collecting earnings takes a moment, so wait for it
     const forGang  = []
     const happened = await Promise.all(_processEvent(event, { ...context, forGang }))
     sceneEvents.push(...happened.flat().filter(Boolean))
-    saveOutcome(event, before, context.trip)
+    saveOutcome(event, before, event.oncePerVisit ? context.visit : context.trip)
     // Everyone runs their own arrival, except what comes from the angle one player picked
     if (event.conditions?.schemeTag) shareEffects(context.nodeId, forGang, true)
     if (event.once && trigger === 'onDiscover') spots.share(event.id)
+    if (event.oncePerVisit) spots.share(event.id, context.nodeId)
   }
 
   // Scheme consumed on first matching event

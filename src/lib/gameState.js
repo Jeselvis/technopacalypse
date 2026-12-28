@@ -332,6 +332,15 @@ export function clearHiddenSpotPayload(spotId) {
   set({ hiddenSpotPayloads: payloads })
 }
 
+// Spots that turn up something once per visit. Kept on this device too: reloading puts you
+// back at Paddy's, and that isn't a new visit.
+const searchedKey = () => 'tp_searched:' + _reg?.get('roomCode')
+const searched    = () => JSON.parse(localStorage.getItem(searchedKey()) ?? '[]')
+
+export function isSearched(id)   { return searched().includes(id) }
+export function markSearched(id) { if (!isSearched(id)) localStorage.setItem(searchedKey(), JSON.stringify([...searched(), id])) }
+export function startVisit()     { localStorage.removeItem(searchedKey()) }
+
 // Somebody found it. id: a once-only find, or 'found:' and the event that left something there
 export function spotFound(id) {
   markEventTriggered(id)

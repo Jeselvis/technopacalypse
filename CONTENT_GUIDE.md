@@ -78,6 +78,7 @@ A short survival RPG set in the Sunny universe. The gang plus Kevin (the Waitres
   // onExplore: player hits "Stir Things Up" at a location
   // onDiscover: player finds a hidden hotspot by tapping its invisible zone
   once?: boolean          // default false — if true, fires once per game ever
+  oncePerVisit?: boolean  // onDiscover only: one find per visit, shared by whoever is there together
   weight?: number         // onExplore: how likely among events of the same kind (default 1)
   kind?: "social" | "find" | "fight" | "boss"  // onExplore: chaos sets the odds between kinds.
                           // Default: social if it has choices, find if not. Set it on every fight or mini boss.
@@ -251,7 +252,7 @@ Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doe
 | id | Location | Notes |
 |---|---|---|
 | `paddys_back_office` | Paddy's Pub | Frank's back office — once-only $35 find |
-| `paddys_basement` | Paddy's Pub | Repeatable small find; reactive payload target |
+| `paddys_basement` | Paddy's Pub | Small find, once per visit; reactive payload target |
 | `wildwood_drop_tower` | Ocean Shore | Dee's braid — once-only find |
 
 ### Scheme Tags

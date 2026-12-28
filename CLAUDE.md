@@ -167,7 +167,7 @@ All five active — random pick per spawn.
 | `vote:update` | Worker | `{ votes: {userId→nodeId} }` |
 | `vote:resolved` | Worker | `{ nodeId, trip }` |
 | `gang:effects` | browser | `{ from, nodeId, effects[], arriving? }`, or `{ from, skipped }` when a trip used up a skipped encounter |
-| `spot:found` | browser | `{ id }`, a secret spot is now empty for everyone |
+| `spot:found` | browser | `{ id }`, a secret spot is now empty for everyone. With `nodeId`, only for this visit and whoever is there |
 | `inventory:sync` | Worker (after every inventory mutation) | `{ inventory, gold, locationItems, shopStock }` |
 | presence | browser | `{ username, heroId, location, hp, trip }` (`trip` = where you're travelling to, or null) |
 
@@ -447,7 +447,7 @@ undiscovered → active → cleared → controlled
 - Bar mini-game earns gold while waiting for Kevin / other players
 - Scheme: "Open for Business" — Charlie Work bonus, discounts
 - **Hidden hotspot: Frank's back office** (`paddys_back_office`, hx:0.08 hy:0.22) — once-only find, $35 in seat cushion. Never shows as dot.
-- **Hidden hotspot: basement** (`paddys_basement`, hx:0.32 hy:0.92) — repeatable small find (gold/item/nothing). Also a **reactive payload target** — alley cleared, Milk Brothers defeated, and Da' Maniac defeated all load surprises here via `reactTo` events. Players who know the spot keep checking; others miss it entirely.
+- **Hidden hotspot: basement** (`paddys_basement`, hx:0.32 hy:0.92) — small find (gold/item/nothing), once per visit for whoever is there together (`oncePerVisit`). Also a **reactive payload target** — alley cleared, Milk Brothers defeated, and Da' Maniac defeated all load surprises here via `reactTo` events. Players who know the spot keep checking; others miss it entirely.
 
 ### The Alley (field → cleared)
 - Clear enough encounters: "The Gang Owns This Block"
