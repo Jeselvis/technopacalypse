@@ -51,6 +51,27 @@ CREATE TABLE IF NOT EXISTS shop_stock (
 
 INSERT OR IGNORE INTO shop_stock (item_id, qty) VALUES ('rum_ham', 1);
 
+-- Boss battle sessions (one per room, overwritten when new fight starts)
+CREATE TABLE IF NOT EXISTS battle_sessions (
+  room_code    TEXT PRIMARY KEY,
+  boss_id      TEXT NOT NULL,
+  round        INTEGER NOT NULL DEFAULT 1,
+  boss_hp      INTEGER NOT NULL,
+  party_hp     TEXT NOT NULL DEFAULT '{}',
+  session_data TEXT NOT NULL DEFAULT '{}',
+  status       TEXT NOT NULL DEFAULT 'picking'
+);
+
+-- Per-round action picks (cleared after each round resolves)
+CREATE TABLE IF NOT EXISTS battle_picks (
+  room_code TEXT NOT NULL,
+  round     INTEGER NOT NULL,
+  user_id   TEXT NOT NULL,
+  hero_id   TEXT NOT NULL,
+  action    TEXT NOT NULL,
+  PRIMARY KEY (room_code, round, user_id)
+);
+
 -- Kevin is a real boy
 INSERT OR IGNORE INTO users (id, username, pass_hash, salt)
 VALUES ('kevin-bot', 'Kevin', '', '');

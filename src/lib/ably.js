@@ -137,7 +137,27 @@ export const inventory = {
   }
 }
 
-// ── Raw subscribe (for future game events) ─────────────────────────────────
+// ── Battle events (turn-based boss fights) ─────────────────────────────────
+
+export const battle = {
+  onStart:  fn => on('battle:start',  fn),
+  onPicked: fn => on('battle:picked', fn),
+  onRound:  fn => on('battle:round',  fn),
+  onEnd:    fn => on('battle:end',    fn),
+}
+
+// ── Field events (real-time trash mob brawl) ───────────────────────────────
+
+export const field = {
+  move:    data => publish('field:move',  data),
+  hit:     data => publish('field:hit',   data),
+  clear:   data => publish('field:clear', data),
+  onMove:  fn => on('field:move',  fn),
+  onHit:   fn => on('field:hit',   fn),
+  onClear: fn => on('field:clear', fn),
+}
+
+// ── Raw subscribe / publish ────────────────────────────────────────────────
 
 export function on(eventName, fn) {
   channel.subscribe(eventName, msg => fn(msg.data))
@@ -147,3 +167,6 @@ export function on(eventName, fn) {
 export function publish(eventName, data) {
   channel.publish(eventName, data)
 }
+
+export function getRoomCode() { return _roomCode }
+export function getUserId()   { return _userId }

@@ -168,7 +168,7 @@ All five active — random pick per spawn.
 | presence | browser | `{ username, heroId, location, hp }` |
 
 ### Party HP
-Each browser owns its own hero's HP (`gameState.js`) and publishes it in presence; there is no server copy. `HUD.js` sends it whenever it changes, `partyStrip.js` shows everyone's. Fights write HP back when they end, so friends see the result, not each hit. **Kevin is per browser**: everyone fights with their own copy, so his HP is never shared. Max HP and stats are looked up from `heroes.json` by `heroId`.
+Each browser owns its own hero's HP (`gameState.js`) and publishes it in presence. The only server copy is `battle_sessions`, which starts from the first player's HP and lasts one boss fight. `HUD.js` sends it whenever it changes, `partyStrip.js` shows everyone's. Fights write HP back when they end, so friends see the result, not each hit. **Kevin is per browser**: everyone fights with their own copy, so his HP is never shared. Max HP and stats are looked up from `heroes.json` by `heroId`.
 
 HP carries through everything. Nobody is ever left at 0 on the map, because nothing there revives them:
 - **Lost a street fight:** losing screen, then a flash back to the last location with 15% HP (`CRAWL_HP`).
@@ -198,6 +198,43 @@ Party gold and inventory are shared per room, stored in D1. All mutations go thr
 **Limited stock items:** defined by `shopStock` field in `items.json`. D1 `shop_stock` table is authoritative. `restocks: false` items stay depleted until manually reset via wrangler. Seed in `schema.sql` (`rum_ham: 1`). Stock counts included in every `inventory:sync` payload so clients always have current availability.
 
 **`socket.js` status:** `connect()` still never called. `gameRoom.js` still unused. `inventoryActions` from `socket.js` is no longer imported by shop/panel code — both now use `src/lib/api.js` helpers directly. The remaining socket.js exports (`chat`, `votes`, `presence`, `gameEvents`) are also dead; live equivalents are in `src/lib/ably.js`.
+
+### Boss battles (multiplayer)
+
+Simultaneous turns. Each player controls their own hero. Worker resolves combat, broadcasts results.
+
+**D1 tables:** `battle_sessions (room_code PK, boss_id, round, boss_hp, party_hp JSON, session_data JSON, status)`, `battle_picks (room_code, round, user_id, hero_id, action — PK on first three)`.
+
+**Endpoints:** `POST /api/battle/start` (idempotent — creates or returns existing), `POST /api/battle/pick` (upsertable until round resolves), `GET /api/battle/state` (rejoin).
+
+**Round resolution:** when all present (non-Kevin) players have picked, `ctx.waitUntil(_resolveRound(...))` runs — applies picks + Kevin's random action + boss move, updates D1, clears picks, broadcasts `battle:round`. Win/lose → `battle:end`.
+
+**Client 20s timer:** auto-submits random action on expiry. No server timer.
+
+**Single-player fallback:** no roomCode → `turn()` runs locally, unchanged.
+
+**Ably events:**
+| Event | Payload |
+|---|---|
+| `battle:start` | `{ bossId, bossHp, bossMax, roster[] }` |
+| `battle:picked` | `{ userId, heroId }` — who's ready, not what they picked |
+| `battle:round` | `{ partyActions[], bossMove, hpAfter, log[], won, lost }` |
+| `battle:end` | `{ result, goldReward, message }` |
+
+### Field multiplayer (trash mobs)
+
+**Position sync:** local hero broadcasts `field:move { heroId, x, y }` at ~10fps. Others create/update semi-transparent remote sprites. Cleans up on exit.
+
+**Mob kills shared:** each mob gets a `mobId` on spawn. Kill → `field:hit { mobId }` broadcast. Remote clients apply kill via `isDying` guard. Chain-reaction kills (mob-mob) are NOT broadcast — only player-initiated kills.
+
+**Field clear:** `field:clear` broadcast on last kill. All clients exit.
+
+**Ably events:**
+| Event | Direction | Payload |
+|---|---|---|
+| `field:move` | browser → room | `{ heroId, x, y }` |
+| `field:hit` | browser → room | `{ mobId }` |
+| `field:clear` | browser → room | `{}` |
 
 ### Not connected (still)
 `explore:resolved`, `chaos:update`, `game:field`, hidden spot sync still go through `socket.js` and do nothing. Moving those to Ably + Worker routes is still to do.

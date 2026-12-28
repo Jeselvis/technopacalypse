@@ -7,6 +7,7 @@ import { showLoading } from '../lib/loadingScreen.js'
 import { followScreen, fillRect } from '../lib/viewport.js'
 import { getActiveParty, updateMember, getChaosLevel, reviveParty, CRAWL_HP } from '../lib/gameState.js'
 import Joystick from '../lib/joystick.js'
+import { field as ablyField } from '../lib/ably.js'
 
 // Physics — intentionally over the top for chaos
 const PLAYER_ACCEL    = 3200
@@ -62,11 +63,13 @@ export default class Field extends Phaser.Scene {
     this.countdownActive = true
 
     this.bg = this.textures.exists('bg_field') ? this.add.image(0, 0, 'bg_field') : null
-    this.players = []
-    this.mobs    = null
-    this.street  = null
-    this.outro   = null
-    this.countdownTxt = null
+    this.players       = []
+    this.mobs          = null
+    this.street        = null
+    this.outro         = null
+    this.countdownTxt  = null
+    this._remoteSprites = {}   // heroId → sprite for other players
+    this._mpUnsubs      = []
     followScreen(this, v => this._layout(v))
 
     this.buildPlayers(heroId)
@@ -85,10 +88,11 @@ export default class Field extends Phaser.Scene {
       onAttack: () => this._doAttack(),
     })
 
-    // Countdown, then kick off spawning
+    // Countdown, then kick off spawning + multiplayer sync
     this._countdown(() => {
       this.countdownActive = false
       this.time.addEvent({ delay: 700, loop: true, callback: this.spawnMob, callbackScope: this })
+      if (this.registry.get('roomCode')) this._initFieldMultiplayer()
     })
   }
 
@@ -192,8 +196,8 @@ export default class Field extends Phaser.Scene {
       if (relSpd < 120) return
       a.hp--
       b.hp--
-      if (a.hp <= 0) this.killMob(a)
-      if (b.hp <= 0) this.killMob(b)
+      if (a.hp <= 0) this.killMob(a, false)
+      if (b.hp <= 0) this.killMob(b, false)
     })
 
     // Player runs into mob → knockback + damage
@@ -288,6 +292,7 @@ export default class Field extends Phaser.Scene {
     mob.mobType = mobType
     mob.state   = 'walk'
     mob.isDying = false
+    mob.mobId   = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
 
     const sw = (cfg.frameWidth ?? 32) * scale * 0.6
     mob.shadow = this.add.ellipse(x, y, sw, sw * 0.25, 0x000000, 0.3).setScale(this.size)
@@ -325,11 +330,14 @@ export default class Field extends Phaser.Scene {
     }
   }
 
-  killMob(mob) {
+  killMob(mob, fromLocal = true) {
     if (mob.isDying) return
     mob.isDying = true
     mob.hp = 0
     this.kills++
+    if (fromLocal && this.registry.get('roomCode')) {
+      ablyField.hit({ mobId: mob.mobId, kills: this.kills })
+    }
     if (mob.body) mob.body.enable = false
     if (mob.shadow) this.tweens.add({ targets: mob.shadow, alpha: 0, duration: 200 })
 
@@ -550,6 +558,45 @@ export default class Field extends Phaser.Scene {
     })
   }
 
+  // ── Field multiplayer ──────────────────────────────────────────────────────
+
+  _initFieldMultiplayer() {
+    // Broadcast local hero position at ~10fps
+    this._posEvent = this.time.addEvent({
+      delay: 100, loop: true,
+      callback: () => {
+        const me = this.players.find(p => p.isLocal)
+        if (me && !me.isDown)
+          ablyField.move({ heroId: me.memberId, x: Math.round(me.x), y: Math.round(me.y) })
+      }
+    })
+
+    this._mpUnsubs = [
+      // Other players' positions → update or create their sprite
+      ablyField.onMove(({ heroId, x, y }) => {
+        if (heroId === this.heroId) return
+        let s = this._remoteSprites[heroId]
+        if (!s) {
+          s = makeActor(this, heroId, x, y)
+          resizeActor(s, this.size)
+          s.setAlpha(0.65)
+          this._remoteSprites[heroId] = s
+        }
+        s.setPosition(x, y)
+        if (s.shadow) s.shadow.setPosition(x, y)
+      }),
+
+      // Another player killed a mob
+      ablyField.onHit(({ mobId }) => {
+        const mob = this.mobs?.getChildren().find(m => m.mobId === mobId && !m.isDying)
+        if (mob) this.killMob(mob, false)
+      }),
+
+      // Another player cleared all mobs
+      ablyField.onClear(() => { if (!this.done) this.exit(true) }),
+    ]
+  }
+
   // ── Countdown ─────────────────────────────────────────────────────────────
 
   _countdown(onDone) {
@@ -600,6 +647,11 @@ export default class Field extends Phaser.Scene {
     if (this.done) return
     this.done = true
     this.joystick?.destroy()
+    this._posEvent?.remove()
+    this._mpUnsubs.forEach(off => off())
+    this._mpUnsubs = []
+    for (const s of Object.values(this._remoteSprites)) { s.shadow?.destroy(); s.destroy() }
+    this._remoteSprites = {}
     this.players.forEach(p => {
       // Survived: downed members crawl back with 1 HP. Lost: keep 0.
       const hp = (survived && p.isDown) ? 1 : Math.max(0, Math.ceil(p.memberHp))
