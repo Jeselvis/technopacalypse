@@ -716,7 +716,7 @@ export default class Battle extends Phaser.Scene {
   // Beating a location's boss clears the location, which opens the road onward, and
   // things there calm down. Mini bosses (`mini` in bosses.json) are just passing through.
   _won() {
-    const nodeId = this.registry.get('currentNode') ?? getCurrentNode()
+    const nodeId = getCurrentNode()
     play(this.boss.s, this.bossId, 'defeated')
     busEmit('bossDefeated', { bossId: this.bossId, nodeId })
     if (this.boss.mini) return

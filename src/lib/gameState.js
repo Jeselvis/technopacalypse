@@ -25,7 +25,6 @@ export function init(registry, heroId, heroesData) {
     gold: _serverSynced ? (get()?.gold ?? 100) : 100,
     inventory: _serverSynced ? (get()?.inventory ?? []) : [],
     party,
-    currentNode: 'paddy',
     gameTick: 0,
     locationStates: {
       paddy:    'controlled',
@@ -214,7 +213,7 @@ export function wipeCheck() {
 
 // ── Location ──────────────────────────────────────────────────────────────
 
-export function getCurrentNode()  { return get()?.currentNode ?? 'paddy' }
+export function getCurrentNode()  { return _reg?.get('currentNode') ?? 'paddy' }
 // The map keeps where you are in the registry
 export function setCurrentNode(id){ _reg?.set('currentNode', id) }
 
