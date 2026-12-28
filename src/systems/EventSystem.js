@@ -165,8 +165,9 @@ const EFFECTS = {
   },
 
   gold_loss: (fx) => {
-    GS.spendGold(fx.amount)
-    return { type: 'notify', text: `-${fx.amount} gold` }
+    const paid = Math.min(fx.amount, GS.getGold())   // they take what you've got
+    GS.spendGold(paid)
+    return { type: 'notify', text: `-${paid} gold` }
   },
 
   heal_party: (fx) => {
@@ -203,7 +204,7 @@ const EFFECTS = {
 
   item_grant: (fx) => {
     GS.addItem(fx.itemId)
-    return { type: 'notify', text: `Got: ${fx.itemId}` }
+    return { type: 'notify', text: `Got: ${fx.itemId}`, itemId: fx.itemId }
   },
 
   random_item: () => {
@@ -215,7 +216,7 @@ const EFFECTS = {
     ]
     const id = pool[Math.floor(Math.random() * pool.length)]
     GS.addItem(id)
-    return { type: 'notify', text: `Found: ${id}` }
+    return { type: 'notify', text: `Found: ${id}`, itemId: id }
   },
 
   random_shop_items: (fx) => {
@@ -225,7 +226,7 @@ const EFFECTS = {
     for (let i = 0; i < count; i++) {
       const id = pool[Math.floor(Math.random() * pool.length)]
       GS.addItem(id)
-      results.push({ type: 'notify', text: `Lifted: ${id}` })
+      results.push({ type: 'notify', text: `Lifted: ${id}`, itemId: id })
     }
     return results
   },
@@ -249,9 +250,8 @@ const EFFECTS = {
     return results
   },
 
-  encounter: () => {
-    return { type: 'encounter' }
-  },
+  // mobs: who shows up, default is the location's usual crowd. win: effects if you win.
+  encounter: (fx) => ({ type: 'encounter', mobs: fx.mobs, win: fx.win }),
 
   tick_chaos: (fx, context) => {
     const nodeId = fx.nodeId ?? context.nodeId
@@ -275,12 +275,12 @@ const EFFECTS = {
     return null
   },
 
-  random_outcome: (fx) => {
+  random_outcome: (fx, context) => {
     const roll = Math.random()
     let cumulative = 0
     for (const outcome of fx.outcomes) {
       cumulative += outcome.weight
-      if (roll < cumulative) return applyEffects(outcome.effects, {})
+      if (roll < cumulative) return applyEffects(outcome.effects, context)
     }
     return []
   },

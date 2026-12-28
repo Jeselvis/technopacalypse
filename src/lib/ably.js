@@ -55,6 +55,11 @@ export const chat = {
     // Chat skips the Worker, so tell it when someone says Kevin's name
     if (/kevin/i.test(text) && !text.startsWith('/gang:')) pokeKevin(text)
   },
+  // A line from an outcome somebody just got, said by the character it belongs to
+  // hero: their hero id, if they have one
+  narrate(username, text, hero) {
+    publish('chat:message', { userId: hero === 'kevin' ? 'kevin-bot' : 'story', hero, username, text, ts: Date.now() })
+  },
   on(fn) {
     return on('chat:message', fn)
   }

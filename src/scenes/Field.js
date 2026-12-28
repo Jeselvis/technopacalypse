@@ -40,10 +40,11 @@ export default class Field extends Phaser.Scene {
   constructor() { super('Field') }
 
   // fight: set when it's shared with the rest of the room (see lib/fieldNet.js)
-  init({ nodeId, chaos, fight, friends = [], slot = 0 } = {}) {
+  // mobs: who turns up, if not the usual crowd for the location
+  init({ nodeId, chaos, fight, mobs, friends = [], slot = 0 } = {}) {
     this.nodeId  = nodeId
     this.chaos   = chaos ?? getChaosLevel(nodeId)
-    this.pool    = mobPool(nodeId, this.chaos)
+    this.pool    = mobs ?? mobPool(nodeId, this.chaos)
     this.friends = friends   // hero ids, so their art is ready
     this.slot    = slot      // a different starting spot for each player
     this.done    = false
@@ -56,7 +57,7 @@ export default class Field extends Phaser.Scene {
   get hosting() { return !this.net || this.net.hosting }
 
   preload() {
-    queueField(this, [...getActiveParty().map(p => p.id), ...this.friends], this.nodeId, this.chaos)
+    queueField(this, [...getActiveParty().map(p => p.id), ...this.friends], this.nodeId, this.chaos, this.pool)
     for (const key of ['joystick_base', 'joystick_knob', 'attack_btn_idle', 'attack_btn_pressed'])
       if (!this.textures.exists(key)) this.load.image(key, `assets/${key}.webp`)
     showLoading(this)
@@ -646,15 +647,18 @@ export default class Field extends Phaser.Scene {
     if (!this.anims.exists(`${hero}:walk_right`)) p.setFlipX(!right)
   }
 
+  // Somebody we didn't expect. They show up once their art has loaded.
+  _haveArt(id) {
+    if (this.textures.exists(id + '_static')) return true
+    if (this.load.isLoading()) return false
+    queueActor(this, id)
+    this.load.once('complete', () => registerAnims(this))
+    this.load.start()
+    return false
+  }
+
   _addPeer(userId, hero, name, x, y) {
-    // Somebody we didn't expect. They show up once their art has loaded.
-    if (!this.textures.exists(hero + '_static')) {
-      if (this.load.isLoading()) return null
-      queueActor(this, hero)
-      this.load.once('complete', () => registerAnims(this))
-      this.load.start()
-      return null
-    }
+    if (!this._haveArt(hero)) return null
     const at = this._fromStreet(x, y)
     const s  = makeActor(this, hero, at.x, at.y)
     resizeActor(s, this.size)
@@ -699,7 +703,7 @@ export default class Field extends Phaser.Scene {
       let mob = here.get(id)
       here.delete(id)
       if (!mob) {
-        if (this.net.isPredicted(id)) continue
+        if (this.net.isPredicted(id) || !this._haveArt(type)) continue
         const at = this._fromStreet(x, y)
         mob = this._makeMob(id, type, at.x, at.y)
       }

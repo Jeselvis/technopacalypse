@@ -153,7 +153,8 @@ function _editGangName() {
   input.addEventListener('blur', commit)
 }
 
-function appendMessage({ userId, username, text, ts }, prepend = false) {
+// hero: whose face to show when a character is talking (chat.narrate), not a player
+function appendMessage({ userId, username, text, hero }, prepend = false) {
   // Gang name broadcast — update display, don't show in chat log
   if (typeof text === 'string' && text.startsWith('/gang:')) {
     const name = text.slice(6).trim().slice(0, 40)
@@ -175,7 +176,7 @@ function appendMessage({ userId, username, text, ts }, prepend = false) {
   const name     = isKevin ? 'Kevin' : username
 
   // Resolve avatar sprite
-  const heroId = isKevin ? 'kevin' : (isSelf ? _myHeroId : _userHeroes[userId] ?? null)
+  const heroId = hero ? hero : isKevin ? 'kevin' : (isSelf ? _myHeroId : _userHeroes[userId] ?? null)
   const avatarHtml = heroId
     ? `<img class="chat-avatar" src="assets/${heroId}-static.webp" alt="${heroId}" />`
     : `<div class="chat-avatar chat-avatar-anon"></div>`

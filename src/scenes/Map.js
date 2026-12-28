@@ -1,7 +1,6 @@
 import Phaser from 'phaser'
 import { votes, presence, inventory as ablyInventory, battle as ablyBattle, places } from '../lib/ably.js'
 import { fetchInventory } from '../lib/api.js'
-import { gameEvents } from '../lib/socket.js'
 import { newFight, announce, watchFights } from '../lib/fieldNet.js'
 import { setChatRoomCode, setChatHero, kevinMessage } from '../lib/chatPanel.js'
 import LocationMap from '../lib/locationMap.js'
@@ -73,6 +72,7 @@ export default class Map extends Phaser.Scene {
     this._members       = []
     this._trip          = null   // where on the road we are: { path, idx, targetId }
     this._fight         = null   // the street fight we're heading into
+    this._spoils        = null   // what we get for winning it
     this._bossAhead     = null   // a boss fight friends started where we're going
     this._battling      = false
     this._myVote        = null
@@ -710,14 +710,6 @@ export default class Map extends Phaser.Scene {
       const offs = [watchFights(m => this._joinFight(m)), ablyBattle.onStart(m => this._joinBattle(m)), places.on(m => this._placeChanged(m))]
       this.events.once('shutdown', () => offs.forEach(off => off()))
     }
-
-    gameEvents.onField(() => {
-      if (this.traveling || this.scene.isActive('Field')) return
-      this.hintText.setText('the gang is stirring things up...')
-      this.time.delayedCall(600, () => {
-        this._launchField(null)
-      })
-    })
   }
 
   // A friend stirred something up, or beat a location's boss
@@ -870,7 +862,7 @@ export default class Map extends Phaser.Scene {
     this._renderMyVote()
     this._closeVoteDialog()
     presence.share({ location: null, trip: targetId })   // on the road, and where to
-    this.locationPanel._destroy()   // close panel, no 'panel:closed' event (travel owns the state now)
+    this._closePanels()
     this.pendingVotes = {}
     this.renderVotePips()
     this.hintText.setText('the gang is on the move...')
@@ -933,17 +925,20 @@ export default class Map extends Phaser.Scene {
     })
   }
 
-  // Everyone else heading to the same place. Presence can list a player twice.
-  _tripMates() {
-    const myId = this.registry.get('userId')
-    const mates = this._members.filter(m => m.data?.trip === this._trip?.targetId && m.clientId !== myId)
+  // Everyone else heading to the same place, or standing around in this one.
+  // Presence can list a player twice.
+  _mates() {
+    const myId  = this.registry.get('userId')
+    const here  = this._nodeName()
+    const mates = this._members.filter(m => m.clientId !== myId &&
+      (this.traveling ? m.data?.trip === this._trip?.targetId : m.data?.location === here))
     return Object.entries(Object.fromEntries(mates.map(m => [m.clientId, m.data])))
   }
 
   // One phone rolls encounters for the group, so a trip has one set of fights
   _leadsTrip() {
     const myId = this.registry.get('userId')
-    return this._tripMates().every(([id]) => id > myId)
+    return this._mates().every(([id]) => id > myId)
   }
 
   triggerEncounter(path, idx, targetId) {
@@ -956,28 +951,56 @@ export default class Map extends Phaser.Scene {
     this._launchField({ path, idx, targetId }, nodeId, chaos)
   }
 
-  // Someone on the same trip ran into trouble
-  _joinFight({ fight, from, trip, nodeId, chaos }) {
-    if (!this.traveling || this._trip?.targetId !== trip) return
+  // Stirring things up went badly: a street fight right here.
+  // mobs: who shows up (see mobPool). win: effects to apply if you're still standing after.
+  startBrawl({ mobs, win } = {}) {
+    if (this.traveling || this._fight || this._battling || !this.sys.isActive()) return
+    this._closePanels()
+    const nodeId = this.currentNode, chaos = GS.getChaosLevel(nodeId)
+    this._spoils = win ?? null
+    this._fight  = newFight('here:' + nodeId, mobs)
+    if (this.registry.get('roomCode')) announce(this._fight, nodeId, chaos)
+    this._launchField(null, nodeId, chaos)
+  }
+
+  startBoss(bossId) {
+    if (this.traveling || !this.sys.isActive()) return
+    this._startBattle(this.registry.get('heroId'), bossId)
+  }
+
+  // Someone on the same trip, or standing next to you, ran into trouble
+  _joinFight({ fight, from, trip, nodeId, chaos, mobs }) {
+    if (this._battling || this.sys.isSleeping()) return
+    if (trip !== (this.traveling ? this._trip?.targetId : 'here:' + this.currentNode)) return
+    const theirs = { id: fight, host: from, trip, mobs }
     if (this._fight) {
       // Already heading into one that started at the same moment. The lower id wins,
       // and once the fight is on screen it settles that itself.
-      if (from < this._fight.host) this._fight = { id: fight, host: from, trip }
+      if (from < this._fight.host) this._fight = theirs
       return
     }
-    this._fight = { id: fight, host: from, trip }
+    this._fight = theirs
     this._step?.stop()
+    if (!this.traveling) this._closePanels()
     this.hintText.setText('random encounter!')
-    this._launchField(this._trip, nodeId, chaos)
+    this._launchField(this.traveling ? this._trip : null, nodeId, chaos)
+  }
+
+  // Whatever was open, a fight or a trip interrupts it. No 'panel:closed' event.
+  _closePanels() {
+    this.panelOpen = false
+    this.locationPanel.interrupt()
+    this.schemePanel._destroy()
+    this._closeVoteDialog()
   }
 
   // Field runs on top — Map sleeps, Field wakes us on completion
   _launchField(resumePath, nodeId = this.currentNode, chaos) {
     this._whenLoaded(() => {
-      const mates = this._tripMates(), myId = this.registry.get('userId')
+      const mates = this._mates(), myId = this.registry.get('userId')
       this.scene.launch('Field', {
         heroId: this.registry.get('heroId'), returnTo: 'Map', resumePath, nodeId, chaos,
-        fight: this._fight, friends: mates.map(([, d]) => d.heroId).filter(Boolean),
+        fight: this.registry.get('roomCode') ? this._fight : null, mobs: this._fight?.mobs, friends: mates.map(([, d]) => d.heroId).filter(Boolean),
         slot: mates.filter(([id]) => id < myId).length
       })
       this.scene.sleep('Map')
@@ -987,6 +1010,7 @@ export default class Map extends Phaser.Scene {
   _startBattle(heroId, bossId) {
     if (this._battling) return
     this._battling = true
+    this._closePanels()
     const taken = this._members.filter(m => m.clientId !== this.registry.get('userId')).map(m => m.data?.heroId)
     this._whenLoaded(() => this.scene.start('Battle', { heroId, bossId, taken }))
   }
@@ -995,18 +1019,22 @@ export default class Map extends Phaser.Scene {
   _joinBattle({ bossId, nodeId, userId }) {
     if (userId === this.registry.get('userId')) return
     if (this.traveling) this._bossAhead = { bossId, nodeId, at: Date.now() }
-    else if (this.currentNode === nodeId) this._startBattle(this.registry.get('heroId'), bossId)
+    else if (this.currentNode === nodeId && !this.sys.isSleeping()) this._startBattle(this.registry.get('heroId'), bossId)
   }
 
   // Called by Field scene when combat ends
   resumeTravel({ path, idx, targetId, survived }) {
+    const spoils = this._spoils
+    this._fight = this._spoils = null
     if (!survived) {
       this._wakeUpBack()
       return
     }
     // Fight came from stirring things up at a location, not from the road — nowhere to resume to
     if (!path) {
-      this.hintText.setText('')
+      if (this.traveling) return   // the gang voted to leave meanwhile
+      this._openPanel(this.mapData.nodes.find(n => n.id === this.currentNode))
+      if (spoils) this.locationPanel.showSpoils(spoils)
       return
     }
     this.stepAlongPath(path, idx + 1, targetId)
@@ -1016,6 +1044,7 @@ export default class Map extends Phaser.Scene {
   _wakeUpBack() {
     const node = this.mapData.nodes.find(n => n.id === this.currentNode)
     this.traveling = false
+    this._step?.stop()
     this.partyDot.setPosition(node.x, node.y)
     this.ring.setPosition(node.x, node.y)
     this._frameMap()

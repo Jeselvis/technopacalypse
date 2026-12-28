@@ -3,7 +3,8 @@ import { collect as collectInstallation, setup as setupInstallation } from '../s
 import { evaluate as evalEvents, applyChoiceEffects } from '../systems/EventSystem.js'
 import SocialEncounter from './socialEncounter.js'
 import { hiddenSpotActions } from './socket.js'
-import { inventoryActions, exploreActions } from './socket.js'
+import { inventoryActions } from './socket.js'
+import { chat } from './ably.js'
 import ShopOverlay from './shopOverlay.js'
 import { queueImage } from './assets.js'
 import { isTouch, viewRect, COVER } from './viewport.js'
@@ -40,6 +41,12 @@ export default class LocationMap {
   close() {
     this._destroy()
     this.scene.events.emit('panel:closed')
+  }
+
+  // Something bigger is happening: drop everything, no event
+  interrupt() {
+    this._socialEncounter.close()
+    this._destroy()
   }
 
   refresh() {
@@ -243,53 +250,49 @@ export default class LocationMap {
 
   async _resolveExplore(node, schemePicked) {
     GS.setActiveScheme({ tags: [schemePicked], resolveAt: node.id })
-
-    const goldBefore  = GS.getGold()
-    const chaosBefore = GS.getChaosLevel(node.id)
-    const invBefore   = new Map(GS.getInventory().map(i => [i.id, i.qty]))
     const context     = { nodeId: node.id, schemeTag: schemePicked, heroId: this.scene.registry.get('heroId') }
-
     const sceneEvents = await evalEvents('onExplore', context)
 
     const socialEvent = sceneEvents.find(e => e.type === 'social_encounter')
     if (socialEvent) {
-      this._socialEncounter.open(socialEvent, (choiceEffects) => {
-        const choiceResults = applyChoiceEffects(choiceEffects, context)
-        this._finishExplore(node, schemePicked, goldBefore, chaosBefore, invBefore, choiceResults)
-      })
+      this._socialEncounter.open(socialEvent, choiceEffects =>
+        this._finishExplore(node, applyChoiceEffects(choiceEffects, context)))
       return
     }
-
-    this._finishExplore(node, schemePicked, goldBefore, chaosBefore, invBefore, sceneEvents)
+    this._finishExplore(node, sceneEvents)
   }
 
-  _finishExplore(node, schemePicked, goldBefore, chaosBefore, invBefore, sceneEvents) {
-    const goldDelta   = GS.getGold() - goldBefore
-    const chaosTicked = GS.getChaosLevel(node.id) > chaosBefore
+  // Say what happened, then start the fight if it came to that
+  _finishExplore(node, sceneEvents) {
+    this._tellGang(sceneEvents)
 
-    const itemGrants = []
-    for (const { id, qty } of GS.getInventory()) {
-      const before = invBefore.get(id) ?? 0
-      for (let i = 0; i < qty - before; i++) itemGrants.push(id)
-    }
-
-    const dialogs = sceneEvents
-      .filter(e => e.type === 'dialog')
-      .map(e => ({ speaker: e.speaker, text: e.text }))
-
-    exploreActions.resolved({
-      nodeId:    node.id,
-      schemeTag: schemePicked,
-      goldDelta,
-      itemGrants,
-      dialogs,
-      chaosTicked,
-      encounter: sceneEvents.some(e => e.type === 'encounter'),
-    })
+    const boss  = sceneEvents.find(e => e.type === 'trigger_boss')
+    const brawl = sceneEvents.find(e => e.type === 'encounter')
+    const next  = boss  ? () => this.scene.startBoss(boss.bossId)
+                : brawl ? () => this.scene.startBrawl(brawl)
+                : null
 
     this.open(node)
-    const displayEvents = sceneEvents.filter(e => e.type !== 'trigger_boss')
-    if (displayEvents.length) this._showEventResult(displayEvents)
+    if (sceneEvents.some(e => e.type === 'dialog' || e.type === 'notify')) {
+      this._showEventResult(sceneEvents, node.name, null, next && { label: "it's on", go: next })
+    } else next?.()
+  }
+
+  // You won the fight you started. Here's what you got out of it.
+  showSpoils(effects) {
+    const sceneEvents = applyChoiceEffects(effects, { nodeId: this._node.id })
+    this._tellGang(sceneEvents)
+    this._showEventResult(sceneEvents, this._node.name)
+  }
+
+  // Friends only see their own screen, so the story goes in the chat
+  _tellGang(sceneEvents) {
+    if (!this.scene.registry.get('roomCode')) return
+    const heroes = this.scene.cache.json.get('heroes')
+    for (const { speaker, text } of sceneEvents.filter(e => e.type === 'dialog')) {
+      const hero = heroes.find(h => h.id === speaker)
+      chat.narrate(hero?.name ?? speaker, text, hero?.id)
+    }
   }
 
   // ── Confirm modal ────────────────────────────────────────────────────────────
@@ -408,8 +411,12 @@ export default class LocationMap {
     this._showEventResult(all, node.name, () => { this._discovering = false })
   }
 
-  _showEventResult(sceneEvents, title, onClose) {
+  // next: { label, go }, what closing this leads to, if not back to the location
+  _showEventResult(sceneEvents, title, onClose, next) {
     const { scene } = this
+    const finish   = () => { onClose?.(); if (next) next.go(); else this.refresh() }
+    const itemDefs = scene.cache.json.get('items') ?? {}
+    const say      = n => n.itemId ? n.text.replace(n.itemId, itemDefs[n.itemId]?.name ?? n.itemId) : n.text
     const dialogs  = sceneEvents.filter(e => e.type === 'dialog')
     const notifies = sceneEvents.filter(e => e.type === 'notify' || e.type === 'return_event')
     const hasContent = dialogs.length > 0 || notifies.length > 0
@@ -419,16 +426,16 @@ export default class LocationMap {
         make('div', 'pd-speaker', d.speaker),
         make('div', 'pd-line', `"${d.text}"`)
       ])
-      body.push(...notifies.map(n => make('div', 'pd-gain', n.text)))
+      body.push(...notifies.map(n => make('div', 'pd-gain', say(n))))
       this._resultModal = openPhoneDialog(scene, {
         title:   title ?? this._node?.name,
         body:    hasContent ? body : [make('div', 'pd-line', 'nothing. absolutely nothing.')],
-        actions: [{ label: 'done', kind: 'go', onTap: () => { onClose?.(); this.refresh() } }]
+        actions: [{ label: next?.label ?? 'done', kind: next ? 'danger' : 'go', onTap: finish }]
       })
       return
     }
 
-    const close = () => { modal.destroy(); onClose?.(); this.refresh() }
+    const close = () => { modal.destroy(); finish() }
 
     const modal  = scene.add.container(0, 0).setDepth(13)
     const titleH = title ? 28 : 0
@@ -471,14 +478,14 @@ export default class LocationMap {
         y += 38
       }
       for (const n of notifies) {
-        objs.push(scene.add.text(cx, y, n.text, {
+        objs.push(scene.add.text(cx, y, say(n), {
           fontFamily: 'monospace', fontSize: 11, color: '#b6ff3b'
         }).setOrigin(0.5, 0))
         y += 22
       }
     }
 
-    const doneBtn = scene.add.text(cx, cy + mh / 2 - 10, '[ done ]', {
+    const doneBtn = scene.add.text(cx, cy + mh / 2 - 10, `[ ${next?.label ?? 'done'} ]`, {
       fontFamily: 'monospace', fontSize: 13, color: '#7a6a9a', padding: { x: 16, y: 10 }
     }).setOrigin(0.5, 1).setInteractive({ useHandCursor: true })
     doneBtn.on('pointerover', () => doneBtn.setColor('#ffc93b'))
