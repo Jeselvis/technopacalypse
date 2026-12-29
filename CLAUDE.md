@@ -35,6 +35,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 │   └── lib/
 │       ├── api.js           — fetch wrapper (auth, rooms)
 │       ├── ably.js          — live chat, votes, presence
+│       ├── progress.js      — saves chaos, locations and once-only events for the room
 │       ├── socket.js        — old WebSocket wrapper, never connected (see Multiplayer)
 │       ├── viewport.js      — screen-shaped canvas for Map on touch devices
 │       ├── phoneDialog.js   — full-screen dialogs for touch devices
@@ -48,6 +49,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 │   ├── schema.sql           — D1 schema + Kevin seed row
 │   └── src/
 │       ├── index.js         — Worker entry: auth, rooms, Ably token, votes, Kevin mention
+│       ├── progressHandler.js — saved progress per room
 │       ├── kevinCron.js     — Kevin's greeting + idle chatter (every 2 min)
 │       ├── kevinReply.js    — Kevin's AI replies when someone says his name
 │       ├── gameRoom.js      — old Durable Object, unused (no binding, no route)
@@ -74,7 +76,8 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 - `file`: attack spritesheet → loaded as `id` texture
 - `staticFile`: standing image → loaded as `id_static` texture
 - `deadFile`: death spritesheet → loaded as `id_dead`, registered as `id:defeated` anim (plays once)
-- `altFile`: alternate attack sheet → loaded as `id_alt`, registered as `id:attack2` (furlord uses this 30% of attacks)
+- `altFile`: alternate attack sheet → loaded as `id_alt`, registered as `id:attack2`
+- `abilityFile`: ability animation sheet → loaded as `id_ability`, registered as `id:ability` (plays when player picks Ability in boss battle). Damage abilities face RIGHT; party-heal abilities face LEFT toward allies.
 - `walkFile`: walk spritesheet → loaded as `id_walk`, registered as `id:walk` (looped). Left-facing.
 - `walkRightFile`: walk spritesheet → loaded as `id_walk_right`, registered as `id:walk_right` (looped). Right-facing. **Must be genuinely redrawn, never mirrored.**
 - `attackRightFile`: attack spritesheet → loaded as `id_attack_right`, registered as `id:attack_right`. Right-facing attack. **Must be genuinely redrawn, never mirrored.**
@@ -82,6 +85,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 - `mob: true`: all anims register as looped (attack loops while in range). Also enables walk anim.
 - Idle = static texture. Attack = Phaser auto-switches texture via AnimationFrame.textureKey — no manual setTexture needed.
 - All sheets are **4 columns × 2 rows = 8 frames** (mobs may vary, use deadFrames)
+- Generated sheets often spill over the 320 grid (a foot or a book lands in the next frame). Move each frame into a bigger cell instead of cropping, and set `frameWidth`/`frameHeight` to match. The standing picture must be as tall as `frameHeight`. The four mini bosses from 2026-12-28 are 336 tall and 368 to 464 wide
 - Sprite origin is **(0.5, 1)** (bottom-center) — prevents vertical jump on texture swap
 - Shadow ellipse created before sprite (renders beneath), synced to sprite position each frame in update()
 
@@ -118,8 +122,12 @@ All five active — random pick per spawn.
 | godling | Vain Warlock | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead. Photo ref: dennis.png |
 | baron | Feral Aristocrat (Meat Baron) | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead. Photo ref: frank.png |
 | cleric | Street Priest | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead. Photo ref: cricket.png |
-| furlord | Furlord | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead, attack2 (dual revolvers). Photo ref: frank.png |
+| furlord | Furlord | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead. Primary attack = dual revolvers (`file`). Coat flash = `abilityFile` (The Flash ability). Photo ref: frank.png |
 | kevin | Kevin | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead. Photo ref: badluckbrian.png |
+| paladins_uncle | Paladin's Uncle | ✅ 320×320, scale 0.5. Sheets: static, attack, dead. Mini-boss (Alley). Giant fake rubber hands. Photo ref: uncle jack.png |
+| landlord | The Landlord | ✅ 320×320, scale 0.5. Sheets: static, attack, dead, attack2 (snake_bite). Mini-boss (Alley). Photo ref: hwang.png |
+| bridge_doctor | The Bridge Doctor | ✅ 320×320, scale 0.5. Sheets: static, attack, dead. Mini-boss (Alley). Photo ref: z.png |
+| rat_king | The Rat King | ✅ 320×320, scale 0.6. Sheets: static, attack, dead. Mini-boss (Alley). Nine rats joined by tail knot. |
 | milk | Milk Brothers (boss) | ✅ Regenerated — 320×320, scale 2.5. Sheets: static, attack (Jug Swing), jet (Milk Jet), special (Lactose Communion), dead. Liam (right brother) has skin-colored eye patch with painted eye. Photo ref: liam and ryan.png |
 
 ### Hero sprite regeneration workflow (Spiral / GPT Image 2.5 Sunburst)
@@ -163,7 +171,9 @@ All five active — random pick per spawn.
 |---|---|---|
 | `chat:message` | browser directly, or Worker for Kevin | `{ userId, username, text, ts }` |
 | `vote:update` | Worker | `{ votes: {userId→nodeId} }` |
-| `vote:resolved` | Worker | `{ nodeId }` |
+| `vote:resolved` | Worker | `{ nodeId, trip }` |
+| `gang:effects` | browser | `{ from, nodeId, effects[], arriving? }`, or `{ from, skipped }` when a trip used up a skipped encounter |
+| `spot:found` | browser | `{ id }`, a secret spot is now empty for everyone. With `nodeId`, only for this visit and whoever is there |
 | `inventory:sync` | Worker (after every inventory mutation) | `{ inventory, gold, locationItems, shopStock }` |
 | presence | browser | `{ username, heroId, location, hp, trip }` (`trip` = where you're travelling to, or null) |
 
@@ -183,7 +193,13 @@ HP carries through everything. Nobody is ever left at 0 on the map, because noth
 - Worker code that runs after the response **must** use `ctx.waitUntil`. A bare `setTimeout` is dropped, which is what used to strand votes.
 
 ### Places
-`place:update { nodeId, chaos, cleared? }`, browser → room (`places` in `ably.js`). Sent on every chaos tick and when a location's boss is beaten.
+`place:update { nodeId, chaos, cleared? }`, browser → room. Sent on every chaos tick and when a location's boss is beaten.
+
+**Saved for the room** (`src/lib/progress.js`, `worker/src/progressHandler.js`): chaos, location states, what's set up there, and once-only events, in `room_places (room_code, node_id, state, chaos, install)` and `room_events (room_code, event_id)`. Phones read their own game state and hand changes over:
+- Change a location in the game state, then call `places.share` from `progress.js` (not `ably.js`): it tells friends and saves. `savePlace` and `saveEvent` only save.
+- Map calls `restoreProgress()` every time it opens. It also sends anything the server missed.
+- A location only moves forward (`undiscovered` → `active` → `cleared` → `controlled`), so an old copy can't undo a win.
+- Without the two tables the Worker says so and each phone keeps its own copy, as it did before they existed.
 
 ### Shared inventory
 Party gold and inventory are shared per room, stored in D1. All mutations go through the Worker; the Worker broadcasts `inventory:sync` to all room members after every change.
@@ -197,6 +213,10 @@ Party gold and inventory are shared per room, stored in D1. All mutations go thr
 **Item use / sell / drop from bag:** optimistic — local GS updated immediately, API call fires in background. Race condition (two players use same item simultaneously): second player's server UPDATE hits `AND qty > 0` guard, changes 0 rows; Ably sync corrects everyone's view.
 
 **Fetching on join:** `Map.js` calls `GET /api/inventory?room=CODE` on create + subscribes to `inventory:sync` for the session. `Battle.js` fetches a fresh snapshot at start of every fight.
+
+**Anything else that wins or loses gold or items** (events, secret spots, earnings, resting, the losing screen, item effects) changes the game state first and must then be sent, or the next `inventory:sync` takes it back: `const before = GS.lootNow()`, do it, `saveSince(before)` from `progress.js`. `EventSystem.evaluate` does this for every trigger except `onExplore`, which `locationMap.js` saves.
+
+**Paid once per party:** friends who arrive together each run the arrival events, so loot carries a `claim` and the Worker pays each one once (`room_events`). It's the event id for once-only events, `eventId@trip` for the rest (`trip` comes with `vote:resolved`), and `found:eventId` for something left in a secret spot.
 
 **Limited stock items:** defined by `shopStock` field in `items.json`. D1 `shop_stock` table is authoritative. `restocks: false` items stay depleted until manually reset via wrangler. Seed in `schema.sql` (`rum_ham: 1`). Stock counts included in every `inventory:sync` payload so clients always have current availability.
 
@@ -255,7 +275,7 @@ Simultaneous turns. Each player controls their own hero. Worker resolves combat,
 | `field:clear` | `{ fight, from, won }` |
 
 ### Not connected (still)
-Hidden spot sync still goes through `socket.js` and does nothing. Gold and items from arriving, secret spots and collecting earnings only change your own phone, so the next `inventory:sync` takes them back (Stir Things Up saves its own, see below).
+`socket.js` sends nothing. Its hidden spot calls are replaced by `spot:found` in `progress.js`. The shop's TAKE button (`buyback`) has no server action, so it always fails.
 
 ### Auth flow
 1. POST `/api/auth/register` or `/api/auth/login` → JWT
@@ -287,7 +307,7 @@ All core scenes exist. Key ones:
 - `Login.js` / `Lobby.js` / `Select.js` — auth + hero pick flow. Login tabs: "I have a game" / "New game". Register password placeholder: "create a password". Subtitle: "doing a game".
 - `Map.js` — world map, travel, encounters, vote system, node visual states (glow/pulse/dim), scheme panel, party sprites (hero + kevin_static, both at 0.1 scale, solo = hero only). Pan and zoom: see Phones below
 - `Field.js` — real-time trash mob phase. Opens with "GET READY!" → 5→4→3→2→1 countdown (~6s); player movement and Kevin AI blocked during it, mob spawner starts after. **Virtual joystick + attack button** (`src/lib/joystick.js`): desktop = hold+drag base to steer (right-click anywhere = attack); mobile = left thumb joystick, right thumb button. Physics cranked for chaos (low drag, high bounce, big knockback). Attack has frame-based hit window: first 75% of frames = active hit (mob.hp -2, 580px/s knockback); last 25% = recovery bump (mob.hp -0.25, velocity-proportional pushback); no attack = tiny velocity-based scratch. Desktop canvas events suppressed (no context menu, no text selection, no drag). Sprite-based mobs: walk→attack on proximity, death anim→vanish. Win/loss paintings full-screen on exit.
-- `Battle.js` — turn-based boss fight. Party on the left, boss on the right: heroes use their `attack_right` sheets, bosses face left. Actions: Attack, Ability, Guard, Be a Dick. Boss moves weighted-random from `bosses.json`. HP bar under each party member. Hit feedback: white flash + recoil tween + floating damage number (red party / gold boss). Attack name flashes center-screen in gold on each boss move. "Be a Dick" drags Kevin forward with `kevin:drag` anim + tween sequence (struggle → drag → hold → slink back). `item:used` event from HUD routes items in mid-fight.
+- `Battle.js` — turn-based boss fight. Party on the left, boss on the right: heroes use their `attack_right` sheets, bosses face left. Actions: **Attack, Ability, Guard, Dodge, Be a Dick** (5 buttons, 2×2 grid + Be a Dick alone on third row). Dodge sets `_dodge` flag — boss hit against that hero is skipped this round. Ability plays `id:ability` anim from `abilityFile`; each hero has a distinct ability sheet and a `line` field in heroes.json for the log. Boss moves weighted-random from `bosses.json`. HP bar under each party member. Hit feedback: white flash + recoil tween + floating damage number (red party / gold boss). Attack name flashes center-screen in gold on each boss move. "Be a Dick" drags Kevin forward with `kevin:drag` anim + tween sequence (struggle → drag → hold → slink back). `item:used` event from HUD routes items in mid-fight.
 - `Dead.js` — party wipe. Tiered options: **Rejoin ($50)** full heal stay in place (if gold ≥ 50) + **Crawl to Paddy's** (cost scales with resources: free if gold ≥ 50, lose all gold if 0 < gold < 50, lose last item if gold = 0 + items, free floor if truly destitute) + **Bail** (full reset → Select). Crawl revives all party at 15% maxHp, sets currentNode to paddy.
 - `HUD.js` — persistent top overlay, dumpster bag button + live gold display (`$N` right of icon, polls update()), never pauses
 
@@ -361,7 +381,8 @@ Click → location panel closes → scheme panel → `_resolveExplore(node, sche
 1. `EventSystem.evaluate('onExplore')` collects every event that could happen here and `pickOutcome` (`src/systems/exploreMix.js`) picks **exactly one**.
 2. If it has choices, the player picks one. Effects apply on their phone.
 3. What it won or lost is saved to the room (`saveLoot` → `POST /api/inventory/action { action: 'loot', gold, items }`), and the dialog goes to everyone's chat (`chat.narrate`).
-4. Result page. If the outcome had an `encounter` or `trigger_boss` effect the button reads "it's on" and starts the fight, with everyone at the same location in it. An `encounter`'s `win` effects pay out afterwards, to the phone that started it.
+4. Healing, damage, buffs and skipped encounters reach everyone at the same location (`gang:effects`, `GANG_EFFECTS` in `EventSystem.js`). Ones that name a hero go to whoever plays them. Resting heals everyone there too.
+5. Result page. If the outcome had an `encounter` or `trigger_boss` effect the button reads "it's on" and starts the fight, with everyone at the same location in it. An `encounter`'s `win` effects pay out afterwards, to the phone that started it.
 
 **Chaos sets the mix.** Each event has a kind: `social`, `find`, `fight` or `boss` (`kind` field; default `social` with choices, `find` without). Odds by chaos level at the location, before the angle nudges them (aggressive ×1.6 on fights and bosses, sneaky and defensive ×0.6):
 
@@ -374,9 +395,9 @@ Click → location panel closes → scheme panel → `_resolveExplore(node, sche
 
 The last 3 events at a location don't repeat, the same kind twice running is less likely, and events written for the chosen angle count triple within their kind.
 
-**Chaos ticks:** `tick_chaos` adds 1 at that location and tells the room (`place:update`). At 3 the next `onArrive` fires the location's boss. Beating that boss sets chaos back to 0 and the location to `cleared`, for everyone in the room, which opens the next one. Kept in each browser: a reload, or joining later, starts from 0.
+**Chaos ticks:** `tick_chaos` adds 1 at that location and tells the room (`place:update`). At 3 the next `onArrive` fires the location's boss. Beating that boss sets chaos back to 0 and the location to `cleared`, for everyone in the room, which opens the next one. Saved for the room (see Places).
 
-**Mini bosses** have `mini: true` in `bosses.json`: normal shared boss fights that don't clear the location. Wayne and The Lawyer (Mall), Deacon's Mom (Suburbs), Margaret (Ocean Shore). The Alley has none yet, so its share goes to the other kinds. Rats are trash mobs, never a mini boss.
+**Mini bosses** have `mini: true` in `bosses.json`: normal shared boss fights that don't clear the location. Wayne and The Lawyer (Mall), Deacon's Mom (Suburbs), Margaret (Ocean Shore), Paladin's Uncle, The Landlord and The Rat King (Alley), The Bridge Doctor (Under the Bridge, `bridge`). An ordinary rat is a trash mob, never a mini boss. The Rat King is the exception: nine rats knotted together by their tails, with its own art.
 
 ### Location bosses (planned)
 Each location has a field boss — Sunny recurring character who shows up after enough explore escalation:
@@ -411,7 +432,7 @@ Each location has a field boss — Sunny recurring character who shows up after 
 
 ## Location states
 
-Every location tracks state. Kept in each player's browser (`gameState.js`), not on the server.
+Every location tracks state, in `gameState.js` and saved for the room (see Places).
 
 ```
 undiscovered → active → cleared → controlled
@@ -432,7 +453,7 @@ undiscovered → active → cleared → controlled
 - Bar mini-game earns gold while waiting for Kevin / other players
 - Scheme: "Open for Business" — Charlie Work bonus, discounts
 - **Hidden hotspot: Frank's back office** (`paddys_back_office`, hx:0.08 hy:0.22) — once-only find, $35 in seat cushion. Never shows as dot.
-- **Hidden hotspot: basement** (`paddys_basement`, hx:0.32 hy:0.92) — repeatable small find (gold/item/nothing). Also a **reactive payload target** — alley cleared, Milk Brothers defeated, and Da' Maniac defeated all load surprises here via `reactTo` events. Players who know the spot keep checking; others miss it entirely.
+- **Hidden hotspot: basement** (`paddys_basement`, hx:0.32 hy:0.92) — small find (gold/item/nothing), once per visit for whoever is there together (`oncePerVisit`). Also a **reactive payload target** — alley cleared, Milk Brothers defeated, and Da' Maniac defeated all load surprises here via `reactTo` events. Players who know the spot keep checking; others miss it entirely.
 
 ### The Alley (field → cleared)
 - Clear enough encounters: "The Gang Owns This Block"
@@ -832,6 +853,9 @@ npm run dev    # Vite on :5173, proxies /api and /ws to :8787
 | Rickety Cricket | Rickety (boss) / The Cleric | "Rickety" alone is fine; "Rickety Cricket" is not |
 | The Waitress | Sandy | Side character in Wildwood events |
 | Bonnie | Millicent | Paladin's mom |
+| Uncle Jack | Paladin's Uncle | Alley mini boss. The joke is his hands and his lawyering, nothing else |
+| Z | The Bridge Doctor | Mini boss under the bridge. Baron's friend: calm, kind, not a doctor. No drug, crime or dog-harm jokes |
+| Hwang | The Landlord | Alley mini boss. Paladin and Baron's landlord: rent, the broken heat, snake sandwiches. No jokes about his name or accent |
 | Da' Maniac | The Mauler | Boss at Ocean Shore |
 | Poppins (the dog) | Scraps | — |
 | Invigaron | Powervitol | The Mauler's MLM product |
@@ -885,6 +909,10 @@ Used verbatim in RetroDiffusion / OpenArt prompts. Keep these precise.
 | `kevin` | Kevin | average young man, default starter RPG armor slightly too big, oversized tilted helmet (one size too large, slides over brow), gaming headset worn OVER the helmet with mic boom in front of face, wooden sword at hip, guileless happy expression — genuinely happy to be included, has no idea what he's gotten into. Face: Bad Luck Brian likeness. |
 | `mob_wayne` | Wayne | stocky 30-something Philly man in a beat-up manual wheelchair, 76ers t-shirt under open zip hoodie, cargo shorts, beat-up New Balances, Cinnabon box wedged under right arm, Wawa coffee in cup holder. Sharp narrowed eyes, strong jaw, 3-day stubble, slightly receding hairline. Flushed with righteous indignation. Attack: Guilt Laser — points finger left, fingertip glows yellow-white, fires, recoils. Death: The Cinnabon Sacrifice — lunges for falling Cinnabon, misses, slumps. Episode ref: "Charlie Gets Crippled" S2E01 — the actual disabled guy at the mall who calls out Mac and Dennis for faking. |
 | `mob_lawyer` | The Lawyer | tall lean mid-40s man, rich medium-brown hair side-parted, prominent square chin, angular face, smug predatory smile. Dark charcoal fitted suit, white dress shirt, purple-grey diagonal striped tie. Slim leather briefcase in one hand. Posture: upright and arrogant, slightly tilted back — a man who has never lost a case. Attack: The Deposition — produces legal pad, writes furiously leaning left, tears page off, hurls it as paper shuriken. Death: Bird Law — giant origami crane of legal documents dive-bombs him, pins him to floor. Crane perches on chest. Bird law wins. |
+| `paladins_uncle` | Paladin's Uncle | small nervous man in his 50s, thinning brown hair, thick mustache, cheap ill-fitting tan suit, brown tie. Wears GIANT obviously fake pinkish rubber hands over his own, each as big as his torso, visible cuffs at the wrists, and is extremely proud of them. Attack: Big Hands, winds up and slaps left with one giant hand, it wobbles. Death: both rubber hands fly off, he sees his normal small hands, hides them, and collapses into a ball on the ground, hands lying either side. |
+| `bridge_doctor` | The Bridge Doctor | tall, broad-shouldered Black man in his 40s, short beard, warm relaxed confident smile. Knit beanie, worn olive work jacket over a grey hoodie, very worn-out patched jean shorts, work boots. Oven mitt on one hand like a surgical glove, small Allen wrench in the other, headlamp worn as a doctor's head mirror. Attack: The Allen Wrench, calmly pulls on the oven mitt, checks an imaginary chart, jabs left with the wrench. Death: sits down, takes off the mitt, gives a friendly wave, lies back and naps with the beanie over his eyes. |
+| `landlord` | The Landlord | short, stooped, stubborn South Asian man in his 70s, white hair, large glasses, brown cardigan over a buttoned shirt, slacks, slippers. Enormous ring of keys in one hand, battered rent book under the other arm, wrapped sandwich in the cardigan pocket with a snake's tail sticking out. Attack: Rent Is Due, swings the key ring left. Death: singed banknotes flutter down, he drops everything to catch them and ends up sitting on the ground, happily counting. |
+| `rat_king` | The Rat King | a real rat king: nine mangy sewer rats in one heaped, wriggling mass, joined by their long tails in one huge filthy knot in the middle, each facing a different way with its own expression, moving as a single creature. The biggest rat sits on top wearing a tiny crown of bent bottle caps. Attack: The Big Roll, the mass heaves up and lunges left, all mouths biting. Death: the knot comes undone and the rats run off in every direction, leaving the bottle cap crown on the ground. |
 
 ---
 

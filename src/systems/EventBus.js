@@ -17,7 +17,8 @@
  */
 
 import * as GS from '../lib/gameState.js'
-import { applyEffectsRaw, matchConditions } from './EventSystem.js'
+import { saveEvent } from '../lib/progress.js'
+import { applyEffectsRaw, matchConditions, loadEvents } from './EventSystem.js'
 
 const _handlers = []  // { signal, handler }
 
@@ -39,17 +40,24 @@ export async function initReactiveEvents() {
   if (_initialized) return
   _initialized = false  // allow re-init on scene restart
 
-  const res    = await fetch('/data/events.json')
-  const events = await res.json()
+  const events = await loadEvents()
 
   for (const event of events.filter(e => e.reactTo)) {
     on(event.reactTo, (context) => {
       if (event.once && GS.hasTriggeredEvent(event.id)) return
       if (!matchConditions(event.conditions ?? {}, context)) return
-      applyEffectsRaw(event.effects ?? [], context)
-      if (event.once) GS.markEventTriggered(event.id)
+      applyEffectsRaw(event.effects ?? [], { ...context, eventId: event.once ? event.id : null })
+      if (event.once) { GS.markEventTriggered(event.id); saveEvent(event.id) }
     })
   }
 
   _initialized = true
+}
+
+// Put back what once-only events left in secret spots, if nobody has found it yet:
+// it was left before a reload, or before you joined.
+export async function refillHiddenSpots() {
+  for (const { id, reactTo, once, effects = [] } of await loadEvents())
+    if (reactTo && once && GS.hasTriggeredEvent(id) && !GS.hasTriggeredEvent('found:' + id))
+      applyEffectsRaw(effects.filter(fx => fx.type === 'load_hidden_spot'), { eventId: id })
 }

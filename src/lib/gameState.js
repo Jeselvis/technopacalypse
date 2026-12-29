@@ -1,5 +1,6 @@
 // Single source of truth for all persistent game data.
 // Stored in Phaser's registry so every scene can read it.
+// Chaos, locations and once-only events are also saved for the room, see progress.js.
 // Call init() once when hero is selected. All other calls read/mutate from anywhere.
 
 import { inventoryActions } from './socket.js'
@@ -7,6 +8,7 @@ import { inventoryActions } from './socket.js'
 const KEY = 'gs'
 
 let _reg = null
+let _startStates = {}   // where every location starts
 
 export function init(registry, heroId, heroesData) {
   _reg = registry
@@ -23,7 +25,6 @@ export function init(registry, heroId, heroesData) {
     gold: _serverSynced ? (get()?.gold ?? 100) : 100,
     inventory: _serverSynced ? (get()?.inventory ?? []) : [],
     party,
-    currentNode: 'paddy',
     gameTick: 0,
     locationStates: {
       paddy:    'controlled',
@@ -42,8 +43,9 @@ export function init(registry, heroId, heroesData) {
     itemLog: [],             // silent audit trail [{ action, itemId, actor, tick, ts }]
     chaosCounts: {},         // nodeId → how stirred up it is (tick_chaos effects)
     exploreLog: {},          // nodeId → last few explore event ids, so they don't repeat
-    hiddenSpotPayloads: {}, // spotId → { effects, notify } — loaded by events, cleared on find
+    hiddenSpotPayloads: {}, // spotId → { effects, notify, source } — loaded by events, cleared on find
   })
+  _startStates = get().locationStates
 }
 
 export function get() {
@@ -212,8 +214,9 @@ export function wipeCheck() {
 
 // ── Location ──────────────────────────────────────────────────────────────
 
-export function getCurrentNode()  { return get()?.currentNode ?? 'paddy' }
-export function setCurrentNode(id){ set({ currentNode: id }) }
+export function getCurrentNode()  { return _reg?.get('currentNode') ?? 'paddy' }
+// The map keeps where you are in the registry
+export function setCurrentNode(id){ _reg?.set('currentNode', id) }
 
 // ── Game tick ─────────────────────────────────────────────────────────────
 
@@ -316,7 +319,7 @@ export function logExplore(nodeId, eventId) {
 // ── Triggered events ──────────────────────────────────────────────────────
 
 export function hasTriggeredEvent(id)   { return (get()?.triggeredEvents ?? []).includes(id) }
-export function markEventTriggered(id)  { set({ triggeredEvents: [...(get()?.triggeredEvents ?? []), id] }) }
+export function markEventTriggered(id)  { if (!hasTriggeredEvent(id)) set({ triggeredEvents: [...(get()?.triggeredEvents ?? []), id] }) }
 
 export function isHotspotDiscovered(id) { return (get()?.discoveredHotspots ?? []).includes(id) }
 export function discoverHotspot(id)     { set({ discoveredHotspots: [...(get()?.discoveredHotspots ?? []), id] }) }
@@ -324,8 +327,9 @@ export function discoverHotspot(id)     { set({ discoveredHotspots: [...(get()?.
 // ── Hidden spot payloads ───────────────────────────────────────────────────
 // Any event can load a hidden spot with a surprise. Player finds it next visit.
 
-export function loadHiddenSpot(spotId, effects, notify = null) {
-  set({ hiddenSpotPayloads: { ...(get()?.hiddenSpotPayloads ?? {}), [spotId]: { effects, notify } } })
+// source: the once-only event that left it there, if it was one
+export function loadHiddenSpot(spotId, effects, notify = null, source = null) {
+  set({ hiddenSpotPayloads: { ...(get()?.hiddenSpotPayloads ?? {}), [spotId]: { effects, notify, source } } })
 }
 export function getHiddenSpotPayload(spotId) {
   return (get()?.hiddenSpotPayloads ?? {})[spotId] ?? null
@@ -334,6 +338,22 @@ export function clearHiddenSpotPayload(spotId) {
   const payloads = { ...(get()?.hiddenSpotPayloads ?? {}) }
   delete payloads[spotId]
   set({ hiddenSpotPayloads: payloads })
+}
+
+// Spots that turn up something once per visit. Kept on this device too: reloading puts you
+// back at Paddy's, and that isn't a new visit.
+const searchedKey = () => 'tp_searched:' + _reg?.get('roomCode')
+const searched    = () => JSON.parse(localStorage.getItem(searchedKey()) ?? '[]')
+
+export function isSearched(id)   { return searched().includes(id) }
+export function markSearched(id) { if (!isSearched(id)) localStorage.setItem(searchedKey(), JSON.stringify([...searched(), id])) }
+export function startVisit()     { localStorage.removeItem(searchedKey()) }
+
+// Somebody found it. id: a once-only find, or 'found:' and the event that left something there
+export function spotFound(id) {
+  markEventTriggered(id)
+  for (const [spotId, { source }] of Object.entries(get()?.hiddenSpotPayloads ?? {}))
+    if (id === 'found:' + source) clearHiddenSpotPayload(spotId)
 }
 
 // ── Chaos ─────────────────────────────────────────────────────────────────
@@ -345,4 +365,39 @@ export function setChaosLevel(nodeId, level) {
 }
 export function tickChaos(nodeId) {
   setChaosLevel(nodeId, getChaosLevel(nodeId) + 1)
+}
+
+// ── Saved progress ────────────────────────────────────────────────────────
+
+const STATES = ['undiscovered', 'active', 'cleared', 'controlled']   // a location only moves forward
+
+// What the server keeps about a location
+export function getPlace(nodeId) {
+  const { type, level } = getInstallations()[nodeId] ?? {}
+  return { state: getLocationState(nodeId), chaos: getChaosLevel(nodeId), install: type && { type, level } }
+}
+
+// Take in what the server has saved. changed: did that tell us anything new.
+// unsaved: what we know and it doesn't, because a save failed or was never made.
+export function applyProgress({ places, events }) {
+  const before  = JSON.stringify([get().locationStates, get().chaosCounts, getInstallations()])
+  const unsaved = { places: {}, events: get().triggeredEvents.filter(id => !events.includes(id)) }
+
+  for (const nodeId of new Set([...Object.keys(_startStates), ...Object.keys(places)])) {
+    const saved = places[nodeId], mine = getPlace(nodeId)
+    const ahead = STATES.indexOf(mine.state) > STATES.indexOf(saved?.state ?? _startStates[nodeId])
+    if (saved) {
+      setChaosLevel(nodeId, saved.chaos)
+      if (!ahead) setLocationState(nodeId, saved.state)
+      if (saved.install && !mine.install)
+        setInstallation(nodeId, { ...saved.install, startedAt: getGameTick(), pendingGold: 0, complications: [] })
+    }
+    if (ahead || (!saved && mine.chaos) || (mine.install && !saved?.install)) unsaved.places[nodeId] = getPlace(nodeId)
+  }
+  set({ triggeredEvents: [...new Set([...get().triggeredEvents, ...events])] })
+
+  return {
+    changed: before !== JSON.stringify([get().locationStates, get().chaosCounts, getInstallations()]),
+    unsaved: unsaved.events.length || Object.keys(unsaved.places).length ? unsaved : null,
+  }
 }

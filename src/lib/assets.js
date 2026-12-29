@@ -10,6 +10,7 @@ const SHEETS = [
   ['',              'file'],
   ['_dead',         'deadFile'],
   ['_alt',          'altFile'],
+  ['_ability',      'abilityFile'],
   ['_walk',         'walkFile'],
   ['_walk_right',   'walkRightFile'],
   ['_attack_right', 'attackRightFile'],
@@ -81,6 +82,7 @@ export function registerAnims(scene) {
     add(`${id}:attack_right`, id + '_attack_right', 0, 7, 6, 0)
     add(`${id}:defeated`,     id + '_dead',         0, (c.deadFrames ?? 8) - 1, 6, 0)
     add(`${id}:attack2`,      id + '_alt',          0, 7, 6, 0)
+    add(`${id}:ability`,      id + '_ability',      0, 7, 6, 0)
     for (const mv of c.moves ?? []) add(`${id}:${mv.id}`, `${id}_${mv.id}`, 0, 7, 6, 0)
   }
 }

@@ -1,11 +1,11 @@
 import * as GS from './gameState.js'
 import { collect as collectInstallation, setup as setupInstallation } from '../systems/InstallationSystem.js'
-import { evaluate as evalEvents, applyChoiceEffects } from '../systems/EventSystem.js'
+import { evaluate as evalEvents, applyChoiceEffects, shareEffects } from '../systems/EventSystem.js'
 import SocialEncounter from './socialEncounter.js'
 import { hiddenSpotActions } from './socket.js'
 import { inventoryActions } from './socket.js'
 import { chat } from './ably.js'
-import { saveLoot } from './api.js'
+import { savePlace, saveSince, saveOutcome, spots } from './progress.js'
 import ShopOverlay from './shopOverlay.js'
 import { queueImage } from './assets.js'
 import { isTouch, viewRect, COVER } from './viewport.js'
@@ -251,7 +251,7 @@ export default class LocationMap {
 
   async _resolveExplore(node, schemePicked) {
     GS.setActiveScheme({ tags: [schemePicked], resolveAt: node.id })
-    const context     = { nodeId: node.id, schemeTag: schemePicked, heroId: this.scene.registry.get('heroId') }
+    const context     = { nodeId: node.id, schemeTag: schemePicked, heroId: this.scene.registry.get('heroId'), forGang: [] }
     const before      = GS.lootNow()
     const sceneEvents = await evalEvents('onExplore', context)
 
@@ -260,16 +260,18 @@ export default class LocationMap {
       this._socialEncounter.open(socialEvent, choiceEffects => {
         const now = GS.lootNow()   // a friend may have gone shopping while you were deciding
         this._finishExplore(node, applyChoiceEffects(choiceEffects, context), now)
+        shareEffects(node.id, context.forGang)
       })
       return
     }
     this._finishExplore(node, sceneEvents, before)
+    shareEffects(node.id, context.forGang)
   }
 
   // Say what happened, then start the fight if it came to that
   _finishExplore(node, sceneEvents, before) {
     this._tellGang(sceneEvents)
-    const saved = this._saveLoot(before)   // fights fetch the party's things, so they have to wait for this
+    const saved = saveSince(before)   // fights fetch the party's things, so they have to wait for this
 
     const boss  = sceneEvents.find(e => e.type === 'trigger_boss')
     const brawl = sceneEvents.find(e => e.type === 'encounter')
@@ -286,13 +288,13 @@ export default class LocationMap {
   // You won the fight you started. Here's what you got out of it.
   showSpoils(effects) {
     const before      = GS.lootNow()
-    const sceneEvents = applyChoiceEffects(effects, { nodeId: this._node.id })
-    this._saveLoot(before)
+    const context     = { nodeId: this._node.id, forGang: [] }
+    const sceneEvents = applyChoiceEffects(effects, context)
+    saveSince(before)
+    shareEffects(context.nodeId, context.forGang)
     this._tellGang(sceneEvents)
     this._showEventResult(sceneEvents, this._node.name)
   }
-
-  _saveLoot(before) { return saveLoot(this.scene.registry.get('roomCode'), GS.lootSince(before)) }
 
   // Friends only see their own screen, so the story goes in the chat
   _tellGang(sceneEvents) {
@@ -370,17 +372,20 @@ export default class LocationMap {
   // ── Action execution ──────────────────────────────────────────────────────────
 
   async _executeAction(hs, node) {
+    const before = GS.lootNow()
     switch (hs.action) {
       case 'rest': {
         const cost = hs.cost ?? 20
         if (!GS.spendGold(cost)) { this.refresh(); return }
+        saveSince(before)
         GS.healParty(hs.healAmount ?? 60)
+        shareEffects(node.id, [{ type: 'heal_party', amount: hs.healAmount ?? 60 }])
         GS.endBuffs('next_rest')
         this.refresh()
         break
       }
       case 'install': {
-        await setupInstallation(node.id, hs.installType)
+        if (await setupInstallation(node.id, hs.installType)) { savePlace(node.id); saveSince(before) }
         this.refresh()
         break
       }
@@ -404,16 +409,23 @@ export default class LocationMap {
     const ghost = this.scene.add.circle(hx, hy, 7, 0xffffff, 0.6).setDepth(12)
     this.scene.tweens.add({ targets: ghost, alpha: 0, duration: 500, onComplete: () => ghost.destroy() })
 
-    const context     = { nodeId: node.id, hotspotId: hs.id }
+    const context     = { nodeId: node.id, hotspotId: hs.id, visit: this.scene._tripId }
     const baseEvents  = await evalEvents('onDiscover', context)
 
     // Drain any payload loaded by other events (load_hidden_spot effect)
     const payload = GS.getHiddenSpotPayload(hs.id)
     let payloadEvents = []
     if (payload) {
+      const before = GS.lootNow()
+      const found  = payload.source && 'found:' + payload.source
       GS.clearHiddenSpotPayload(hs.id)
       hiddenSpotActions.clear(hs.id)
       payloadEvents = applyChoiceEffects(payload.effects, context)
+      saveOutcome({ id: found, once: !!found }, before)
+      if (found) {
+        GS.spotFound(found)
+        spots.share(found)
+      }
       if (payload.notify) payloadEvents.unshift({ type: 'notify', text: payload.notify })
     }
 
@@ -510,7 +522,9 @@ export default class LocationMap {
   }
 
   async _doCollect(node) {
+    const before = GS.lootNow()
     const { amount, items, event } = await collectInstallation(node.id)
+    saveSince(before)
     if (event) this._showReturnEvent(event, amount, items)
     else this.refresh()
   }
