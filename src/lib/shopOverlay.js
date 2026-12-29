@@ -2,6 +2,7 @@ import * as GS from './gameState.js'
 import { inventory as ablyInventory } from './ably.js'
 import { inventoryAction } from './api.js'
 import { keepTouches } from './phoneDialog.js'
+import { catchText } from '../systems/ItemSystem.js'
 
 // Frame paths — Artemis idle animation
 const FRAMES = [
@@ -138,6 +139,7 @@ export default class ShopOverlay {
         <div class="shop-item-info">
           <div class="shop-item-name">${item.name ?? item.id}${stockTag}</div>
           <div class="shop-item-desc">${item.description ?? ''}</div>
+          ${catchText(item) ? `<div class="shop-item-catch">${catchText(item)}</div>` : ''}
         </div>
         <div class="shop-item-price ${canAfford && inStock ? 'can-afford' : 'cant-afford'}">$${price}</div>
         ${!inStock
@@ -158,6 +160,7 @@ export default class ShopOverlay {
         <div class="shop-item-info">
           <div class="shop-item-name">${item.name ?? item.id} ${item.qty > 1 ? `<span class="shop-qty">×${item.qty}</span>` : ''}</div>
           <div class="shop-item-desc">${item.description ?? ''}</div>
+          ${catchText(item) ? `<div class="shop-item-catch">${catchText(item)}</div>` : ''}
         </div>
         <div class="shop-item-price can-afford">$${sellPrice}</div>
         <button class="shop-btn shop-btn-sell" data-sell="${item.id}" data-price="${sellPrice}">SELL</button>

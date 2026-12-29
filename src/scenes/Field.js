@@ -814,7 +814,7 @@ export default class Field extends Phaser.Scene {
     this.players.filter(p => !p.isPeer).forEach(p => {
       // Survived: downed members crawl back with 1 HP. Lost: keep 0.
       const hp = (survived && p.isDown) ? 1 : Math.max(0, Math.ceil(p.memberHp))
-      updateMember(p.memberId, { hp, alive: hp > 0 })
+      updateMember(p.memberId, { hp, alive: hp > 0, ...(p.isDown && { poisoned: false }) })
     })
 
     const bgKey  = survived ? 'bg_victory' : 'bg_defeat'

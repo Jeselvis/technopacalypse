@@ -278,7 +278,8 @@ Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doe
 |---|---|---|---|
 | `rum_ham` | Rum Ham | Heals party 180 HP | Wildwood shop |
 | `beer` | Beer | Heals one member 60 HP | Paddy's shop, bar events |
-| `trash_bag` | Trash Bag | Heals one member 20 HP, cleanses | Paddy's shop, fire event |
+| `cat_food` | Cat Food | Heals one member 10 HP; together with a beer, cures poison | Paddy's shop, Corner Store |
+| `trash_bag` | Trash Bag | Heals one member 20 HP | Paddy's shop, fire event |
 | `spray_tan` | Spray Tan | +15 attack, one battle | Wildwood shop, Dennis event |
 | `blowout` | The Blowout | +20 speed, one battle | Wildwood shop, random |
 | `wolf_cola` | Wolf Cola | +10 attack, one battle | Farming (bar/dairy) |
@@ -299,6 +300,28 @@ Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doe
 | `dees_braid` | Dee's Braid | Nothing (it's a braid) | Wildwood: drop tower hidden spot |
 | `beach_treasure` | Beach Treasure | Nothing (mystery junk) | Wildwood: Waitress night encounter |
 | `poppins` | Poppins | Causes events passively, runs away | Suburbs: Poppins encounter |
+
+### Items with a catch
+
+An item can have one downside, shown to players before they use it:
+
+```json
+"catch": {
+  "text": "Stomachache: -10 HP a round for 3 rounds.",
+  "effects": [{ "type": "side_effect", "kind": "ache", "label": "Stomachache", "amount": 10, "rounds": 3 }]
+}
+```
+
+| kind | what it does for `rounds` rounds of a boss fight |
+|---|---|
+| `weak` | hits do `amount`% less |
+| `drunk` | hits miss `amount`% of the time |
+| `ache` | lose `amount` HP a round, never the last one. Adds up if you have several |
+| `exposed` | boss hits do `amount`% more |
+| `target` | the boss goes for you first (`amount` 0) |
+| `wired` | can't Guard or Dodge, attacks instead (`amount` 0) |
+
+`"party": true` gives it to everyone. `label` is the word shown on the fighter, so keep it to one word. `{ "type": "poison" }` also works, inside `random_outcome` for a chance of it. Items with one now: Rum Ham, Spray Tan, Pack Cola, Cat Mittens, Robe Milk, Crow Milk, Dumpster Peach, Paint Thinner, and the poison cure. Plain Beer never gets one. A `conditionalUse` match skips the catch, and so does using the item where it sets something off (see Using items in places).
 
 ### Conditional item use
 

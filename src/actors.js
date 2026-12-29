@@ -50,6 +50,8 @@ export function placeActor(s, x, feetY, k) {
 // picture at the height of one frame, so nobody changes size between moves.
 function matchFrame(s) {
   s.setScale(s.baseScale * (s.frameH ? s.frameH / s.frame.realHeight : 1))
+  // Some frames are wider than others. Keep the body you bump into in the middle.
+  if (s.body) s.body.offset.x = (s.frame.realWidth - s.body.sourceWidth) / 2
 }
 
 export function play(s, id, anim) {

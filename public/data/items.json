@@ -9,6 +9,19 @@
       "type": "heal_party",
       "amount": 180
     },
+    "catch": {
+      "text": "Everyone's drunk: 1 in 4 hits miss for 3 rounds.",
+      "effects": [
+        {
+          "type": "side_effect",
+          "kind": "drunk",
+          "label": "Drunk",
+          "amount": 25,
+          "rounds": 3,
+          "party": true
+        }
+      ]
+    },
     "consumable": true,
     "returnChance": 0.35,
     "shopStock": 1,
@@ -24,12 +37,24 @@
     "name": "Spray Tan",
     "icon": "icon_spray_tan",
     "cost": 30,
-    "description": "Looks ridiculous. +15 attack for one battle. Confidence is a hell of a drug.",
+    "description": "+15 attack for one battle. Confidence is a hell of a drug.",
     "flavor": "GTL. You've done the G and the L. Now you're doing the T.",
     "effect": {
       "type": "buff_attack",
       "amount": 15,
       "duration": "battle"
+    },
+    "catch": {
+      "text": "You're glowing: enemies go for you first for 3 rounds.",
+      "effects": [
+        {
+          "type": "side_effect",
+          "kind": "target",
+          "label": "Glowing",
+          "amount": 0,
+          "rounds": 3
+        }
+      ]
     },
     "consumable": true,
     "returnChance": 0.5,
@@ -62,7 +87,7 @@
     "name": "Beer",
     "icon": "icon_beer",
     "cost": 10,
-    "description": "Heals one party member for 60 HP.",
+    "description": "+60 HP for one of you. With cat food: cures poison.",
     "flavor": "It's not a good beer but it's cold.",
     "effect": {
       "type": "heal_one",
@@ -77,16 +102,67 @@
       "suburbs": 3
     }
   },
+  "cat_food": {
+    "name": "Cat Food",
+    "icon": "icon_cat_food",
+    "cost": 10,
+    "description": "+10 HP for one of you. With a beer: cures poison.",
+    "flavor": "Paladin has a can of this before bed, with a beer. He has never once been poisoned. He has been a lot of other things.",
+    "effect": {
+      "type": "heal_one",
+      "amount": 10
+    },
+    "poisonCure": {
+      "with": "beer",
+      "name": "Cat Food and a Beer",
+      "catch": {
+        "text": "Curing poison leaves you queasy: 25% weaker hits for 3 rounds.",
+        "effects": [
+          {
+            "type": "side_effect",
+            "kind": "weak",
+            "label": "Queasy",
+            "amount": 25,
+            "rounds": 3
+          }
+        ]
+      },
+      "effect": {
+        "type": "heal_one",
+        "amount": 70,
+        "cleanse": true
+      }
+    },
+    "consumable": true,
+    "returnChance": 0.6,
+    "sellPrices": {
+      "paddy": 5,
+      "alley": 4,
+      "suburbs": 3
+    }
+  },
   "wolf_cola": {
     "name": "Pack Cola",
     "icon": "icon_wolf_cola",
     "cost": 0,
-    "description": "Baron's cola. Gives +10 attack and a stomachache. Probably fine.",
+    "description": "Baron's cola. +10 attack for one battle.",
     "flavor": "Pack Cola. The official cola of the Wolfpack. Baron drinks several a day.",
     "effect": {
       "type": "buff_attack",
       "amount": 10,
       "duration": "battle"
+    },
+    "catch": {
+      "text": "Stomachache: -10 HP a round for 3 rounds.",
+      "effects": [
+        {
+          "type": "side_effect",
+          "kind": "ache",
+          "label": "Stomachache",
+          "amount": 10,
+          "rounds": 3
+        }
+      ]
     },
     "consumable": true,
     "returnChance": 0.55,
@@ -118,10 +194,22 @@
     "name": "Cat Mittens",
     "icon": "icon_kitten_mittens",
     "cost": 0,
-    "description": "Mittens. For cats. Skip one enemy attack this battle. That's the whole product.",
+    "description": "Mittens. For cats. Skip one enemy attack this battle.",
     "flavor": "No more mittens on kittens. No more problems.",
     "effect": {
       "type": "dodge_once"
+    },
+    "catch": {
+      "text": "You're wearing mittens: 25% weaker hits for 2 rounds.",
+      "effects": [
+        {
+          "type": "side_effect",
+          "kind": "weak",
+          "label": "Mittens",
+          "amount": 25,
+          "rounds": 2
+        }
+      ]
     },
     "consumable": true,
     "returnChance": 0.5,
@@ -134,11 +222,24 @@
     "name": "Robe Milk",
     "icon": "icon_mcpoyle_milk",
     "cost": 0,
-    "description": "Warm. Very warm. Heals 90 HP but everyone feels watched.",
+    "description": "Warm. Very warm. Heals the party 90 HP.",
     "flavor": "They only drink milk. Warm milk. They are always watching.",
     "effect": {
       "type": "heal_party",
       "amount": 90
+    },
+    "catch": {
+      "text": "Everyone feels watched: enemies hit 20% harder for 2 rounds.",
+      "effects": [
+        {
+          "type": "side_effect",
+          "kind": "exposed",
+          "label": "Watched",
+          "amount": 20,
+          "rounds": 2,
+          "party": true
+        }
+      ]
     },
     "consumable": true,
     "returnChance": 0.35,
@@ -151,10 +252,23 @@
     "name": "Crow Milk",
     "icon": "icon_fight_milk",
     "cost": 0,
-    "description": "By crows, for crows. +25 attack AND heals 40 HP. Tastes like a fist.",
+    "description": "By crows, for crows. The party gets +25 attack and heals 40 HP.",
     "flavor": "Paladin and Deacon made this. That's all we know.",
     "effect": {
       "type": "fight_milk"
+    },
+    "catch": {
+      "text": "Everyone's wired: no Guard or Dodge for 3 rounds, you just attack.",
+      "effects": [
+        {
+          "type": "side_effect",
+          "kind": "wired",
+          "label": "Wired",
+          "amount": 0,
+          "rounds": 3,
+          "party": true
+        }
+      ]
     },
     "consumable": true,
     "returnChance": 0.5,
@@ -293,11 +407,29 @@
     "name": "Dumpster Peach",
     "icon": "icon_dumpster_peach",
     "cost": 0,
-    "description": "Heals one party member for 50 HP. Probably fine.",
+    "description": "+50 HP for one of you. Probably fine.",
     "flavor": "Found in a dumpster. Paladin ate three before anyone could stop him. He said they were delicious. He seemed fine.",
     "effect": {
       "type": "heal_one",
       "amount": 50
+    },
+    "catch": {
+      "text": "1 in 5 are poisoned.",
+      "effects": [
+        {
+          "type": "random_outcome",
+          "outcomes": [
+            {
+              "weight": 0.2,
+              "effects": [
+                {
+                  "type": "poison"
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     "consumable": true,
     "returnChance": 0.5,
@@ -365,11 +497,24 @@
     "name": "Paint Thinner",
     "icon": "icon_paint_thinner",
     "cost": 0,
-    "description": "Deals 40 damage to all enemies. It is not meant to go on people.",
+    "description": "40 damage to the enemy. It is not meant to go on people.",
     "flavor": "It went on people.",
     "effect": {
       "type": "damage_all_enemies",
       "amount": 40
+    },
+    "catch": {
+      "text": "The fumes: everyone loses 10 HP a round for 2 rounds.",
+      "effects": [
+        {
+          "type": "side_effect",
+          "kind": "ache",
+          "label": "Fumes",
+          "amount": 10,
+          "rounds": 2,
+          "party": true
+        }
+      ]
     },
     "consumable": true,
     "returnChance": 0.0,
@@ -396,12 +541,11 @@
     "name": "Trash Bag",
     "icon": "icon_trash_bag",
     "cost": 15,
-    "description": "Paladin's thing. +20 HP, removes one status effect.",
+    "description": "Paladin's thing. +20 HP.",
     "flavor": "Paladin keeps several on his person at all times.",
     "effect": {
       "type": "heal_one",
-      "amount": 20,
-      "cleanse": true
+      "amount": 20
     },
     "consumable": true,
     "returnChance": 0.7,
