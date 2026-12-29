@@ -19,6 +19,7 @@ const SHEETS = [
 const LOCATION_MOBS = {
   wildwood: ['mob_beach_dog', 'mob_beach_dog', 'mob_beach_dog', 'mob_maureen', 'mob_rat'],
   suburbs:  ['mob_rat', 'mob_margaret', 'mob_lepercorn', 'mob_rat', 'mob_maureen'],
+  bridge:   ['mob_rat', 'mob_rat', 'mob_rickety', 'mob_lepercorn'],
 }
 const MOB_TYPES = ['mob_rat', 'mob_margaret', 'mob_maureen', 'mob_lepercorn', 'mob_rickety']
 

@@ -61,6 +61,7 @@ A short survival RPG set in the Sunny universe. The gang plus Kevin (the Waitres
 |---|---|---|
 | `paddy` | Paddy's Pub | Home base. Always controlled. The gang always comes back here. Bar mini-games, Charlie Work, Frank's schemes. Comfortable chaos. |
 | `alley` | The Alley | Charlie's territory. Rats, dumpsters, the drain pipe, Cricket's shrine. Gross but familiar. Things in the walls. |
+| `bridge` | Under the Bridge | Secret. A camp by the river: barrel fires, bean night, the blue tarp. Baron used to live here and is proud of it. The regulars are kind and reasonable. The gang is the problem. |
 | `mall` | The Atrium Mall | 2000s Philly mall energy. Kiosk guys, food courts, the Lawyer who you can never beat. Wayne is here. Dennis is in his element. |
 | `suburbs` | The Suburbs | Mac and Charlie's childhood neighborhood. Deceptively normal. Wally is nice. Bonnie is there. Mac's mom barely moves. |
 | `wildwood` | Ocean Shore | Wildwood NJ boardwalk energy. Frank loves the beach. Dennis does too. Dee does not look good in a bikini. The McPoyles vacation here. Da' Maniac is a real problem. |
@@ -95,6 +96,7 @@ A short survival RPG set in the Sunny universe. The gang plus Kevin (the Waitres
     hotspotId?: string    // matches the hotspot's id field (use with onDiscover / onAction)
     action?: string       // matches the hotspot's action field (use with onAction)
     chaosLevel?: { gte?: number, lt?: number }  // matches chaos counter at nodeId
+    undiscovered?: string    // fires only while this secret location isn't on the map yet
     hasItem?: string         // fires only if party currently holds this item id
   }
   // onExplore events: array of choices shown to player
@@ -211,6 +213,7 @@ No code change required. Any unknown `action` value routes through `onAction` â†
 | `notify` | `text: string` | Shows a brief toast notification to the initiating player (not a character voice line) |
 | `remove_item` | `itemId: string` | Removes one copy of this item from shared inventory |
 | `tick_chaos` | `nodeId: string` | Increments hidden chaos counter at location (triggers boss after threshold) |
+| `reveal_location` | `nodeId: string` | Puts a secret location on the map for the whole party. Pair it with a `notify` |
 | `trigger_boss` | `bossId: string` | Starts a boss fight. onArrive and onExplore |
 | `encounter` | `mobs?: string[], win?: Effect[]` | onExplore only. Street fight for everyone at the location. `mobs`: who shows up (repeat an id to make it likelier; default is the location's usual crowd). `win`: applied if they win, include a dialog |
 | `load_hidden_spot` | `spotId: string, effects: Effect[], notify: string` | Silently pre-loads a hidden hotspot with a payload; fires when player next discovers that spot |
@@ -222,6 +225,7 @@ No code change required. Any unknown `action` value routes through `onAction` â†
 | `paddy` | Paddy's Pub | town (always `controlled`) |
 | `wildwood` | Ocean Shore | town |
 | `alley` | The Alley | field |
+| `bridge` | Under the Bridge | field, secret (opens from the Alley) |
 | `mall` | The Atrium Mall | field |
 | `suburbs` | The Suburbs | field |
 | `dairy` | The Dairy | boss / post-boss |
@@ -432,6 +436,10 @@ alley_sneaky, alley_weird,
 alley_explore_weird, alley_explore_sneaky, alley_explore_aggressive,
 alley_explore_defensive, alley_explore_selfish,
 alley_first_visit, alley_cricket_arrives, alley_cleared_first, alley_controlled_passive,
+alley_bridge_phil, bridge_first_visit, bridge_snail_arrives, bridge_cleared_first,
+bridge_bean_night, bridge_mayor, bridge_your_spot, bridge_river_rats,
+bridge_jump_it, bridge_fell_off_truck, bridge_copper, bridge_tarp,
+bridge_borrow, bridge_quiet_night, bridge_penthouse,
 mall_sneaky, mall_aggressive,
 mall_explore_sneaky, mall_explore_aggressive, mall_explore_defensive, mall_explore_weird, mall_explore_selfish,
 mall_kiosk_guy, mall_food_court, mall_wayne_again,

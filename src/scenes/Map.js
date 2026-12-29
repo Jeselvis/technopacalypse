@@ -434,6 +434,7 @@ export default class Map extends Phaser.Scene {
   // ── Visibility helpers ────────────────────────────────────────────────────
 
   _isNodeVisible(node) {
+    if (node.secret) return GS.getLocationState(node.id) !== 'undiscovered'
     if (!node.revealedAfter) return true
     if (this._allCleared()) return true
     const s = GS.getLocationState(node.revealedAfter)
@@ -442,7 +443,7 @@ export default class Map extends Phaser.Scene {
 
   _allCleared() {
     return this.mapData.nodes
-      .filter(n => n.id !== 'paddy')
+      .filter(n => n.id !== 'paddy' && !n.secret)
       .every(n => { const s = GS.getLocationState(n.id); return s === 'cleared' || s === 'controlled' })
   }
 
@@ -747,14 +748,21 @@ export default class Map extends Phaser.Scene {
     }
   }
 
-  // A friend stirred something up, or beat a location's boss
-  _placeChanged({ nodeId, chaos, cleared }) {
+  // A friend stirred something up, beat a location's boss, or found a secret one
+  _placeChanged({ nodeId, chaos, cleared, revealed }) {
+    if (revealed) return this._reveal(nodeId)
     GS.setChaosLevel(nodeId, chaos)
     if (cleared && checkTransition(nodeId, 'boss_cleared') === 'cleared') this.updateNodeStates()
   }
 
+  _reveal(nodeId) {
+    if (GS.revealLocation(nodeId)) this.updateNodeStates()
+  }
+
   subscribeVotes() {
     votes.on(({ votes: voteMap }) => {
+      // You may have joined after the gang found it, and everyone has to be able to vote for it
+      for (const nodeId of Object.values(voteMap)) this._reveal(nodeId)
       this.pendingVotes = voteMap
       this.renderVotePips()
     })
@@ -1275,6 +1283,7 @@ export default class Map extends Phaser.Scene {
   }
 
   async arriveAt(nodeId) {
+    GS.revealLocation(nodeId)
     this.currentNode = nodeId
     this.registry.set('currentNode', nodeId)
     GS.startVisit()
