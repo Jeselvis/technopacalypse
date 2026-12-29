@@ -98,6 +98,9 @@ A short survival RPG set in the Sunny universe. The gang plus Kevin (the Waitres
     chaosLevel?: { gte?: number, lt?: number }  // matches chaos counter at nodeId
     undiscovered?: string    // fires only while this secret location isn't on the map yet
     hasItem?: string         // fires only if party currently holds this item id
+    opened?: string          // only once something has opened this up (see Using items in places)
+    itemId?: string          // reactTo: "itemUsed" only: which item
+    bossId?: string          // reactTo: "bossDefeated" only: which boss
   }
   // onExplore events: array of choices shown to player
   // schemeRequired on a choice = only appears if that scheme tag active
@@ -105,6 +108,7 @@ A short survival RPG set in the Sunny universe. The gang plus Kevin (the Waitres
     {
       label: string
       schemeRequired?: string   // only show if active scheme matches
+      conditions?: { ... }      // only show if these match, same fields as above (hasItem and opened are the useful ones)
       effects: Effect[]
     }
   ]
@@ -217,6 +221,7 @@ No code change required. Any unknown `action` value routes through `onAction` �
 | `trigger_boss` | `bossId: string` | Starts a boss fight. onArrive and onExplore |
 | `encounter` | `mobs?: string[], win?: Effect[]` | onExplore only. Street fight for everyone at the location. `mobs`: who shows up (repeat an id to make it likelier; default is the location's usual crowd). `win`: applied if they win, include a dialog |
 | `load_hidden_spot` | `spotId: string, effects: Effect[], notify: string` | Silently pre-loads a hidden hotspot with a payload; fires when player next discovers that spot |
+| `open_up` | `id: string` | Sets something in motion for the whole party. Whatever has the condition `opened: id` can now happen, once. See Using items in places |
 
 ### Locations
 
@@ -277,7 +282,8 @@ Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doe
 |---|---|---|---|
 | `rum_ham` | Rum Ham | Heals party 180 HP | Wildwood shop |
 | `beer` | Beer | Heals one member 60 HP | Paddy's shop, bar events |
-| `trash_bag` | Trash Bag | Heals one member 20 HP, cleanses | Paddy's shop, fire event |
+| `cat_food` | Cat Food | Heals one member 10 HP; together with a beer, cures poison | Paddy's shop, Corner Store |
+| `trash_bag` | Trash Bag | Heals one member 20 HP | Paddy's shop, fire event |
 | `spray_tan` | Spray Tan | +15 attack, one battle | Wildwood shop, Dennis event |
 | `blowout` | The Blowout | +20 speed, one battle | Wildwood shop, random |
 | `wolf_cola` | Wolf Cola | +10 attack, one battle | Farming (bar/dairy) |
@@ -298,6 +304,28 @@ Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doe
 | `dees_braid` | Dee's Braid | Nothing (it's a braid) | Wildwood: drop tower hidden spot |
 | `beach_treasure` | Beach Treasure | Nothing (mystery junk) | Wildwood: Waitress night encounter |
 | `poppins` | Poppins | Causes events passively, runs away | Suburbs: Poppins encounter |
+
+### Items with a catch
+
+An item can have one downside, shown to players before they use it:
+
+```json
+"catch": {
+  "text": "Stomachache: -10 HP a round for 3 rounds.",
+  "effects": [{ "type": "side_effect", "kind": "ache", "label": "Stomachache", "amount": 10, "rounds": 3 }]
+}
+```
+
+| kind | what it does for `rounds` rounds of a boss fight |
+|---|---|
+| `weak` | hits do `amount`% less |
+| `drunk` | hits miss `amount`% of the time |
+| `ache` | lose `amount` HP a round, never the last one. Adds up if you have several |
+| `exposed` | boss hits do `amount`% more |
+| `target` | the boss goes for you first (`amount` 0) |
+| `wired` | can't Guard or Dodge, attacks instead (`amount` 0) |
+
+`"party": true` gives it to everyone. `label` is the word shown on the fighter, so keep it to one word. `{ "type": "poison" }` also works, inside `random_outcome` for a chance of it. Items with one now: Rum Ham, Spray Tan, Pack Cola, Cat Mittens, Robe Milk, Crow Milk, Dumpster Peach, Paint Thinner, and the poison cure. Plain Beer never gets one. A `conditionalUse` match skips the catch, and so does using the item where it sets something off (see Using items in places).
 
 ### Conditional item use
 
@@ -458,7 +486,10 @@ wildwood_drop_tower_discover, wildwood_waitress_night,
 wildwood_da_maniac_arrives, wildwood_kidnapping, wildwood_guidos,
 paddys_back_office_discover, paddys_basement_discover,
 poppins_alley, poppins_paddy, poppins_dairy, poppins_suburbs, poppins_find, poppins_runs_away,
-alley_cleared_loads_basement, milk_defeated_loads_basement, da_maniac_defeated_loads_basement
+alley_cleared_loads_basement, milk_defeated_loads_basement, da_maniac_defeated_loads_basement,
+milk_calls_the_robes, lotion_calls_the_lawyer, beer_left_in_alley, alley_free_beer_crowd,
+spray_tan_at_the_shore, crown_in_the_alley, green_man_at_the_mall, mall_green_man,
+mop_at_paddys, paddys_basement_under_the_floor
 ```
 
 ### Example events
@@ -506,7 +537,7 @@ Events with `reactTo` instead of `trigger` fire automatically when a signal is e
 | `locationControlled` | location state → controlled | `nodeId` |
 | `chaosTick` | `tick_chaos` effect fires | `nodeId`, `level` |
 | `bossDefeated` | Battle won | `bossId`, `nodeId` |
-| `itemUsed` | Any item used (map or battle) | `itemId`, `nodeId`, `useContext` |
+| `itemUsed` | Any item used | `itemId`, `nodeId`, `useContext`: `map` (at a location, the default), `road` (travelling or in a street fight) or `battle`, `bossId` in a boss fight |
 
 **Use case — hidden spot payload:**
 ```json
@@ -539,7 +570,66 @@ When alley clears → Frank's office silently gets a payload. Next time any play
 }
 ```
 
-**Rule:** `reactTo` events apply effects silently — no result modal shown to players. They only see the effect when they encounter it (tap a hidden spot, receive a loaded item, etc.).
+**Rule:** `reactTo` events apply effects silently — no result modal shown to players. The exception is `itemUsed` at a location, which shows its dialog, choices and fights (see below). For the rest, they only see the effect when they encounter it (tap a hidden spot, receive a loaded item, etc.).
+
+### Using items in places
+
+Using an item at a location can set something off. It's a `reactTo: "itemUsed"` event with an `itemId` and a `nodeId`, and needs no code. Players aren't told which combinations do something. Items they keep (`consumable: false`, like The Mop) can be tried anywhere for free.
+
+There are three ways it can go, and they can be mixed:
+
+**1. Right now.** Give the event `choices` (with `flavor`, `speaker`, `portrait`) or `effects`, exactly like an `onExplore` event. `encounter` and `trigger_boss` work here too.
+```json
+{
+  "id": "lotion_calls_the_lawyer",
+  "reactTo": "itemUsed",
+  "conditions": { "itemId": "hand_lotion", "nodeId": "mall" },
+  "portrait": "mob_lawyer_static", "speaker": "The Lawyer",
+  "flavor": "Is that a commercial lotion?",
+  "choices": [ ... ]
+}
+```
+
+**2. Later.** The item opens something up, and an event waits for it with `opened`.
+```json
+{ "id": "beer_left_in_alley", "reactTo": "itemUsed",
+  "conditions": { "itemId": "beer", "nodeId": "alley" },
+  "effects": [ { "type": "open_up", "id": "alley_free_beer" },
+               { "type": "dialog", "speaker": "paladin", "text": "they can hear beer back here. give it a minute." } ] }
+
+{ "id": "alley_free_beer_crowd", "trigger": "onExplore",
+  "conditions": { "nodeId": "alley", "opened": "alley_free_beer" },
+  "flavor": "Word got around that there's free beer.", "choices": [ ... ] }
+```
+- It's saved for the whole party, so any of them can set it off, even after a reload.
+- For `onExplore`, it's what comes up the next time anybody stirs things up there, whatever the chaos level. "Stir Things Up" shows a `(!)` while something is waiting.
+- It's used up when the event turns up. Until then, using the item again only does what the item normally does. After that, it can be opened again. Put `once: true` on the reaction if it should only ever happen once.
+- `opened` works on every trigger: `onExplore`, `onArrive`, `onDiscover` (something new in a hidden spot) and `onAction`. A hotspot in `map.json` with `"opened": "id"` only exists while it's open.
+- Anything can `open_up`, not just items: beating a boss, a choice in a conversation, chaos.
+- The dialog should hint at what's coming. `id` has to be unique across the game.
+
+**3. A new option.** Put `conditions` on a choice of an event that already exists.
+```json
+{ "label": "Show them the crown.", "conditions": { "opened": "alley_crowned" }, "effects": [ ... ] }
+{ "label": "Take out her trash for her.", "conditions": { "hasItem": "trash_bag" },
+  "effects": [ { "type": "remove_item", "itemId": "trash_bag" }, ... ] }
+```
+With `opened`, that event is what comes up next. With `hasItem`, the option is there whenever the item is in the bag.
+
+**Existing combinations:**
+
+| Item | Where | What happens |
+|---|---|---|
+| `mcpoyle_milk` | Suburbs | Now: the whole street comes out in robes |
+| `hand_lotion` | Mall | Now: The Lawyer |
+| `beer` | Alley | Later: a crowd that heard there's free beer |
+| `green_man_suit` | Mall | Later: the Green Man has fans |
+| `spray_tan` | Ocean Shore | Option: the guys on the boat take Godling for family |
+| `rat_king_crown` | Alley | Option: a way past the Rat King |
+| `charlie_work_mop` | Paddy's | Once: something under the floor, in the basement spot |
+| `trash_bag` in the bag | Mall | Option at the food court, and the only way to get The Mop |
+| `hand_lotion` in the bag | Mall | Option with the kiosk guy |
+| `bonnies_casserole` in the bag | Alley | Option with The Cleric |
 
 ### Generation prompt template
 
@@ -638,5 +728,6 @@ Before importing any generated content, verify:
 5. All `speaker` values are in the Character voices table
 6. `random_outcome` weights sum to 1.0
 7. Each `complications` entry in an installation has a matching event in `events.json`
+8. Every `open_up` id has something with a matching `opened`, and the other way around
 
 Invalid rows should be rejected, not silently skipped.

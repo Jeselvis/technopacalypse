@@ -486,8 +486,9 @@ input:focus { border-color: var(--green); }
   color: #a898c8; font-size: 11px; margin-top: 2px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.shop-item-catch { color: #ff9b3b; font-size: 11px; line-height: 1.35; margin-top: 2px; }
 @media (max-width: 600px) {
-  .shop-item-desc { font-size: 13px; }
+  .shop-item-desc, .shop-item-catch { font-size: 13px; }
   .shop-item-name { font-size: 14px; }
   .shop-section-label { font-size: 14px; }
   .shop-btn { font-size: 14px; min-height: 44px; }
@@ -842,6 +843,7 @@ input:focus { border-color: var(--green); }
 .pd-line    { color: #d8ccf0; font-size: 1.15em; line-height: 1.45; }
 .pd-gain    { color: var(--green); font-size: 1.15em; line-height: 1.4; }
 .pd-loss    { color: var(--danger); font-size: 1.15em; line-height: 1.4; }
+.pd-poison  { color: #c77dff; margin-bottom: 0.8em; }
 .pd-line + .pd-speaker, .pd-line + .pd-gain, .pd-line + .pd-loss { margin-top: 1.1em; }
 
 .pd-actions { display: flex; flex-direction: column; gap: 0.6em; padding-top: 0.7em; padding-bottom: 1.1em; }
@@ -885,6 +887,7 @@ input:focus { border-color: var(--green); }
 .pd-item-info { grid-column: 2; min-width: 0; }
 .pd-item-name { color: var(--gold); font-weight: bold; }
 .pd-item-desc { color: #a898c8; font-size: 0.85em; line-height: 1.35; margin-top: 0.2em; }
+.pd-catch { color: #ff9b3b; }
 .pd-item-btns { grid-column: 1 / -1; display: flex; gap: 0.5em; margin-top: 0.4em; }
 .pd-item-btns .pd-btn { min-height: 2.6em; padding: 0.4em; }
 
@@ -906,6 +909,7 @@ input:focus { border-color: var(--green); }
 .hp-hurt {  --hp: var(--gold); }
 .hp-bad  {  --hp: var(--danger); }
 .hp-down, .hp-unknown { --hp: var(--muted); }
+.poisoned { --hp: #c77dff; }
 
 .ps-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 46px; }
 .ps-face {
@@ -970,7 +974,8 @@ input:focus { border-color: var(--green); }
   .shop-item-icon     { width: 3em; height: 3em; }
   .shop-item-info     { flex: 1 1 calc(100% - 3.7em); }
   .shop-item-name     { font-size: 1em; white-space: normal; }
-  .shop-item-desc     { font-size: 0.85em; line-height: 1.35; white-space: normal; }
+  .shop-item-desc,
+  .shop-item-catch    { font-size: 0.85em; line-height: 1.35; white-space: normal; }
   .shop-item-price    { flex: 1; font-size: 1.15em; text-align: left; }
   .shop-btn           { font-size: 0.95em; min-width: 6em; min-height: 2.8em; padding: 0.4em 1em; }
   .shop-empty         { font-size: 1em; }

@@ -33,6 +33,13 @@ export function saveOutcome({ id, once }, before, trip) {
   else if (once) saveEvent(id)
 }
 
+// Something happened that counts for the whole party: remember it, save it, tell friends
+export function tellRoom(id) {
+  GS.markEventTriggered(id)
+  saveEvent(id)
+  spots.share(id)
+}
+
 // Somebody emptied a secret spot, so it's empty for everyone. With a nodeId it's only
 // empty for this visit, for whoever is there with them.
 export const spots = {

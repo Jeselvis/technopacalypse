@@ -10,6 +10,7 @@
     "abilityFile": "paladin-ability.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 416, "walkRightFile": 336, "attackRightFile": 400, "abilityFile": 368},
     "scale": 0.3,
     "anims": {
       "attack": [
@@ -28,6 +29,7 @@
     "abilityFile": "deacon-ability.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 384, "deadFile": 336, "walkFile": 384, "attackRightFile": 384, "abilityFile": 368},
     "scale": 0.3,
     "anims": {
       "attack": [0, 7]
@@ -43,6 +45,7 @@
     "abilityFile": "godling-ability.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 368, "deadFile": 352, "attackRightFile": 336, "abilityFile": 448},
     "scale": 0.3,
     "anims": {
       "attack": [0, 7]
@@ -58,6 +61,7 @@
     "abilityFile": "bard-ability.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"deadFile": 368, "attackRightFile": 336, "abilityFile": 576},
     "scale": 0.3,
     "anims": {
       "attack": [
@@ -76,6 +80,7 @@
     "abilityFile": "baron-ability.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 368, "attackRightFile": 352},
     "scale": 0.3,
     "anims": {
       "attack": [0, 7]
@@ -91,6 +96,7 @@
     "abilityFile": "cleric-ability.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"deadFile": 352, "walkFile": 336, "attackRightFile": 352, "abilityFile": 496},
     "scale": 0.3,
     "anims": {
       "attack": [0, 7]
@@ -106,6 +112,7 @@
     "abilityFile": "furlord-attack.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 368, "deadFile": 352, "attackRightFile": 336},
     "scale": 0.3,
     "anims": {
       "attack": [0, 7]
@@ -121,12 +128,13 @@
     "abilityFile": "kevin-ability.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 336, "attackRightFile": 336, "abilityFile": 384},
     "scale": 0.3,
     "anims": {
       "attack": [0, 7]
     },
     "moves": [
-      { "id": "drag", "file": "kevin-drag.webp" }
+      { "id": "drag", "file": "kevin-drag.webp", "width": 496 }
     ]
   },
   "milk": {

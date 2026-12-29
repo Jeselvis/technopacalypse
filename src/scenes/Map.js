@@ -738,6 +738,19 @@ export default class Map extends Phaser.Scene {
     this.updateNodeStates()
   }
 
+  // At a location with nothing else going on, so using an item here can set something off
+  atPlace() {
+    return this.sys.isActive() && !this.traveling && !this._fight && !this._battling &&
+      !this.schemePanel.isOpen && !this.locationPanel.isBusy()
+  }
+
+  // Using an item here set something off. news: what the item itself did.
+  itemReacted({ reactions, news, context, saved }) {
+    const node = this.mapData.nodes.find(n => n.id === this.currentNode)
+    this._openPanel(node)
+    this.locationPanel.play(node, news ? [{ type: 'notify', text: news }, ...reactions] : reactions, context, saved)
+  }
+
   // ── Vote subscription ──────────────────────────────────────────────────────
 
   subscribeGameEvents() {
@@ -1109,6 +1122,7 @@ export default class Map extends Phaser.Scene {
       duration: STEP_MS,
       ease: 'Linear',
       onComplete: () => {
+        if (idx > 0 && GS.poisonStep()) this.hintText.setText('the snake is still in there. you need cat food and a beer.')
         // Random encounter check mid-path (not on first or last waypoint)
         if (idx > 0 && idx < path.waypoints.length - 1 && this._leadsTrip() && Math.random() < path.edge.encounterRate && !this._slipBy()) {
           this.triggerEncounter(path, idx, targetId)
@@ -1151,7 +1165,10 @@ export default class Map extends Phaser.Scene {
   }
 
   _spotFound({ id, nodeId }) {
-    if (!nodeId) GS.spotFound(id)
+    if (!nodeId) {
+      GS.spotFound(id)
+      this.locationPanel.relayout()   // it may have opened or used up something here
+    }
     else if (!this.traveling && nodeId === this.currentNode) GS.markSearched(id)
   }
 

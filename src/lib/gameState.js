@@ -178,9 +178,10 @@ export function condition(share) {
   return share <= 0 ? 'down' : share <= 0.25 ? 'bad' : share <= 0.6 ? 'hurt' : 'good'
 }
 
-// Get everyone back on their feet with at least this share of their HP
+// Get everyone back on their feet with at least this share of their HP. Whatever was
+// in them is out by now, so nobody wakes up poisoned.
 export function reviveParty(share) {
-  set({ party: getParty().map(p => ({ ...p, hp: Math.max(p.hp, Math.ceil(p.maxHp * share)), alive: true })) })
+  set({ party: getParty().map(p => ({ ...p, hp: Math.max(p.hp, Math.ceil(p.maxHp * share)), alive: true, poisoned: false, sides: [] })) })
 }
 
 export function updateMember(id, patch) {
@@ -193,6 +194,22 @@ export function damageMember(id, amount) {
   const p = getParty().find(m => m.id === id)
   if (!p || !p.alive) return
   updateMember(id, { hp: Math.max(1, p.hp - amount) })
+}
+
+// Poison (the Landlord's snake sandwich) stays with you after the fight, until cat food and a
+// beer cure it or you get knocked out. Rest and other healing don't.
+const POISON_STEP = 8   // HP per step on the road. In boss fights it's POISON in Battle.js and battleHandler.js
+
+export function isPoisoned(id) { return !!getParty().find(m => m.id === id)?.poisoned }
+
+// What items did to somebody (a catch), waiting for the next boss fight. See worker/src/sideEffects.js.
+export function getSides(id) { return getParty().find(m => m.id === id)?.sides ?? [] }
+
+// One step on the road. True if anybody felt it.
+export function poisonStep() {
+  const sick = getActiveParty().filter(m => m.poisoned)
+  sick.forEach(m => damageMember(m.id, POISON_STEP))
+  return sick.length > 0
 }
 
 export function healMember(id, amount) {
@@ -320,6 +337,20 @@ export function logExplore(nodeId, eventId) {
 
 export function hasTriggeredEvent(id)   { return (get()?.triggeredEvents ?? []).includes(id) }
 export function markEventTriggered(id)  { if (!hasTriggeredEvent(id)) set({ triggeredEvents: [...(get()?.triggeredEvents ?? []), id] }) }
+
+// ── Opened up ─────────────────────────────────────────────────────────────
+// Something the party set in motion that hasn't paid off yet, like beer left out in the
+// alley (open_up effects). The nth time it's opened is remembered as 'open:beer#n', and as
+// 'shut:beer#n' once it's used up. Those are saved and shared like any once-only event, so
+// nothing ever has to be deleted and two phones doing it at the same moment agree.
+
+function timesOpened(id) {
+  const name = `open:${id}#`
+  return Math.max(0, ...(get()?.triggeredEvents ?? []).filter(e => e.startsWith(name)).map(e => +e.slice(name.length)))
+}
+export function isOpen(id)      { const n = timesOpened(id); return n > 0 && !hasTriggeredEvent(`shut:${id}#${n}`) }
+export const openingName = id => `open:${id}#${timesOpened(id) + 1}`
+export const closingName = id => `shut:${id}#${timesOpened(id)}`
 
 export function isHotspotDiscovered(id) { return (get()?.discoveredHotspots ?? []).includes(id) }
 export function discoverHotspot(id)     { set({ discoveredHotspots: [...(get()?.discoveredHotspots ?? []), id] }) }

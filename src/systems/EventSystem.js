@@ -3,7 +3,7 @@ import { getChaosLevel, tickChaos } from '../lib/gameState.js'
 import { collect as collectInstallation } from './InstallationSystem.js'
 import { emit as busEmit } from './EventBus.js'
 import { hiddenSpotActions } from '../lib/socket.js'
-import { places, savePlace, saveEvent, saveOutcome, spots } from '../lib/progress.js'
+import { places, savePlace, saveEvent, saveOutcome, spots, tellRoom } from '../lib/progress.js'
 import { gang } from '../lib/ably.js'
 import { pickOutcome } from './exploreMix.js'
 
@@ -28,14 +28,19 @@ export async function evaluate(trigger, context = {}) {
   // onExplore: exactly one thing happens, picked by how stirred up the place is
   if (trigger === 'onExplore') {
     const { nodeId } = context
-    const event = pickOutcome(
-      events.filter(e => e.trigger === trigger && !(e.once && GS.hasTriggeredEvent(e.id)) &&
-        matchesConditions(e.conditions ?? {}, context)),
-      { chaos: getChaosLevel(nodeId), tag: context.schemeTag, seen: GS.getExploreLog(nodeId) })
+    const possible = events.filter(e => e.trigger === trigger && !(e.once && GS.hasTriggeredEvent(e.id)) &&
+      matchesConditions(e.conditions ?? {}, context))
+    // Whatever the party set up itself comes first
+    const setUp = possible.filter(e => openedBy(e, context).length)
+    const event = setUp.length ? setUp[Math.floor(Math.random() * setUp.length)]
+      : pickOutcome(possible, { chaos: getChaosLevel(nodeId), tag: context.schemeTag, seen: GS.getExploreLog(nodeId) })
     if (!event) return []
+    const used = openedBy(event, context)
     GS.logExplore(nodeId, event.id)
     if (event.once) saveEvent(event.id)
-    return _processEvent(event, context)
+    const happened = processEvent(event, context)
+    useUp(used)
+    return happened
   }
 
   for (const event of events) {
@@ -48,11 +53,14 @@ export async function evaluate(trigger, context = {}) {
       GS.markSearched(event.id)
     }
 
+    const used   = openedBy(event, context)
     const before = GS.lootNow()
     // Collecting earnings takes a moment, so wait for it
     const forGang  = []
-    const happened = await Promise.all(_processEvent(event, { ...context, forGang }))
+    const happened = await Promise.all(processEvent(event, { ...context, forGang }))
     sceneEvents.push(...happened.flat().filter(Boolean))
+    // Friends arriving with you still have to get theirs, so they close it on their own phones
+    useUp(used, trigger !== 'onArrive')
     saveOutcome(event, before, event.oncePerVisit ? context.visit : context.trip)
     // Everyone runs their own arrival, except what comes from the angle one player picked
     if (event.conditions?.schemeTag) shareEffects(context.nodeId, forGang, true)
@@ -104,8 +112,36 @@ function matchesConditions(conditions, context) {
   if (conditions.hotspotId && context.hotspotId !== conditions.hotspotId) return false
   if (conditions.action    && context.action    !== conditions.action)    return false
   if (conditions.hasItem   && !GS.hasItem(conditions.hasItem))            return false
+  if (conditions.itemId    && context.itemId    !== conditions.itemId)    return false
+  if (conditions.bossId    && context.bossId    !== conditions.bossId)    return false
+  if (conditions.opened    && !GS.isOpen(conditions.opened))              return false
 
   return true
+}
+
+// ── Opened up ───────────────────────────────────────────────────────────────
+// open_up effects set something in motion. Events, choices and hotspots with an `opened`
+// condition wait for it, and it's used up when one of them turns up.
+
+const validChoices = (event, context) => (event.choices ?? []).filter(c =>
+  (!c.schemeRequired || GS.getActiveScheme()?.tags.includes(c.schemeRequired)) &&
+  matchesConditions(c.conditions ?? {}, context))
+
+// What the party set up that this event is the payoff for
+const openedBy = (event, context) =>
+  [event, ...validChoices(event, context)].map(e => e.conditions?.opened).filter(id => id && GS.isOpen(id))
+
+function useUp(ids, live = true) {
+  for (const name of new Set(ids.map(GS.closingName))) {
+    if (live) tellRoom(name)
+    else { GS.markEventTriggered(name); saveEvent(name) }
+  }
+}
+
+// Is something the party set up waiting to be stirred here?
+export function isWaiting(nodeId) {
+  return !!_cache?.some(e => e.trigger === 'onExplore' && [undefined, nodeId].includes(e.conditions?.nodeId) &&
+    [e, ...(e.choices ?? [])].some(c => c.conditions?.opened && GS.isOpen(c.conditions.opened)))
 }
 
 export function applyChoiceEffects(effects, context = {}) {
@@ -129,20 +165,16 @@ export function matchConditions(conditions, context) {
   return matchesConditions(conditions, context)
 }
 
-function _processEvent(event, context) {
+export function processEvent(event, context) {
   const results = []
   if (event.choices?.length) {
-    const scheme = GS.getActiveScheme()
-    const validChoices = event.choices.filter(c =>
-      !c.schemeRequired || scheme?.tags.includes(c.schemeRequired)
-    )
     if (event.once) GS.markEventTriggered(event.id)
     results.push({
       type:        'social_encounter',
       portrait:    event.portrait   ?? null,
       speakerName: event.speaker    ?? null,
       text:        event.flavor     ?? '',
-      choices:     validChoices,
+      choices:     validChoices(event, context),
     })
   } else {
     results.push(...applyEffects(event.effects ?? [], context))
@@ -289,6 +321,12 @@ const EFFECTS = {
 
   remove_item: (fx) => {
     GS.useItem(fx.itemId)
+    return null
+  },
+
+  // Set something in motion for the whole party. See `opened` in matchesConditions.
+  open_up: (fx) => {
+    if (!GS.isOpen(fx.id)) tellRoom(GS.openingName(fx.id))
     return null
   },
 
