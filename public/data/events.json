@@ -1352,6 +1352,27 @@
             "text": "sold them powervitol. somebody gave me some. the boys loved it."
           }
         ]
+      },
+      {
+        "label": "Tell them you're cousins. You're the same color.",
+        "conditions": {
+          "opened": "wildwood_tanned"
+        },
+        "effects": [
+          {
+            "type": "gold_gain",
+            "amount": 45
+          },
+          {
+            "type": "item_grant",
+            "itemId": "sunscreen_tequila"
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "they didn't ask one question. they put me on somebody's shoulders. i'm in the family photo. i'm in the middle of it."
+          }
+        ]
       }
     ]
   },
@@ -1632,6 +1653,31 @@
             "text": "i told him i was from corporate and that his numbers were down. he went pale. we walked away."
           }
         ]
+      },
+      {
+        "label": "Give him his lotion back.",
+        "conditions": {
+          "hasItem": "hand_lotion"
+        },
+        "effects": [
+          {
+            "type": "remove_item",
+            "itemId": "hand_lotion"
+          },
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "gold_gain",
+            "amount": 20
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "he cried a little. he said nobody ever brings it back. he paid me twenty dollars to never tell anyone."
+          }
+        ]
       }
     ]
   },
@@ -1717,6 +1763,27 @@
             "type": "dialog",
             "speaker": "deacon",
             "text": "she threw the first punch. i respect her for it."
+          }
+        ]
+      },
+      {
+        "label": "Take out her trash for her.",
+        "conditions": {
+          "hasItem": "trash_bag"
+        },
+        "effects": [
+          {
+            "type": "remove_item",
+            "itemId": "trash_bag"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "charlie_work_mop"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "i did the bins. she watched me do the bins. then she handed me the mop. you don't just hand somebody the mop."
           }
         ]
       }
@@ -2632,6 +2699,27 @@
                 "text": "you beat up my whole congregation. there were nine of them. do you know how long nine takes."
               }
             ]
+          }
+        ]
+      },
+      {
+        "label": "Give him Millicent's casserole.",
+        "conditions": {
+          "hasItem": "bonnies_casserole"
+        },
+        "effects": [
+          {
+            "type": "remove_item",
+            "itemId": "bonnies_casserole"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "rat_king_crown"
+          },
+          {
+            "type": "dialog",
+            "speaker": "cleric",
+            "text": "is this homemade. is this... okay. okay i'm fine. take the crown. i was only using it for the rain."
           }
         ]
       }
@@ -4528,6 +4616,514 @@
             "text": "they voted. it was five to four. they said i don't have a tail. they gave me something so i wouldn't be sad."
           }
         ]
+      },
+      {
+        "label": "Show them the crown.",
+        "conditions": {
+          "opened": "alley_crowned"
+        },
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "scrap_copper"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "beer"
+          },
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "they all bowed. nine ways. it hurt them to do it. they gave me taxes. i've never been on this side of taxes."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "milk_calls_the_robes",
+    "reactTo": "itemUsed",
+    "conditions": {
+      "itemId": "mcpoyle_milk",
+      "nodeId": "suburbs"
+    },
+    "flavor": "A door opens. Then all the doors open. The whole street is in robes. They could smell it.",
+    "choices": [
+      {
+        "label": "Share the milk.",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 40
+          },
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "we all had some. nobody blinked. they walked us to the end of the street. they're still at the end of the street."
+          }
+        ]
+      },
+      {
+        "label": "It's OUR milk.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "suburbs"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "i said it was ours. they said everything warm is theirs. so now we're doing this."
+          },
+          {
+            "type": "encounter",
+            "mobs": [
+              "mob_margaret",
+              "mob_margaret",
+              "mob_maureen"
+            ],
+            "win": [
+              {
+                "type": "item_grant",
+                "itemId": "mcpoyle_milk"
+              },
+              {
+                "type": "item_grant",
+                "itemId": "mcpoyle_milk"
+              },
+              {
+                "type": "dialog",
+                "speaker": "baron",
+                "text": "they dropped the milk. we came here with one milk and we're leaving with two. that's farming."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Bard asks who does their robes.",
+        "effects": [
+          {
+            "type": "damage_member",
+            "target": "bard",
+            "amount": 10
+          },
+          {
+            "type": "item_grant",
+            "itemId": "blowout"
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "they said i have the neck for it. it took an hour. they did my hair. i hated how good they were."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lotion_calls_the_lawyer",
+    "reactTo": "itemUsed",
+    "conditions": {
+      "itemId": "hand_lotion",
+      "nodeId": "mall"
+    },
+    "portrait": "mob_lawyer_static",
+    "speaker": "The Lawyer",
+    "flavor": "Is that a commercial lotion? Being applied in a common area? Without a permit? Oh, this is wonderful.",
+    "choices": [
+      {
+        "label": "Settle out of court.",
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 35
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "thirty-five bucks. i've paid more for less lotion."
+          }
+        ]
+      },
+      {
+        "label": "Paladin cites bird law.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "mall"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "i object. i object to the whole mall. we're going to trial. right here. by the pretzels."
+          },
+          {
+            "type": "trigger_boss",
+            "bossId": "mob_lawyer"
+          }
+        ]
+      },
+      {
+        "label": "Shake his hand. With the lotion hand.",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "encounter_skip",
+                    "count": 1
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "godling",
+                    "text": "he couldn't hold the pen. he couldn't hold the briefcase. we watched him try to open a door. it was art."
+                  }
+                ]
+              },
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "tick_chaos",
+                    "nodeId": "mall"
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "godling",
+                    "text": "he put the hand in a bag. he's calling the hand evidence."
+                  },
+                  {
+                    "type": "trigger_boss",
+                    "bossId": "mob_lawyer"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "beer_left_in_alley",
+    "reactTo": "itemUsed",
+    "conditions": {
+      "itemId": "beer",
+      "nodeId": "alley"
+    },
+    "effects": [
+      {
+        "type": "open_up",
+        "id": "alley_free_beer"
+      },
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "i spilled some. it's fine. the thing is they can hear beer back here. give it a minute."
+      }
+    ]
+  },
+  {
+    "id": "alley_free_beer_crowd",
+    "trigger": "onExplore",
+    "kind": "social",
+    "conditions": {
+      "nodeId": "alley",
+      "opened": "alley_free_beer"
+    },
+    "flavor": "Word got around that there's free beer. There's a line now. Some of these people brought chairs.",
+    "choices": [
+      {
+        "label": "Charge a cover.",
+        "effects": [
+          {
+            "type": "gold_gain",
+            "amount": 55
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "five bucks to stand in an alley. they PAID it. we've been running the wrong bar."
+          }
+        ]
+      },
+      {
+        "label": "Tell them the beer's gone.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "alley"
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "i said it nicely. i said it like a hostess. somebody threw a chair."
+          },
+          {
+            "type": "encounter",
+            "mobs": [
+              "mob_rickety",
+              "mob_rickety",
+              "mob_rat"
+            ],
+            "win": [
+              {
+                "type": "item_grant",
+                "itemId": "beer"
+              },
+              {
+                "type": "item_grant",
+                "itemId": "beer"
+              },
+              {
+                "type": "item_grant",
+                "itemId": "trash_bag"
+              },
+              {
+                "type": "dialog",
+                "speaker": "deacon",
+                "text": "they brought their own beer. to a free beer thing. so now it's our beer."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Kevin works the door.",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 35
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "i let everyone in. was i not supposed to let everyone in. they were so nice about it."
+          }
+        ]
+      },
+      {
+        "label": "Paladin opens a second bar.",
+        "schemeRequired": "weird",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "wolf_cola"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "dumpster_peach"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "it's called paddy's two. it's a crate. it did better than paddy's one. don't tell paddy's one."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "spray_tan_at_the_shore",
+    "reactTo": "itemUsed",
+    "conditions": {
+      "itemId": "spray_tan",
+      "nodeId": "wildwood"
+    },
+    "effects": [
+      {
+        "type": "open_up",
+        "id": "wildwood_tanned"
+      },
+      {
+        "type": "dialog",
+        "speaker": "godling",
+        "text": "look at this color. that's not a tan, that's a passport. every guy on this beach thinks he knows me."
+      }
+    ]
+  },
+  {
+    "id": "crown_in_the_alley",
+    "reactTo": "itemUsed",
+    "conditions": {
+      "itemId": "rat_king_crown",
+      "nodeId": "alley"
+    },
+    "effects": [
+      {
+        "type": "open_up",
+        "id": "alley_crowned"
+      },
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "i wore the crown around. they all looked. one of them went to go get somebody."
+      }
+    ]
+  },
+  {
+    "id": "green_man_at_the_mall",
+    "reactTo": "itemUsed",
+    "conditions": {
+      "itemId": "green_man_suit",
+      "nodeId": "mall"
+    },
+    "effects": [
+      {
+        "type": "open_up",
+        "id": "mall_green_man_loose"
+      },
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "i did two laps in the suit. people were cheering. some of it was yelling. a guy asked if i do birthdays."
+      }
+    ]
+  },
+  {
+    "id": "mall_green_man",
+    "trigger": "onExplore",
+    "kind": "social",
+    "conditions": {
+      "nodeId": "mall",
+      "opened": "mall_green_man_loose"
+    },
+    "flavor": "There's a crowd by the fountain. They're chanting \"green man.\" There's a kid with a sign. He spelled it right.",
+    "choices": [
+      {
+        "label": "Give the people the dance.",
+        "effects": [
+          {
+            "type": "gold_gain",
+            "amount": 40
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "i danced for forty minutes. they threw money. i couldn't see it. i could hear it."
+          }
+        ]
+      },
+      {
+        "label": "Godling is his manager now.",
+        "effects": [
+          {
+            "type": "stat_buff",
+            "target": "godling",
+            "stat": "attack",
+            "amount": 20,
+            "expires": "next_rest"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "spray_tan"
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "i took ninety percent. he said that sounded like a lot. i said it's green percent. he was thrilled."
+          }
+        ]
+      },
+      {
+        "label": "Security wants a word.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "mall"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "they said take off the suit. he can't hear in the suit. nobody can hear in the suit."
+          },
+          {
+            "type": "encounter",
+            "win": [
+              {
+                "type": "item_grant",
+                "itemId": "food_court_haul"
+              },
+              {
+                "type": "dialog",
+                "speaker": "baron",
+                "text": "while they were chasing the green guy i went behind the pretzel counter. best day of my life."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Walk him through the stores as a display.",
+        "schemeRequired": "sneaky",
+        "effects": [
+          {
+            "type": "random_shop_items",
+            "count": 2
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "nobody looks twice at a mannequin. nobody asks why the mannequin has pockets."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mop_at_paddys",
+    "reactTo": "itemUsed",
+    "once": true,
+    "conditions": {
+      "itemId": "charlie_work_mop",
+      "nodeId": "paddy"
+    },
+    "effects": [
+      {
+        "type": "open_up",
+        "id": "paddy_clean_floor"
+      },
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "i mopped. first time since we got the place. there's a different color floor under there. and down at the front, a bit left, the mop went in a hole."
+      }
+    ]
+  },
+  {
+    "id": "paddys_basement_under_the_floor",
+    "trigger": "onDiscover",
+    "once": true,
+    "conditions": {
+      "nodeId": "paddy",
+      "hotspotId": "paddys_basement",
+      "opened": "paddy_clean_floor"
+    },
+    "effects": [
+      {
+        "type": "item_grant",
+        "itemId": "fight_milk_case"
+      },
+      {
+        "type": "item_grant",
+        "itemId": "paint_thinner"
+      },
+      {
+        "type": "dialog",
+        "speaker": "baron",
+        "text": "that's where i put that. a whole case. i forgot we had a floor."
       }
     ]
   }
