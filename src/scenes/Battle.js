@@ -25,6 +25,8 @@ const POISON = 20   // HP a round, same as in battleHandler.js
 const POISON_COLOR = '#c77dff'
 const SIDE_COLOR   = '#ff9b3b'
 const KEVIN = ['why is it looking at me', 'guys should we stick together', 'brb dog ate a sock', 'haha nice one', 'i took off work for this']
+// The boss is on the right, and nobody walks anywhere in here
+const PARTY_ART = ['attackRightFile', 'abilityFile']
 const DICK_LINES = [
   'The gang found a use for Kevin.',
   'Kevin is now in front.',
@@ -52,7 +54,7 @@ export default class Battle extends Phaser.Scene {
   preload() {
     queueImage(this, this.bgId)
     queueActor(this, this.bossId)
-    for (const h of this.lineup) queueActor(this, h.id, ['attackRightFile'])   // the party only ever attacks, and the boss is on the right
+    for (const h of this.lineup) queueActor(this, h.id, PARTY_ART)
     showLoading(this)
   }
   create({ bossId }) {
@@ -155,17 +157,22 @@ export default class Battle extends Phaser.Scene {
 
     const tight = !portrait && v.w < 900   // small phone, sideways: leave the log some room
     const btnX = v.x + (portrait ? PAD + 4 : tight ? 120 : 128)
-    const btnW = portrait ? (v.w - PAD * 2 - 16) / 2 : tight ? 100 : 116
+    const btnW = portrait ? (v.w - PAD * 2 - 16) / 2 : tight ? 84 : 100
+    const lastW = portrait ? btnW : tight ? 56 : 68   // "Be a Dick" stands beside the other four in landscape
     const btnY = portrait ? top + PAD + statusH + 10 + logH + PAD : top + 6
     this.buttons.forEach(({ box, label }, i) => {
-      const x = btnX + (i % 2) * (btnW + 8), y = btnY + Math.floor(i / 2) * (btnH + 8)
-      box.setPosition(x, y).setSize(btnW, btnH)
-      box.input.hitArea.setSize(btnW, btnH)
-      label.setPosition(x + btnW / 2, y + btnH / 2).setFontSize(portrait ? 22 * f : tight ? 16 : 17)
+      const beside = !portrait && i === 4
+      const x = beside ? btnX + (btnW + 8) * 2 : btnX + (i % 2) * (btnW + 8)
+      const y = beside ? btnY : btnY + Math.floor(i / 2) * (btnH + 8)
+      const w = beside ? lastW : btnW, h = beside ? btnH * 2 + 8 : btnH
+      box.setPosition(x, y).setSize(w, h)
+      box.input.hitArea.setSize(w, h)
+      if (i === 4) label.setText(beside ? 'Be a\nDick' : 'Be a Dick').setAlign('center')
+      label.setPosition(x + w / 2, y + h / 2).setFontSize(portrait ? 22 * f : tight ? 16 : 17)
     })
 
     const crowd = Math.min(1, 4 / this.party.length)   // four friends and Kevin makes five
-    const statusX = portrait ? v.x + PAD + 6 : btnX + btnW * 2 + (tight ? 20 : 26)
+    const statusX = portrait ? v.x + PAD + 6 : btnX + btnW * 2 + lastW + (tight ? 24 : 34)
     this.status.setPosition(statusX, top + PAD).setFontSize((portrait ? 18 * f : tight ? 13 : 15) * crowd).setLineSpacing((portrait ? 4 * f : 9) * crowd ** 3)
 
     const logX = portrait ? statusX : statusX + (tight ? 200 : 232)
@@ -230,20 +237,26 @@ export default class Battle extends Phaser.Scene {
       out.push(`${h.name} is too wired to ${a.toLowerCase()}.`)
       a = 'Attack'
     }
-    const swing = n => {
-      n = hit(hitFor(h.sides, n))
-      return n ? `${h.name} hits for ${n}.` : `${h.name} swings and misses.`
+    // What lands, after whatever they ate. 0 is a miss.
+    const hit = n => {
+      n = hitFor(h.sides, n)
+      this.boss.hp -= n
+      if (n) this._showHit(this.boss.s, n, '#ffc93b', 1)
+      return n
     }
-    const hit = n => { this.boss.hp -= n; play(h.s, h.id, 'attack_right'); if (n) this._showHit(this.boss.s, n, '#ffc93b', 1); return n }
     if (a === 'Guard') { h.guard = true; out.push(`${h.name} guards.`) }
     else if (a === 'Dodge') { h._dodge = true; out.push(`${h.name} gets out of the way.`) }
-    else if (a === 'Attack') out.push(swing(R(h.attack * .8, h.attack * 1.2)))
+    else if (a === 'Attack') {
+      play(h.s, h.id, 'attack_right')
+      const n = hit(R(h.attack * .8, h.attack * 1.2))
+      out.push(n ? `${h.name} hits for ${n}.` : `${h.name} swings and misses.`)
+    }
     else if (a === 'Ability') {
       const ab = h.ability
       play(h.s, h.id, 'ability')
       if (ab.heal) { this.party.forEach(p => { if (p.hp > 0) p.hp = Math.min(p.max, p.hp + ab.heal) }); out.push(ab.line ?? `${h.name}: ${ab.name}. Party heals ${ab.heal}.`) }
       else {
-        const n = hit(hitFor(h.sides, R(...ab.damage)))
+        const n = hit(R(...ab.damage))
         out.push((ab.line ?? `${h.name}: ${ab.name}, ${n} damage.`) + (n ? '' : ' It misses.'))
       }
       if (ab.selfDamage) h.hp -= ab.selfDamage
@@ -304,10 +317,14 @@ export default class Battle extends Phaser.Scene {
     if (this.party.every(h => h.hp <= 0)) return this.finish(this.boss.loseText ?? 'Defeated.', false)
     this._setLog(log.join('\n'))
     this.time.delayedCall(700, () => {
-      this.party.forEach(h => play(h.s, h.id, 'idle'))
-      play(this.boss.s, this.bossId, 'idle')
+      this._backToIdle()
       this.busy = false
     })
+  }
+  // Moves finish by themselves and go back to standing. Only the looping ones have to be told.
+  _backToIdle() {
+    for (const { s, id } of [...this.party, { s: this.boss.s, id: this.bossId }])
+      if (s.anims.isPlaying && s.anims.currentAnim.repeat === -1) play(s, id, 'idle')
   }
   _flashAttackName(name) {
     const txt = this.add.text(this.stage.x, this.stage.y, name, {
@@ -595,7 +612,7 @@ export default class Battle extends Phaser.Scene {
 
   _loadArt(heroes, done) {
     const run = () => { if (this.scene.isActive()) { registerAnims(this); done() } }
-    for (const h of heroes) queueActor(this, h.id, ['attackRightFile'])
+    for (const h of heroes) queueActor(this, h.id, PARTY_ART)
     if (!this.load.isLoading() && !this.load.list.size) return run()
     this.load.once('complete', run)
     this.load.start()
@@ -761,8 +778,7 @@ export default class Battle extends Phaser.Scene {
 
     this.time.delayedCall(700, () => {
       if (this._finished) return   // an item ended it meanwhile
-      this.party.forEach(h => play(h.s, h.id, 'idle'))
-      play(this.boss.s, this.bossId, 'idle')
+      this._backToIdle()
       this.busy = false
       const said = this.log.text
       this._startPickPhase()

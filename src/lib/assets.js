@@ -48,12 +48,16 @@ export function queueActor(scene, id, only) {
   if (!c) return
   queueStatic(scene, id)
   const sheets = [
-    ...SHEETS.filter(([, field]) => !only || only.includes(field)).map(([suffix, field]) => [suffix, c[field]]),
-    ...(c.moves ?? []).map(mv => ['_' + mv.id, mv.file]),
+    ...SHEETS.filter(([, field]) => !only || only.includes(field)).map(([suffix, field]) => [suffix, c[field], c.widths?.[field]]),
+    ...(c.moves ?? []).map(mv => ['_' + mv.id, mv.file, mv.width]),
   ]
-  for (const [suffix, file] of sheets)
+  for (const [suffix, file, width] of sheets)
     if (file && !scene.textures.exists(id + suffix))
-      scene.load.spritesheet(id + suffix, `assets/${file}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
+      scene.load.spritesheet(id + suffix, `assets/${file}`, {
+        // Moves that reach further have wider frames (never taller)
+        frameWidth: width || c.frameWidth,
+        frameHeight: c.frameHeight,
+      })
 }
 
 // Everything a trash mob fight at this location can show
