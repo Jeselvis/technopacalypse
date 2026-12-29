@@ -16,6 +16,14 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-28 — Mini boss frames no longer cut off
+
+- **Cut-off frames:** the four mini boss sheets spilled over their 320 grid, so feet and props were clipped or showed up in the next frame. Every frame now sits in a wider cell (336 tall, 368 to 464 wide), with the feet on one line. Nothing was repainted.
+- **Bosses standing back up:** a boss hit just before dying went back to its standing picture after the death animation. `play()` in `actors.js` now only reacts to its own animation ending.
+- **"{target}" in boss lines:** only the first one was filled in, so Artemis and The Snail showed the raw word. Fixed in `Battle.js` and `battleHandler.js`.
+
+---
+
 ## 2026-12-28 — Mini-boss sprites, ability animations, Dodge action
 
 ### Four new mini-bosses fully sprited (art/, public/assets/, sprites.json, bosses.json)
