@@ -34,6 +34,14 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-29 — Older bosses and street enemies no longer cut off
+
+- 19 sheets (Milk Brothers, Foxy, Artemis, The Snail, Wayne, The Lawyer, The Mauler, Maureen, cat Maureen, beach dog) ran over their 320 grid. Same fix as the heroes: same pixels, wider frames.
+- **Taller frames:** some losing animations are taller than 320, so `sprites.json` also takes `heights`. `matchFrame()` leaves those at their own size, or the character would shrink as they fall.
+- Street enemies re-centre their body when they switch between walking and attacking, like heroes do.
+
+---
+
 ## 2026-12-28 — Mini-boss sprites, ability animations, Dodge action
 
 ### Four new mini-bosses fully sprited (art/, public/assets/, sprites.json, bosses.json)

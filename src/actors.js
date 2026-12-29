@@ -1,3 +1,5 @@
+import { tallSheets } from './lib/assets.js'
+
 // Makes a character from sprites.json, or a labelled box if there's no art yet.
 export function makeActor(scene, id, x, y) {
   const c = scene.cache.json.get('sprites')[id]
@@ -27,6 +29,7 @@ export function makeActor(scene, id, x, y) {
   s.artScale = s.baseScale = scale
   // Placeholder boxes have no frame size to match
   s.frameH = s.label ? null : c.frameHeight
+  s.tall = tallSheets(id, c)
   play(s, id, 'idle')
   return s
 }
@@ -48,9 +51,15 @@ export function placeActor(s, x, feetY, k) {
 
 // Some standing pictures were saved bigger than the animation frames. Draw every
 // picture at the height of one frame, so nobody changes size between moves.
+// Sheets listed in `heights` are taller on purpose and keep their size.
 function matchFrame(s) {
-  s.setScale(s.baseScale * (s.frameH ? s.frameH / s.frame.realHeight : 1))
-  // Some frames are wider than others. Keep the body you bump into in the middle.
+  const h = s.tall[s.texture.key] ? s.frameH : s.frame.realHeight
+  s.setScale(s.baseScale * (s.frameH ? s.frameH / h : 1))
+  centreBody(s)
+}
+
+// Some frames are wider than others. Keep the body you bump into in the middle.
+export function centreBody(s) {
   if (s.body) s.body.offset.x = (s.frame.realWidth - s.body.sourceWidth) / 2
 }
 

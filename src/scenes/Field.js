@@ -1,7 +1,7 @@
 // Chaos brawl. Movement IS combat — sprint into things to damage them.
 // Real physics: mobs chain into mobs into players. Everything bounces.
 import Phaser from 'phaser'
-import { makeActor, resizeActor, play } from '../actors.js'
+import { makeActor, resizeActor, play, centreBody } from '../actors.js'
 import { mobPool, queueActor, queueField, registerAnims } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
 import { followScreen, fillRect } from '../lib/viewport.js'
@@ -500,6 +500,7 @@ export default class Field extends Phaser.Scene {
           mob.state = 'attack'
           if (!hasDirectionalWalk) mob.setFlipX(!movingLeft)
           if (this.anims.exists(mob.mobType + ':attack')) mob.play(mob.mobType + ':attack')
+          centreBody(mob)
         }
         mob.body.setAcceleration(0, 0)
       } else {
@@ -511,6 +512,7 @@ export default class Field extends Phaser.Scene {
         if (mob.state !== 'walk' || (hasDirectionalWalk && mob.anims.currentAnim?.key !== walkKey)) {
           mob.state = 'walk'
           if (this.anims.exists(walkKey)) mob.play(walkKey)
+          centreBody(mob)
         }
         if (!this.hosting) continue
         // Seek toward player

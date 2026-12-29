@@ -16,6 +16,14 @@ const SHEETS = [
   ['_attack_right', 'attackRightFile'],
 ]
 
+// Sheets with taller frames than the rest: { texture: frame height }
+export function tallSheets(id, c) {
+  return Object.fromEntries([
+    ...SHEETS.map(([suffix, field]) => [id + suffix, c.heights?.[field]]),
+    ...(c.moves ?? []).map(mv => [`${id}_${mv.id}`, mv.height]),
+  ].filter(([, h]) => h))
+}
+
 const LOCATION_MOBS = {
   wildwood: ['mob_beach_dog', 'mob_beach_dog', 'mob_beach_dog', 'mob_maureen', 'mob_rat'],
   suburbs:  ['mob_rat', 'mob_margaret', 'mob_lepercorn', 'mob_rat', 'mob_maureen'],
@@ -49,15 +57,15 @@ export function queueActor(scene, id, only) {
   if (!c) return
   queueStatic(scene, id)
   const sheets = [
-    ...SHEETS.filter(([, field]) => !only || only.includes(field)).map(([suffix, field]) => [suffix, c[field], c.widths?.[field]]),
-    ...(c.moves ?? []).map(mv => ['_' + mv.id, mv.file, mv.width]),
+    ...SHEETS.filter(([, field]) => !only || only.includes(field)).map(([suffix, field]) => [suffix, c[field], c.widths?.[field], c.heights?.[field]]),
+    ...(c.moves ?? []).map(mv => ['_' + mv.id, mv.file, mv.width, mv.height]),
   ]
-  for (const [suffix, file, width] of sheets)
+  for (const [suffix, file, width, height] of sheets)
     if (file && !scene.textures.exists(id + suffix))
       scene.load.spritesheet(id + suffix, `assets/${file}`, {
-        // Moves that reach further have wider frames (never taller)
+        // Moves that need more room have bigger frames
         frameWidth: width || c.frameWidth,
-        frameHeight: c.frameHeight,
+        frameHeight: height || c.frameHeight,
       })
 }
 
