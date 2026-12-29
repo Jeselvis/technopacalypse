@@ -143,12 +143,13 @@
     "deadFile": "milk-dead.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 400},
     "scale": 2.5,
     "anims": {
       "attack": [0, 7]
     },
     "moves": [
-      { "id": "jet",     "file": "milk-jet.webp" },
+      { "id": "jet",     "file": "milk-jet.webp", "width": 352 },
       { "id": "special", "file": "milk-special.webp" }
     ]
   },
@@ -186,6 +187,7 @@
     "deadFile": "foxy-dead.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 432, "deadFile": 368},
     "scale": 0.5,
     "anims": {
       "attack": [0, 7]
@@ -197,6 +199,8 @@
     "deadFile": "artemis-dead.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"deadFile": 464},
+    "heights": {"deadFile": 352},
     "scale": 0.5,
     "anims": {
       "attack": [0, 7]
@@ -210,6 +214,8 @@
     "deadFile": "mob_snail-dead.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 368, "deadFile": 336},
+    "heights": {"deadFile": 368},
     "scale": 0.5,
     "mob": true,
     "anims": {
@@ -258,6 +264,8 @@
     "deadFile": "mob_maureen_dead.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 384},
+    "heights": {"deadFile": 384},
     "scale": 0.3,
     "mob": true,
     "anims": {
@@ -311,6 +319,7 @@
     "deadFile": "mob_wayne_dead.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 400},
     "scale": 0.5,
     "mob": true,
     "anims": {
@@ -328,6 +337,8 @@
     "deadFile": "mob_lawyer_dead.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 400, "deadFile": 464},
+    "heights": {"deadFile": 336},
     "scale": 0.5,
     "mob": true,
     "anims": {
@@ -522,6 +533,7 @@
     "deadFile": "mob_beach_dog_dead.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 336, "deadFile": 336},
     "scale": 0.25,
     "mob": true,
     "anims": {
@@ -538,6 +550,8 @@
     "deadFile": "mob_maureen_cat_dead.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 368, "deadFile": 352},
+    "heights": {"deadFile": 336},
     "scale": 0.3,
     "mob": true,
     "anims": {
@@ -552,6 +566,7 @@
     "staticFile": "da_maniac_static.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 432},
     "scale": 2.5,
     "anims": {
       "invigaron": [
@@ -562,11 +577,11 @@
     "moves": [
       {
         "id": "lamp",
-        "file": "da_maniac_lamp.webp"
+        "file": "da_maniac_lamp.webp", "width": 368, "height": 336
       },
       {
         "id": "demons",
-        "file": "da_maniac_demons.webp"
+        "file": "da_maniac_demons.webp", "width": 352
       }
     ]
   }

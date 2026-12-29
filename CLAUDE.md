@@ -78,7 +78,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 - `deadFile`: death spritesheet → loaded as `id_dead`, registered as `id:defeated` anim (plays once)
 - `altFile`: alternate attack sheet → loaded as `id_alt`, registered as `id:attack2`
 - `abilityFile`: ability animation sheet → loaded as `id_ability`, registered as `id:ability` (plays when player picks Ability in boss battle). Damage abilities face RIGHT; party-heal abilities face LEFT toward allies. Battle.js only loads the party sheets listed in `PARTY_ART`.
-- `widths`: frame width for each sheet that needs more than `frameWidth`, by field name (`{ "abilityFile": 368 }`). Height is always `frameHeight`. Extra sheets in `moves` take their own `width`.
+- `widths`: frame width for each sheet that needs more than `frameWidth`, by field name (`{ "abilityFile": 368 }`). `heights` does the same for tall sheets, and those are drawn at their own size, not shrunk to `frameHeight`. Extra sheets in `moves` take their own `width` and `height`.
 - `walkFile`: walk spritesheet → loaded as `id_walk`, registered as `id:walk` (looped). Left-facing.
 - `walkRightFile`: walk spritesheet → loaded as `id_walk_right`, registered as `id:walk_right` (looped). Right-facing. **Must be genuinely redrawn, never mirrored.**
 - `attackRightFile`: attack spritesheet → loaded as `id_attack_right`, registered as `id:attack_right`. Right-facing attack. **Must be genuinely redrawn, never mirrored.**
