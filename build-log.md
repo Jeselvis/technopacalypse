@@ -4,6 +4,18 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-28 — The gang moves as one
+
+**What was wrong:** every phone kept its own idea of where the party was. Reloading or joining late put you at Paddy's while everyone else was across the map, and missing one message left you behind for good. Either way you were out of their fights, with no way back in.
+
+**Now:** phones share where they are and how many times the party has moved, and whoever is behind joins the others. That includes the street fight or boss fight they're in, ready for the next turn.
+
+**Why a move counter and not the server:** a counter settles any disagreement without a new table or a request per step. The device's own copy covers everyone dropping at once.
+
+**Why paying to stay beats crawling home:** each player picks on their own losing screen. Somebody who paid $50 to stay shouldn't be dragged to Paddy's.
+
+---
+
 ## 2026-12-28 — Mini boss frames no longer cut off
 
 - **Cut-off frames:** the four mini boss sheets spilled over their 320 grid, so feet and props were clipped or showed up in the next frame. Every frame now sits in a wider cell (336 tall, 368 to 464 wide), with the feet on one line. Nothing was repainted.

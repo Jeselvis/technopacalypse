@@ -11,6 +11,7 @@ import { places } from '../lib/progress.js'
 import { resolveItemUse } from '../systems/ItemSystem.js'
 import { emit as busEmit } from '../systems/EventBus.js'
 import { checkTransition } from '../systems/LocationSystem.js'
+import { onBack } from '../lib/ably.js'
 const R = Phaser.Math.Between
 const pick = a => a[R(0, a.length - 1)]
 const _pickWeighted = moves => {
@@ -32,7 +33,9 @@ const DICK_LINES = [
 export default class Battle extends Phaser.Scene {
   constructor() { super('Battle') }
   // taken: heroes friends are playing, so no helper turns up as one of them
-  init({ heroId, bossId, taken = [] }) {
+  // join: a friend's fight. If it's over by the time we get there, don't start another.
+  init({ heroId, bossId, taken = [], join = false }) {
+    this.joining = join
     const all    = this.cache.json.get('heroes')
     const spare  = all.filter(h => h.id !== heroId && h.id !== 'kevin')
     const free   = spare.filter(h => !taken.includes(h.id))
@@ -472,19 +475,22 @@ export default class Battle extends Phaser.Scene {
       ablyBattle.onPicked(({ key }) => this._onPicked(key)),
       ablyBattle.onItem(data => { if (this._mp) this._applyServerItem(data) }),
       ablyBattle.onRound(data => { if (this._mp) this._applyServerRound(data) }),
+      onBack(() => { if (this._mp && !this.busy && !this._finished) this._check() }),   // rounds may have gone by
       ablyBattle.onEnd(data  => { if (this._mp) this.finish(data.message, data.result === 'win') }),
     ]
 
     let state
     try {
       state = await battleRequest('start', {
-        roomCode, bossId, nodeId: this.registry.get('currentNode'),
+        roomCode, bossId, nodeId: this.registry.get('currentNode'), join: this.joining,
         boss: { bossMax: hp, bossMoves: moves, goldReward, winText, loseText },
         me: stats(me, me.hp), kevin: stats(kevin, kevin.hp), helpers: this.helpers.map(h => stats(h))
       })
     } catch (err) {
+      if (!this.scene.isActive()) return
+      if (this.joining && err.status === 409) return this._leave()
       console.warn('Fighting this one alone:', err)
-      if (this.scene.isActive()) this._goSolo()
+      this._goSolo()
       return
     }
     if (!this.scene.isActive()) return
@@ -499,6 +505,13 @@ export default class Battle extends Phaser.Scene {
     const items = this._usedEarly
     this._usedEarly = null
     items?.forEach(item => this._applyItem(item))
+  }
+
+  // This fight is over, or it went on without us. Back to wherever the gang is.
+  _leave() {
+    this._finished = true
+    this.registry.set('missedFight', true)
+    this.scene.start('Map')
   }
 
   // No server: your phone runs the fight, with helpers
@@ -588,11 +601,12 @@ export default class Battle extends Phaser.Scene {
     } catch (err) {
       // 409: this fight isn't ours any more. Anything else might work next time.
       if (err.status === 409 && this.scene.isActive() && !this._finished && this._mp) {
-        this._stopPickPhase()
-        this._goSolo()
+        this._leave()
       }
       return
     }
+    if (!this.scene.isActive() || this._finished) return
+    if (res.late && res.state.bossId !== this.bossId) return this._leave()
     // The round already happened and we never heard. Give its message a moment to arrive.
     if (res.late) this.time.delayedCall(1500, () => {
       if (this.round !== round || this._finished || this.busy) return

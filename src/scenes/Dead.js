@@ -4,6 +4,7 @@ import { saveSince } from '../lib/progress.js'
 import { lootNow, getGold, spendGold, reviveParty, getParty, getInventory, useItem, setCurrentNode, CRAWL_HP } from '../lib/gameState.js'
 import { clearHeroPick } from '../lib/heroPick.js'
 import { isTouch } from '../lib/viewport.js'
+import { getLeg, standAt } from '../lib/whereabouts.js'
 import { openPhoneDialog, make } from '../lib/phoneDialog.js'
 
 const REJOIN_COST = 50
@@ -64,6 +65,7 @@ export default class Dead extends Phaser.Scene {
         spendGold(REJOIN_COST)
         saveSince(before)
         reviveParty(1)
+        this._moveGang(this.registry.get('currentNode') ?? 'paddy', 2)
         this.scene.start('Map')
       })
     }
@@ -80,6 +82,7 @@ export default class Dead extends Phaser.Scene {
       saveSince(before)
       reviveParty(CRAWL_HP)
       setCurrentNode('paddy')
+      this._moveGang('paddy', 1)
       this.scene.start('Map')
     })
 
@@ -168,6 +171,12 @@ export default class Dead extends Phaser.Scene {
         if (v.portrait) kevin.setY(v.y + v.h - Math.max(80, 66 * v.css) - 24)
       }
     })
+  }
+
+  // Everyone who lost picks for themselves, but the gang stays together. Somebody paying
+  // to stay counts for more than somebody crawling home, whoever goes first.
+  _moveGang(nodeId, legs) {
+    standAt(this.registry, nodeId, getLeg(this.registry) + legs)
   }
 
   // Returns label + zero-arg action thunk for the crawl button

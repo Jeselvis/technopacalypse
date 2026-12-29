@@ -4,15 +4,16 @@
 // kills. The others draw what the host sends and report the hits their own hero
 // lands. Every phone looks after its own hero's HP.
 //
-//   field:start  { fight, from, trip, nodeId, chaos, mobs? }   a fight broke out on this
-//                trip, or at a location if trip is 'here:<nodeId>'
+//   field:start  { fight, from, trip, nodeId, chaos, mobs?, idx? }   a fight broke out on this
+//                trip, or at a location if trip is 'here:<nodeId>'. idx: how far along the road
+//                Kept in presence as `fight` while you're in it, so latecomers can find it.
 //   field:tick   { fight, from, me, hits?, host? }      about 8 a second from each phone
 //   field:clear  { fight, from, won }                   the host says it's over
 //
 // Positions are sent as a share of the street, because every screen's street is a
 // different size. If the host goes quiet, the lowest user id left takes over from
 // the last state it saw, with a higher epoch so the old host knows it was replaced.
-import { on, publish, getUserId } from './ably.js'
+import { on, publish, getUserId, presence, isOnline } from './ably.js'
 
 const TICK_MS     = 120    // Ably's free plan allows 50 messages a second per room
 const IDLE_TICKS  = 8      // standing still: only say you're here
@@ -25,11 +26,18 @@ const ended = new Map()    // fight id → won, so a slow phone can't walk into 
 const send = (name, data) =>
   Promise.resolve(publish(name, data)).catch(err => console.warn(name, 'did not send:', err))
 
-export const newFight = (trip, mobs) => ({ id: `${getUserId()}:${Date.now().toString(36)}`, host: getUserId(), trip, mobs })
+export const newFight = (trip, mobs, idx) => ({ id: `${getUserId()}:${Date.now().toString(36)}`, host: getUserId(), trip, mobs, idx })
+export const isOver   = fightId => ended.has(fightId)
 
 export function announce(fight, nodeId, chaos) {
-  send('field:start', { fight: fight.id, from: fight.host, trip: fight.trip, nodeId, chaos, mobs: fight.mobs })
+  send('field:start', describe(fight, nodeId, chaos))
 }
+
+const describe = ({ id, host, trip, mobs, idx }, nodeId, chaos) => ({ fight: id, from: host, trip, nodeId, chaos, mobs, idx })
+
+// For friends who turn up halfway
+export const showIn = (fight, nodeId, chaos) => presence.share({ fight: describe(fight, nodeId, chaos) })
+export const showOut = () => presence.share({ fight: null })
 
 // The map listens for as long as it exists. Returns an unsubscribe.
 export function watchFights(onStart) {
@@ -83,7 +91,7 @@ export default class FieldNet {
 
   _tick() {
     const now = Date.now()
-    if (now - this.lastTick > 1000) this.hostSeen = now   // this phone was asleep, not the host
+    if (now - this.lastTick > 1000 || !isOnline()) this.hostSeen = now   // it's this phone that's gone quiet, not the host
     this.lastTick = now
 
     for (const [id, seen] of Object.entries(this.peers)) {
@@ -139,12 +147,14 @@ export default class FieldNet {
 
   // Two phones started a fight on the same trip at the same moment. Everyone goes
   // with the lower user id. One that starts once we're already swinging is somebody else's.
-  _onStart({ fight, from, trip }) {
+  _onStart(start) {
+    const { fight, from, trip } = start
     if (trip !== this.trip || from >= this.host || this.epoch || this.scene.done) return
     if (this.scene.ready && !this.scene.countdownActive) return
     this.id       = fight
     this.host     = from
     this.hostSeen = Date.now()
+    presence.share({ fight: start })
     if (this.scene.ready) this.scene.hostChanged()
   }
 
