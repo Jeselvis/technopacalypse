@@ -101,6 +101,7 @@ function matchesConditions(conditions, context) {
   if (conditions.hotspotId && context.hotspotId !== conditions.hotspotId) return false
   if (conditions.action    && context.action    !== conditions.action)    return false
   if (conditions.hasItem   && !GS.hasItem(conditions.hasItem))            return false
+  if (conditions.bossId    && context.bossId    !== conditions.bossId)    return false
 
   return true
 }
