@@ -177,9 +177,10 @@ export function condition(share) {
   return share <= 0 ? 'down' : share <= 0.25 ? 'bad' : share <= 0.6 ? 'hurt' : 'good'
 }
 
-// Get everyone back on their feet with at least this share of their HP
+// Get everyone back on their feet with at least this share of their HP. Whatever was
+// in them is out by now, so nobody wakes up poisoned.
 export function reviveParty(share) {
-  set({ party: getParty().map(p => ({ ...p, hp: Math.max(p.hp, Math.ceil(p.maxHp * share)), alive: true })) })
+  set({ party: getParty().map(p => ({ ...p, hp: Math.max(p.hp, Math.ceil(p.maxHp * share)), alive: true, poisoned: false })) })
 }
 
 export function updateMember(id, patch) {
@@ -192,6 +193,19 @@ export function damageMember(id, amount) {
   const p = getParty().find(m => m.id === id)
   if (!p || !p.alive) return
   updateMember(id, { hp: Math.max(1, p.hp - amount) })
+}
+
+// Poison (the Landlord's snake sandwich) stays with you after the fight, until an item with
+// `cleanse` cures it or you get knocked out. Rest and other healing don't.
+const POISON_STEP = 8   // HP per step on the road. In boss fights it's POISON in Battle.js and battleHandler.js
+
+export function isPoisoned(id) { return !!getParty().find(m => m.id === id)?.poisoned }
+
+// One step on the road. True if anybody felt it.
+export function poisonStep() {
+  const sick = getActiveParty().filter(m => m.poisoned)
+  sick.forEach(m => damageMember(m.id, POISON_STEP))
+  return sick.length > 0
 }
 
 export function healMember(id, amount) {

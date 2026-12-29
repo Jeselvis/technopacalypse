@@ -273,7 +273,7 @@ Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doe
 |---|---|---|---|
 | `rum_ham` | Rum Ham | Heals party 180 HP | Wildwood shop |
 | `beer` | Beer | Heals one member 60 HP | Paddy's shop, bar events |
-| `trash_bag` | Trash Bag | Heals one member 20 HP, cleanses | Paddy's shop, fire event |
+| `trash_bag` | Trash Bag | Heals one member 20 HP, cures poison | Paddy's shop, fire event |
 | `spray_tan` | Spray Tan | +15 attack, one battle | Wildwood shop, Dennis event |
 | `blowout` | The Blowout | +20 speed, one battle | Wildwood shop, random |
 | `wolf_cola` | Wolf Cola | +10 attack, one battle | Farming (bar/dairy) |

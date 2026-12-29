@@ -79,12 +79,17 @@ export default class HUD extends Phaser.Scene {
   // Your HP lives in this browser, so tell the room whenever it changes. Here
   // because the HUD is the one scene that's always running, fights included.
   _shareHp() {
-    let last = GS.getHp(this.registry.get('heroId'))
-    const onChange = () => {
-      const hp = GS.getHp(this.registry.get('heroId'))
-      if (hp !== last) presence.share({ hp })
-      last = hp
+    const now = () => {
+      const heroId = this.registry.get('heroId')
+      return { hp: GS.getHp(heroId), poisoned: GS.isPoisoned(heroId) }
     }
+    let last = {}
+    const onChange = () => {
+      const mine = now()
+      if (mine.hp !== last.hp || mine.poisoned !== last.poisoned) presence.share(mine)
+      last = mine
+    }
+    onChange()
     GS.onChange(onChange)
     this.events.once('shutdown', () => GS.offChange(onChange))
   }

@@ -396,7 +396,7 @@
     "name": "Trash Bag",
     "icon": "icon_trash_bag",
     "cost": 15,
-    "description": "Paladin's thing. +20 HP, removes one status effect.",
+    "description": "Cures poison, +20 HP. You get sick in it. That's the medicine.",
     "flavor": "Paladin keeps several on his person at all times.",
     "effect": {
       "type": "heal_one",

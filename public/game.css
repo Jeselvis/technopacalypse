@@ -906,6 +906,7 @@ input:focus { border-color: var(--green); }
 .hp-hurt {  --hp: var(--gold); }
 .hp-bad  {  --hp: var(--danger); }
 .hp-down, .hp-unknown { --hp: var(--muted); }
+.poisoned { --hp: #c77dff; }
 
 .ps-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 46px; }
 .ps-face {

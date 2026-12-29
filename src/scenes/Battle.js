@@ -4,7 +4,7 @@ import { makeActor, placeActor, play } from '../actors.js'
 import { queueActor, queueImage, registerAnims } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
 import { followScreen, fillRect } from '../lib/viewport.js'
-import { addGold, updateMember, getHp, condition, getCurrentNode, applyInventorySync, setChaosLevel, attackBuff, endBuffs } from '../lib/gameState.js'
+import { addGold, updateMember, getHp, condition, getCurrentNode, applyInventorySync, setChaosLevel, attackBuff, endBuffs, isPoisoned } from '../lib/gameState.js'
 import { fetchInventory, battleRequest, saveLoot } from '../lib/api.js'
 import { battle as ablyBattle } from '../lib/ably.js'
 import { places } from '../lib/progress.js'
@@ -20,6 +20,8 @@ const _pickWeighted = moves => {
   return moves[moves.length - 1]
 }
 const HP_COLORS = { good: 0xb6ff3b, hurt: 0xffc93b, bad: 0xff4f6a, down: 0xff4f6a }
+const POISON = 20   // HP a round, same as in battleHandler.js
+const POISON_COLOR = '#c77dff'
 const KEVIN = ['why is it looking at me', 'guys should we stick together', 'brb dog ate a sock', 'haha nice one', 'i took off work for this']
 const DICK_LINES = [
   'The gang found a use for Kevin.',
@@ -58,6 +60,7 @@ export default class Battle extends Phaser.Scene {
     this.boss.max = this.boss.hp
     this.boss.s = makeActor(this, bossId, 0, 0)
     this.party = this.lineup.map(h => this._makeFighter(h, h.hp, this._startHp(h)))
+    for (const h of this.party) h.poisoned = this._mine(h) && isPoisoned(h.id)
     this.panel = this.add.rectangle(0, 0, 10, 10, 0x120822).setOrigin(0).setStrokeStyle(2, 0xffc93b)
     const st = { fontFamily: 'monospace', fontSize: 16, color: '#f6ecff' }
     this.status = this.add.text(0, 0, '', st)
@@ -105,7 +108,8 @@ export default class Battle extends Phaser.Scene {
       ...hero, key: key ?? hero.id, max, hp, guard: false,
       s:     makeActor(this, hero.id, 0, 0),
       barBg: this.add.rectangle(0, 0, 1, 1, 0x3a2060).setStrokeStyle(2, 0x0d0716),
-      bar:   this.add.rectangle(0, 0, 1, 1).setOrigin(0, 0.5)
+      bar:   this.add.rectangle(0, 0, 1, 1).setOrigin(0, 0.5),
+      sick:  this.add.text(0, 0, 'POISONED', { fontFamily: 'monospace', fontStyle: 'bold', color: POISON_COLOR, stroke: '#0d0716', strokeThickness: 4 }).setOrigin(0.5, 0)
     }
   }
 
@@ -116,10 +120,11 @@ export default class Battle extends Phaser.Scene {
 
   // Health bars stay under their fighter's feet through hits and Kevin being thrown
   update() {
-    for (const { s, bar, barBg } of this.party) {
+    for (const { s, bar, barBg, sick } of this.party) {
       const y = s.y + 7 * this.stage.u
       barBg.setPosition(s.x, y)
       bar.setPosition(s.x - barBg.width / 2, y)
+      sick.setPosition(s.x, y + 4 * this.stage.u)
     }
   }
 
@@ -189,9 +194,10 @@ export default class Battle extends Phaser.Scene {
     this.party.forEach((h, i) => placeActor(h.s,
       v.x + v.w * (0.13 + (i % 2) * (portrait ? 0.2 : 0.115)),
       v.y + stageH * (0.35 + i * 0.585 / Math.max(3, this.party.length - 1)), u))   // leaves room for the last one's health bar
-    for (const { bar, barBg } of this.party) {
+    for (const { bar, barBg, sick } of this.party) {
       barBg.setSize(64 * u, 7 * u)
       bar.setSize(64 * u, 7 * u)
+      sick.setFontSize(Math.max(10, 12 * u))
     }
   }
 
@@ -210,6 +216,7 @@ export default class Battle extends Phaser.Scene {
       h.s.setAlpha(share ? 1 : .3)
       h.s.label?.setAlpha(share ? 1 : .3)
       h.bar.setScale(share, 1).setFillStyle(HP_COLORS[condition(share)])
+      h.sick.setVisible(!!h.poisoned && share > 0)
     })
   }
   act(h, a, out) {
@@ -248,23 +255,27 @@ export default class Battle extends Phaser.Scene {
       return this.finish(this.boss.winText ?? `${this.boss.name} defeated.`, true)
     }
     const log = [out.join(' ')]   // the party's moves run together so the log stays short
+    this._sufferPoison(log)
     const alive = this.party.filter(h => h.hp > 0)
     if (alive.length) {
       const moves = this.boss.moves
       const m = moves.some(x => x.weight != null) ? _pickWeighted(moves) : pick(moves)
       const targets = m.aoe ? alive : [pick(alive)]
       let totalDmg = 0
+      const poisoned = []
       for (const t of targets) {
         if (t._dodge) { t._dodge = false; log.push(`${t.name} dodges.`); continue }
         let d = R(...m.damage); if (t.guard) d = Math.round(d / 2)
         if (m.vulnerable?.includes(t.id)) d = Math.round(d * (m.vulnMultiplier ?? 2))
         t.hp -= d; totalDmg += d
         if (d > 0) this._showHit(t.s, d, '#ff4f6a', -1)
+        if (m.poison && !t.poisoned && t.hp > 0) { t.poisoned = true; poisoned.push(t.name) }
       }
       play(this.boss.s, this.bossId, m.anim)
       this._flashAttackName(m.name)
       const targetName = m.aoe ? 'everyone' : targets[0].name
       log.push(`${m.name}: ${m.line.replaceAll('{target}', targetName)}${totalDmg ? ` ${totalDmg}.` : ''}`)
+      if (poisoned.length) log.push(`Poisoned: ${poisoned.join(', ')}. A Trash Bag would help.`)
       this.cameras.main.shake(180, .006)
     }
     const k = this.party.find(h => h.id === 'kevin')
@@ -278,6 +289,16 @@ export default class Battle extends Phaser.Scene {
       play(this.boss.s, this.bossId, 'idle')
       this.busy = false
     })
+  }
+  // Poison bites before the boss moves, so whoever just caught it has a round to cure it
+  _sufferPoison(log) {
+    const sick = this.party.filter(h => h.poisoned && h.hp > 0)
+    if (!sick.length) return
+    for (const h of sick) {
+      h.hp = Math.max(0, h.hp - POISON)
+      this.time.delayedCall(350, () => h.s.active && this._showHit(h.s, POISON, POISON_COLOR, 0))   // after the boss's hit, so both can be read
+    }
+    log.push(`Poison: -${POISON} HP for ${sick.map(h => h.name).join(', ')}.`)
   }
   _flashAttackName(name) {
     const txt = this.add.text(this.stage.x, this.stage.y, name, {
@@ -394,12 +415,12 @@ export default class Battle extends Phaser.Scene {
   }
 
   // HP from the server, unless we already have something newer
-  _takeHp({ boss, party, seq = 0 }) {
+  _takeHp({ boss, party, poisoned = [], seq = 0 }) {
     if (seq < this._seq) return
     this._seq      = seq
     this._serverHp = party
     this.boss.hp   = boss
-    for (const h of this.party) h.hp = party[h.key] ?? h.hp
+    for (const h of this.party) { h.hp = party[h.key] ?? h.hp; h.poisoned = poisoned.includes(h.key) }
   }
 
   _applyBattleEffects(effects, alive) {
@@ -410,7 +431,14 @@ export default class Battle extends Phaser.Scene {
           alive.forEach(h => { h.hp = Math.min(h.max, h.hp + fx.amount) })
           log = `Party heals ${fx.amount}.`; break
         case 'heal_one':
-          if (alive[0]) { alive[0].hp = Math.min(alive[0].max, alive[0].hp + fx.amount); log = `${alive[0].name} heals ${fx.amount}.` }; break
+          if (alive[0]) {
+            const sick = fx.cleanse && alive.find(h => h.poisoned)
+            const h    = sick || alive[0]
+            h.hp = Math.min(h.max, h.hp + fx.amount)
+            h.poisoned = h.poisoned && !sick
+            log = `${h.name} heals ${fx.amount}.${sick ? ' Not poisoned anymore.' : ''}`
+          }
+          break
         case 'buff_attack':
           if (alive[0]) { alive[0].attack = (alive[0].attack ?? 0) + fx.amount; log = `${alive[0].name} +${fx.amount} attack.` }; break
         case 'buff_speed':
@@ -460,7 +488,7 @@ export default class Battle extends Phaser.Scene {
 
   async _initMultiplayer(roomCode, bossId) {
     const { hp, moves, goldReward = 0, winText, loseText } = this.boss
-    const stats = (h, now = h.hp) => ({ id: h.id, name: h.name, hp: now, maxHp: h.max ?? h.hp, attack: h.attack, ability: h.ability })
+    const stats = (h, now = h.hp) => ({ id: h.id, name: h.name, hp: now, poisoned: !!h.poisoned, maxHp: h.max ?? h.hp, attack: h.attack, ability: h.ability })
     const [me, kevin] = this.party
 
     this.busy = true
@@ -517,7 +545,7 @@ export default class Battle extends Phaser.Scene {
   }
 
   // Who's in the fight, from the server. Comes with the start and whenever a friend joins.
-  _setRoster({ roster, partyHp, rev }) {
+  _setRoster({ roster, partyHp, poisoned = [], rev }) {
     if (rev <= this._rev || this._finished) return
     this._rev = rev
     this._loadArt(roster, () => {
@@ -528,10 +556,10 @@ export default class Battle extends Phaser.Scene {
         delete old[key]
         if (had) return had
         if (h.userId) this._setLog(`${this.log.text}\n${h.name} showed up.`)
-        return this._makeFighter({ key, ...h }, maxHp, this._serverHp?.[key] ?? partyHp[key])
+        return this._makeFighter({ key, ...h, poisoned: poisoned.includes(key) }, maxHp, this._serverHp?.[key] ?? partyHp[key])
       }).sort((a, b) => (b.key === this.myKey) - (a.key === this.myKey))   // you're always first
-      for (const { s, bar, barBg } of Object.values(old))
-        for (const o of [s.shadow, s.label, s, bar, barBg]) o?.destroy()
+      for (const { s, bar, barBg, sick } of Object.values(old))
+        for (const o of [s.shadow, s.label, s, bar, barBg, sick]) o?.destroy()
       this._rearrange()
     })
   }
@@ -550,9 +578,9 @@ export default class Battle extends Phaser.Scene {
   }
 
   // Take over the server's version of the fight
-  _catchUp({ bossHp, partyHp, seq, round, status }) {
+  _catchUp({ bossHp, partyHp, poisoned, seq, round, status }) {
     this.round = round
-    this._takeHp({ boss: bossHp, party: partyHp, seq })
+    this._takeHp({ boss: bossHp, party: partyHp, poisoned, seq })
     this.refresh()
     if (status === 'done') {
       const won = bossHp <= 0
@@ -739,7 +767,7 @@ export default class Battle extends Phaser.Scene {
     // Won: anyone knocked out crawls back with 1 HP, same as a street fight
     this.party.filter(h => this._mine(h)).forEach(h => {
       const hp = Math.max(won ? 1 : 0, h.hp)
-      updateMember(h.id, { hp, alive: hp > 0 })
+      updateMember(h.id, { hp, alive: hp > 0, poisoned: !!h.poisoned && h.hp > 0 })
     })
     if (won) this._won()
     this.refresh()

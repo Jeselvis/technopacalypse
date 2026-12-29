@@ -72,7 +72,7 @@ export default class PartyStrip {
     const { registry } = this._scene
     const myId   = registry.get('userId')
     const heroId = registry.get('heroId')
-    const people = [this._person('you', heroId, GS.getHp(heroId), this._scene.traveling ? null : this._scene._nodeName())]
+    const people = [this._person('you', heroId, GS.getHp(heroId), this._scene.traveling ? null : this._scene._nodeName(), GS.isPoisoned(heroId))]
 
     // Someone who just rejoined is listed twice for a while. Keep the newest.
     const latest = {}
@@ -81,22 +81,22 @@ export default class PartyStrip {
       if (!(latest[m.clientId]?.timestamp > m.timestamp)) latest[m.clientId] = m
     }
     for (const id of Object.keys(latest).sort()) {
-      const { username, heroId, hp, location } = latest[id].data ?? {}
-      people.push(this._person(username ?? 'somebody', heroId, hp, location))
+      const { username, heroId, hp, location, poisoned } = latest[id].data ?? {}
+      people.push(this._person(username ?? 'somebody', heroId, hp, location, poisoned))
     }
 
-    const kevin = this._person('Kevin', 'kevin', GS.getHp('kevin'))
+    const kevin = this._person('Kevin', 'kevin', GS.getHp('kevin'), undefined, GS.isPoisoned('kevin'))
     kevin.where = 'with you'
     if (kevin.hp > 0) kevin.status = "says he's fine"
     return [...people, kevin]
   }
 
-  _person(name, heroId, hp, location) {
+  _person(name, heroId, hp, location, poisoned) {
     const hero = this._heroes.find(h => h.id === heroId)
     const pct  = hero && Number.isFinite(hp) ? Math.min(1, Math.max(0, hp / hero.hp)) : null
     const [mood, status] = !hero ? ['unknown', 'still picking a character'] : _condition(pct)
     return {
-      name, hero, hp, pct, mood, status,
+      name, hero, hp, pct, mood, status, poisoned,
       where: !hero || location === undefined ? '' : location ?? 'on the road'
     }
   }
@@ -111,7 +111,7 @@ export default class PartyStrip {
 
     const joined = this._el.childElementCount && this._el.childElementCount !== people.length
     this._el.replaceChildren(...people.map(p => {
-      const cell = make('span', `ps-cell hp-${p.mood}`)
+      const cell = make('span', `ps-cell hp-${p.mood}${p.poisoned ? ' poisoned' : ''}`)
       cell.append(this._face(p), _bar(p), make('span', 'ps-name', p.name))
       return cell
     }))
@@ -138,11 +138,11 @@ export default class PartyStrip {
   }
 
   _card(p) {
-    const card = make('div', `pd-member hp-${p.mood}`)
+    const card = make('div', `pd-member hp-${p.mood}${p.poisoned ? ' poisoned' : ''}`)
     const info = make('div', 'pd-member-info')
     info.append(make('div', 'pd-item-name', p.name))
     if (p.hero && p.hero.name !== p.name) info.append(make('div', 'pd-item-desc', p.hero.name))
-    info.append(make('div', 'pd-member-status', [p.status, p.where].filter(Boolean).join(' · ')))
+    info.append(make('div', 'pd-member-status', [p.status, p.poisoned && 'poisoned', p.where].filter(Boolean).join(' · ')))
     card.append(this._face(p), info)
     if (!p.hero) return card
 

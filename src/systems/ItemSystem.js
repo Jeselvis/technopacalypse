@@ -40,8 +40,11 @@ export function applyItemEffectsMap(effects) {
         break
       }
       case 'heal_one': {
-        const target = GS.getActiveParty().find(m => m.hp > 0 && m.hp < m.maxHp)
+        const up     = GS.getActiveParty().filter(m => m.hp > 0)
+        const sick   = fx.cleanse && up.find(m => m.poisoned)
+        const target = sick || up.find(m => m.hp < m.maxHp)
         if (target) { GS.healMember(target.id, fx.amount); results.push(`+${fx.amount} HP`) }
+        if (sick)   { GS.updateMember(sick.id, { poisoned: false }); results.push(`${sick.name} isn't poisoned anymore`) }
         break
       }
       case 'damage_party': {

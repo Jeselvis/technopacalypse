@@ -186,6 +186,8 @@ HP carries through everything. Nobody is ever left at 0 on the map, because noth
 - **Boss fights** start from current HP for you and Kevin. The two random helpers start full and nothing is saved for them.
 - **Damage from events and items on the map** stops at 1 HP.
 
+**Poison:** a boss move with `"poison": true` in `bosses.json` (the Landlord's Snake Sandwich) poisons whoever it hits, unless they dodge. It costs 20 HP a round in boss fights (`POISON` in both `Battle.js` and `battleHandler.js`) and 8 HP a step on the road, where it stops at 1 HP. Street fights pause it. It lasts after the fight, as `poisoned` on the party member in `gameState.js` and in presence. Only an item whose `heal_one` has `cleanse: true` (Trash Bag) cures it, you first and then whoever else needs it. Getting knocked out also ends it; resting doesn't.
+
 ### Votes
 `votes.cast()` → `POST /api/vote` → saved in D1 → `vote:update`. About 2s after every player present agrees, Kevin chimes in and `vote:resolved` goes out. Rules that matter:
 - Count people, not connections: presence lists a player twice for a while after a rejoin.
