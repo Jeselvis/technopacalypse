@@ -173,7 +173,7 @@ All five active — random pick per spawn.
 | `vote:update` | Worker | `{ votes: {userId→nodeId} }` |
 | `vote:resolved` | Worker | `{ nodeId, trip }` |
 | `gang:effects` | browser | `{ from, nodeId, effects[], arriving? }`, or `{ from, skipped }` when a trip used up a skipped encounter |
-| `spot:found` | browser | `{ id }`, a secret spot is now empty for everyone. With `nodeId`, only for this visit and whoever is there |
+| `spot:found` | browser | `{ id }`, a secret spot is now empty for everyone, or any other once-only name (`tellRoom`). With `nodeId`, only for this visit and whoever is there |
 | `inventory:sync` | Worker (after every inventory mutation) | `{ inventory, gold, locationItems, shopStock }` |
 | presence | browser | `{ username, heroId, location, hp, trip }` (`trip` = where you're travelling to, or null) |
 
@@ -578,7 +578,17 @@ Emitted automatically — handlers registered via `reactTo` in events.json.
 | `locationControlled` | `{ nodeId }` | LocationSystem.checkTransition |
 | `chaosTick` | `{ nodeId, level }` | EventSystem EFFECTS.tick_chaos |
 | `bossDefeated` | `{ bossId, nodeId }` | Battle.finish |
-| `itemUsed` | `{ itemId, nodeId, useContext }` | ItemSystem.resolveItemUse |
+| `itemUsed` | `{ itemId, nodeId, useContext, bossId? }` | ItemSystem.resolveItemUse |
+
+### Items that set things off
+
+`itemUsed` is the one signal whose reactions players see. Content is all in `events.json`; how to write it is in CONTENT_GUIDE.md "Using items in places".
+
+- Flow: bag `_use` → `resolveItemUse` emits `itemUsed` → `emit` runs the matching `reactTo` events and returns what there is to show → `Map.itemReacted` → `LocationMap.play`, which also shows "Stir Things Up" and custom hotspots.
+- `useContext` is `map` only at a location with nothing else going on (`Map.atPlace()`), otherwise `road` or `battle`. An `itemUsed` event without a `useContext` condition means `map`.
+- Items that aren't `consumable` get a USE button at locations. They only trigger reactions, never their own effects, or The Mop would be free healing.
+- `open_up` + the `opened` condition: something the party set in motion. It's stored as once-only event names, `open:ID#n` and `shut:ID#n` (`gameState.js`, "Opened up"), so it's saved in `room_events` and shared with `spot:found` without its own table or message.
+- Use `tellRoom(id)` from `progress.js` for anything that happened once and counts for everyone.
 
 ### gameState shape
 
