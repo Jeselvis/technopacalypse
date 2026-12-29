@@ -1,6 +1,6 @@
 import * as GS from './gameState.js'
 import { collect as collectInstallation, setup as setupInstallation } from '../systems/InstallationSystem.js'
-import { evaluate as evalEvents, applyChoiceEffects, shareEffects } from '../systems/EventSystem.js'
+import { evaluate as evalEvents, applyChoiceEffects, shareEffects, isWaiting } from '../systems/EventSystem.js'
 import SocialEncounter from './socialEncounter.js'
 import { hiddenSpotActions } from './socket.js'
 import { inventoryActions } from './socket.js'
@@ -49,6 +49,9 @@ export default class LocationMap {
     this._socialEncounter.close()
     this._destroy()
   }
+
+  // Something is on screen that has to be dealt with first
+  isBusy() { return this._socialEncounter.isOpen || !!this._resultModal?.active }
 
   refresh() {
     if (this._node) this.open(this._node)
@@ -143,7 +146,7 @@ export default class LocationMap {
     // Secret hotspot zones — always invisible, never become visible dots.
     // Tap fires the event immediately. No dot is ever shown.
     // Players share the location in chat. The secret is the spot, not just the content.
-    for (const hs of node.hotspots?.filter(h => h.hidden) ?? []) {
+    for (const hs of node.hotspots?.filter(h => h.hidden && _isOpened(h)) ?? []) {
       const hx = area.x + hs.hx * area.w
       const hy = area.y + hs.hy * area.h
       const zone = scene.add.zone(hx, hy, 56, 56).setInteractive()
@@ -184,6 +187,7 @@ export default class LocationMap {
 
     return hotspots.filter(hs => {
       if (hs.hidden) return false  // hidden hotspots never become visible dots
+      if (!_isOpened(hs)) return false
       if (hs.condition === 'hasInstallation'  && !hasInstall)  return false
       if (hs.condition === 'locationCleared'  && !isCleared)   return false
       if (hs.action === 'install' && hasInstall) return false
@@ -210,7 +214,8 @@ export default class LocationMap {
     })
 
     // Label — above dot
-    const lbl = scene.add.text(hx, hy - 14, hs.label, {
+    const label = hs.action === 'explore' && isWaiting(node.id) ? `${hs.label} (!)` : hs.label
+    const lbl = scene.add.text(hx, hy - 14, label, {
       fontFamily: 'monospace', fontSize: touch ? 15 : 10, color: '#ffc93b'
     }).setOrigin(0.5, 1).setShadow(1, 1, '#000', 3)
     if (touch) {
@@ -254,25 +259,33 @@ export default class LocationMap {
     const context     = { nodeId: node.id, schemeTag: schemePicked, heroId: this.scene.registry.get('heroId'), forGang: [] }
     const before      = GS.lootNow()
     const sceneEvents = await evalEvents('onExplore', context)
+    this.play(node, sceneEvents, context, saveSince(before))
+  }
 
+  // Something happened here, from stirring things up, an item or a hotspot: let the player
+  // choose if there's a choice, then show it.
+  // context.forGang: effects friends here get too. saved: done when what it won or lost is saved.
+  play(node, sceneEvents, context, saved) {
     const socialEvent = sceneEvents.find(e => e.type === 'social_encounter')
     if (socialEvent) {
+      const news = sceneEvents.filter(e => e.type !== 'social_encounter')
       this._socialEncounter.open(socialEvent, choiceEffects => {
-        const now = GS.lootNow()   // a friend may have gone shopping while you were deciding
-        this._finishExplore(node, applyChoiceEffects(choiceEffects, context), now)
+        const before  = GS.lootNow()   // a friend may have gone shopping while you were deciding
+        const outcome = applyChoiceEffects(choiceEffects, context)
+        this._finish(node, [...news, ...outcome], Promise.all([saved, saveSince(before)]))
         shareEffects(node.id, context.forGang)
       })
       return
     }
-    this._finishExplore(node, sceneEvents, before)
+    this._finish(node, sceneEvents, saved)
     shareEffects(node.id, context.forGang)
   }
 
   // Say what happened, then start the fight if it came to that
-  _finishExplore(node, sceneEvents, before) {
+  _finish(node, sceneEvents, saved) {
     this._tellGang(sceneEvents)
-    const saved = saveSince(before)   // fights fetch the party's things, so they have to wait for this
 
+    // Fights fetch the party's things, so they have to wait until those are saved
     const boss  = sceneEvents.find(e => e.type === 'trigger_boss')
     const brawl = sceneEvents.find(e => e.type === 'encounter')
     const next  = boss  ? () => saved.then(() => this.scene.startBoss(boss.bossId))
@@ -393,8 +406,9 @@ export default class LocationMap {
   }
 
   async _doEventAction(hs, node) {
-    const sceneEvents = await evalEvents('onAction', { nodeId: node.id, hotspotId: hs.id, action: hs.action })
-    if (sceneEvents.length) this._showEventResult(sceneEvents)
+    const context     = { nodeId: node.id, hotspotId: hs.id, action: hs.action, heroId: this.scene.registry.get('heroId') }
+    const sceneEvents = await evalEvents('onAction', context)
+    if (sceneEvents.length) this.play(node, sceneEvents, { ...context, forGang: [] }, Promise.resolve())   // evaluate saved it
     else this.refresh()
   }
 
@@ -697,6 +711,9 @@ export default class LocationMap {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+// Some hotspots are only there once the party has opened them up
+function _isOpened(hs) { return !hs.opened || GS.isOpen(hs.opened) }
 
 function _stateBadge(node, state) {
   if (state === 'controlled') return { text: '★  Controlled', color: '#ffc93b' }

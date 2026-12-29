@@ -313,6 +313,20 @@ export function logExplore(nodeId, eventId) {
 export function hasTriggeredEvent(id)   { return (get()?.triggeredEvents ?? []).includes(id) }
 export function markEventTriggered(id)  { if (!hasTriggeredEvent(id)) set({ triggeredEvents: [...(get()?.triggeredEvents ?? []), id] }) }
 
+// ── Opened up ─────────────────────────────────────────────────────────────
+// Something the party set in motion that hasn't paid off yet, like beer left out in the
+// alley (open_up effects). The nth time it's opened is remembered as 'open:beer#n', and as
+// 'shut:beer#n' once it's used up. Those are saved and shared like any once-only event, so
+// nothing ever has to be deleted and two phones doing it at the same moment agree.
+
+function timesOpened(id) {
+  const name = `open:${id}#`
+  return Math.max(0, ...(get()?.triggeredEvents ?? []).filter(e => e.startsWith(name)).map(e => +e.slice(name.length)))
+}
+export function isOpen(id)      { const n = timesOpened(id); return n > 0 && !hasTriggeredEvent(`shut:${id}#${n}`) }
+export const openingName = id => `open:${id}#${timesOpened(id) + 1}`
+export const closingName = id => `shut:${id}#${timesOpened(id)}`
+
 export function isHotspotDiscovered(id) { return (get()?.discoveredHotspots ?? []).includes(id) }
 export function discoverHotspot(id)     { set({ discoveredHotspots: [...(get()?.discoveredHotspots ?? []), id] }) }
 

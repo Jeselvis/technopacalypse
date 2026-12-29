@@ -3,7 +3,8 @@ import { emit as busEmit } from './EventBus.js'
 
 // Resolve what happens when an item is used.
 // Checks conditionalUse[] first (first match wins), falls back to base effect.
-// Returns { effects, notify, isConditional }
+// Returns { effects, notify, isConditional, reactions }
+// reactions: what using it here set off (reactTo: "itemUsed" in events.json), already applied, to be shown
 export function resolveItemUse(itemDef, useContext = 'map') {
   const nodeId        = GS.getCurrentNode()
   const scheme        = GS.getActiveScheme()
@@ -11,21 +12,21 @@ export function resolveItemUse(itemDef, useContext = 'map') {
   const locationState = GS.getLocationState(nodeId)
   const chaosLevel    = GS.getChaosLevel(nodeId)
 
-  // useContext can be a plain string ('map'/'battle') or a rich object { context, bossId, ... }
+  // useContext can be a plain string ('map'/'road'/'battle') or a rich object { context, bossId, ... }
   // Object form merges all fields into ctx so any field can be matched in conditionalUse conditions
   const ctxStr = typeof useContext === 'string' ? useContext : (useContext.context ?? 'battle')
   const ctx = { nodeId, schemeTag, locationState, chaosLevel, useContext: ctxStr,
                 ...(typeof useContext === 'object' ? useContext : {}) }
 
-  busEmit('itemUsed', { itemId: itemDef.id, nodeId, useContext: ctxStr })
+  const reactions = busEmit('itemUsed', { ...ctx, itemId: itemDef.id })
 
   for (const cond of (itemDef.conditionalUse ?? [])) {
     if (_matches(cond.conditions ?? {}, ctx)) {
-      return { effects: cond.effects ?? [], notify: cond.notify ?? null, isConditional: true }
+      return { effects: cond.effects ?? [], notify: cond.notify ?? null, isConditional: true, reactions }
     }
   }
 
-  return { effects: itemDef.effect ? [itemDef.effect] : [], notify: null, isConditional: false }
+  return { effects: itemDef.effect ? [itemDef.effect] : [], notify: null, isConditional: false, reactions }
 }
 
 // Apply item effects in map context — mutates GS directly.

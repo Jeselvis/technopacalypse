@@ -46,6 +46,8 @@ export default class HUD extends Phaser.Scene {
       this.inventoryPanel.open({
         mode:   inBattle ? 'battle' : 'map',
         nodeId: GS.getCurrentNode(),
+        atPlace: () => this.scene.get('Map').atPlace(),
+        onReact: what => this.scene.get('Map').itemReacted(what),
         onUse:  (itemId, itemDef) => {
           if (inBattle) {
             // Route to Battle scene — it applies the effect without pausing

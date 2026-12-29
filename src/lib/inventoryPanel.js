@@ -11,6 +11,8 @@ const PH_HEADER = 58
 // open(scene, options)
 // options.mode:   'map' | 'battle'
 // options.nodeId: current location id (enables sell prices)
+// options.atPlace(): are you at a location with nothing else going on, so using something there counts
+// options.onReact({ reactions, news, context, saved }): using it set something off, show it
 // options.onUse(itemId, itemDef): battle callback — caller applies effect
 import { resolveItemUse, applyItemEffectsMap } from '../systems/ItemSystem.js'
 // options.onClose(): optional
@@ -160,7 +162,7 @@ export default class InventoryPanel {
       } else {
         info.append(make('div', 'pd-item-desc', item.description))
         const sellPrice = item.sellPrices?.[nodeId]
-        if (item.consumable) btns.append(makeButton({ label: 'USE', kind: 'go', onTap: () => this._use(item, mode) }))
+        if (this._usable(item, mode)) btns.append(makeButton({ label: 'USE', kind: 'go', onTap: () => this._use(item, mode) }))
         if (sellPrice > 0)   btns.append(makeButton({ label: `SELL $${sellPrice}`, onTap: () => this._ask(item.id + '_sell') }))
         btns.append(makeButton({ label: 'DROP', onTap: () => this._ask(item.id + '_drop') }))
       }
@@ -187,6 +189,7 @@ export default class InventoryPanel {
 
   _use(item, mode) {
     const { scene } = this
+    if (!item.consumable) return this._tryOut(item)
     // Optimistic: remove locally immediately, sync to server in background
     GS.useItem(item.id)
     const roomCode = scene.registry.get('roomCode')
@@ -194,21 +197,47 @@ export default class InventoryPanel {
     if (mode === 'battle') {
       this._options?.onUse?.(item.id, item)
     } else {
-      const { effects, notify } = resolveItemUse(item, 'map')
       const before  = GS.lootNow()
+      const context = this._useContext()
+      const { effects, notify, reactions } = resolveItemUse(item, context)
       const results = applyItemEffectsMap(effects)
-      saveSince(before)
-      const msg = notify ?? results.join(', ')
-      if (msg) {
-        const toast = scene.add.text(480, 460, msg, {
-          fontFamily: 'monospace', fontSize: isTouch() ? 20 : 11, color: '#b6ff3b',
-          backgroundColor: '#0d0716', padding: { x: 8, y: 6 },
-          align: 'center', wordWrap: { width: viewRect(scene).w - 40 }
-        }).setOrigin(0.5).setDepth(99)
-        scene.time.delayedCall(1800, () => toast?.destroy())
+      const saved   = saveSince(before)
+      const news    = notify ?? results.join(', ')
+      if (reactions.length) {
+        this.close()
+        this._options.onReact({ reactions, news, context, saved })
+        return
       }
+      this._toast(news)
     }
     this.close()
+  }
+
+  _usable(item, mode) { return item.consumable || (mode !== 'battle' && !!this._options.atPlace?.()) }
+
+  _useContext() {
+    return { context: this._options.atPlace?.() ? 'map' : 'road', heroId: this.scene.registry.get('heroId'), forGang: [] }
+  }
+
+  // Things you keep can be tried anywhere. They only do something if the place reacts to them.
+  _tryOut(item) {
+    const before  = GS.lootNow()
+    const context = this._useContext()
+    const { reactions } = resolveItemUse(item, context)
+    this.close()
+    if (reactions.length) this._options.onReact({ reactions, context, saved: saveSince(before) })
+    else this._toast('nothing. absolutely nothing.')
+  }
+
+  _toast(msg) {
+    if (!msg) return
+    const { scene } = this
+    const toast = scene.add.text(480, 460, msg, {
+      fontFamily: 'monospace', fontSize: isTouch() ? 20 : 11, color: '#b6ff3b',
+      backgroundColor: '#0d0716', padding: { x: 8, y: 6 },
+      align: 'center', wordWrap: { width: viewRect(scene).w - 40 }
+    }).setOrigin(0.5).setDepth(99)
+    scene.time.delayedCall(1800, () => toast?.destroy())
   }
 
   _sellPrice(item, nodeId) {
@@ -248,8 +277,8 @@ export default class InventoryPanel {
     const sellPrice = item.sellPrices?.[nodeId]
     let   offset    = 0
 
-    // USE button — battle only or map (consumables)
-    if (item.consumable) {
+    // USE button
+    if (this._usable(item, mode)) {
       const lbl   = mode === 'battle' ? 'USE' : 'USE'
       const color = '#b6ff3b'
       const btn   = scene.add.text(btnX - offset, ry + PH_ROW / 2, lbl, {

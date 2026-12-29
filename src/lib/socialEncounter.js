@@ -12,6 +12,8 @@ export default class SocialEncounter {
     this._render(encounterData)
   }
 
+  get isOpen() { return !!this._el }
+
   close() {
     this._destroy()
   }
