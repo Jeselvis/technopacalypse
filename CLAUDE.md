@@ -126,7 +126,7 @@ All five active — random pick per spawn.
 | kevin | Kevin | ✅ Regenerated — 320×320, scale 0.3. All sheets: static, attack-L, attack-R, walk-L, walk-R, dead. Photo ref: badluckbrian.png |
 | paladins_uncle | Paladin's Uncle | ✅ 320×320, scale 0.5. Sheets: static, attack, dead. Mini-boss (Alley). Giant fake rubber hands. Photo ref: uncle jack.png |
 | landlord | The Landlord | ✅ 320×320, scale 0.5. Sheets: static, attack, dead, attack2 (snake_bite). Mini-boss (Alley). Photo ref: hwang.png |
-| bridge_doctor | The Bridge Doctor | ✅ 320×320, scale 0.5. Sheets: static, attack, dead. Mini-boss (Alley). Photo ref: z.png |
+| bridge_doctor | The Bridge Doctor | ✅ 320×320, scale 0.5. Sheets: static, attack, dead. Mini-boss (Under the Bridge). Photo ref: z.png |
 | rat_king | The Rat King | ✅ 320×320, scale 0.6. Sheets: static, attack, dead. Mini-boss (Alley). Nine rats joined by tail knot. |
 | milk | Milk Brothers (boss) | ✅ Regenerated — 320×320, scale 2.5. Sheets: static, attack (Jug Swing), jet (Milk Jet), special (Lactose Communion), dead. Liam (right brother) has skin-colored eye patch with painted eye. Photo ref: liam and ryan.png |
 
@@ -193,7 +193,7 @@ HP carries through everything. Nobody is ever left at 0 on the map, because noth
 - Worker code that runs after the response **must** use `ctx.waitUntil`. A bare `setTimeout` is dropped, which is what used to strand votes.
 
 ### Places
-`place:update { nodeId, chaos, cleared? }`, browser → room. Sent on every chaos tick and when a location's boss is beaten.
+`place:update { nodeId, chaos, cleared? }`, browser → room. Sent on every chaos tick and when a location's boss is beaten. `{ nodeId, revealed }` when somebody finds a secret location.
 
 **Saved for the room** (`src/lib/progress.js`, `worker/src/progressHandler.js`): chaos, location states, what's set up there, and once-only events, in `room_places (room_code, node_id, state, chaos, install)` and `room_events (room_code, event_id)`. Phones read their own game state and hand changes over:
 - Change a location in the game state, then call `places.share` from `progress.js` (not `ably.js`): it tells friends and saves. `savePlace` and `saveEvent` only save.
@@ -693,7 +693,7 @@ Not on the map until something reveals them. Set `secret: true` on the node in `
 
 - The `reveal_location` effect puts it on the map for everyone in the room (`place:update` with `revealed`). A vote for it or arriving there reveals it too, for anyone who joined later.
 - The `undiscovered: "<nodeId>"` condition is true while it's still secret, so the lead-in stops coming up once it has worked.
-- Kept in each browser like the other location states: a reload hides it again.
+- Saved for the room with the other location states, so it stays found.
 
 | Location | How it opens | What's there |
 |---|---|---|
