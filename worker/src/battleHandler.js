@@ -312,7 +312,7 @@ function _playRound(session, picks) {
         break
       }
       case 'Dodge': {
-        hero._dodge = true
+        dodging.add(hero.key)
         log.push(`${hero.name} gets out of the way.`)
         break
       }
