@@ -1,5 +1,6 @@
 import Phaser from 'phaser'
 import { login, register, getSession } from '../lib/api.js'
+import { identifyPlayer, track } from '../lib/analytics.js'
 
 export default class Login extends Phaser.Scene {
   constructor() { super('Login') }
@@ -79,6 +80,11 @@ export default class Login extends Phaser.Scene {
     try {
       if (mode === 'login')    await login(user, pass)
       if (mode === 'register') await register(user, pass)
+      const s = getSession()
+      if (s) {
+        identifyPlayer(s.user.id, s.user.username)
+        track('auth', { mode })
+      }
       this.destroy()
       this.scene.start('Lobby')
     } catch (err) {

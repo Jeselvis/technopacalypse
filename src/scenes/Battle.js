@@ -13,6 +13,7 @@ import { addSide, tickSides, hitFor, hurtFor, acheFor, tooWired, inSight } from 
 import { emit as busEmit } from '../systems/EventBus.js'
 import { checkTransition } from '../systems/LocationSystem.js'
 import { onBack } from '../lib/ably.js'
+import { track } from '../lib/analytics.js'
 const R = Phaser.Math.Between
 const pick = a => a[R(0, a.length - 1)]
 const _pickWeighted = moves => {
@@ -62,6 +63,7 @@ export default class Battle extends Phaser.Scene {
   }
   create({ bossId }) {
     registerAnims(this)
+    track('fight_started', { type: 'boss', bossId, nodeId: getCurrentNode() })
     this.bg = this.textures.exists(this.bgId) ? this.add.image(0, 0, this.bgId) : null
     this.boss = { ...this.cache.json.get('bosses')[bossId] }
     this.boss.max = this.boss.hp
@@ -815,6 +817,7 @@ export default class Battle extends Phaser.Scene {
   finish(msg, won) {
     if (this._finished) return
     this._finished = true
+    track('fight_ended', { type: 'boss', bossId: this.bossId, nodeId: getCurrentNode(), result: won ? 'won' : 'lost' })
     this._stopPickPhase()
     this._stopListening()
     endBuffs('next_combat')

@@ -3,6 +3,7 @@ import { followScreen } from '../lib/viewport.js'
 import { saveSince } from '../lib/progress.js'
 import { lootNow, getGold, spendGold, reviveParty, getParty, getInventory, useItem, setCurrentNode, CRAWL_HP } from '../lib/gameState.js'
 import { clearHeroPick } from '../lib/heroPick.js'
+import { track } from '../lib/analytics.js'
 import { isTouch } from '../lib/viewport.js'
 import { getLeg, standAt } from '../lib/whereabouts.js'
 import { openPhoneDialog, make } from '../lib/phoneDialog.js'
@@ -29,6 +30,10 @@ export default class Dead extends Phaser.Scene {
   constructor() { super('Dead') }
 
   create({ party = [], bossId } = {}) {
+    this._bossId  = bossId ?? null
+    this._nodeId  = this.registry.get('currentNode') ?? null
+    track('party_wiped', { bossId: this._bossId, nodeId: this._nodeId })
+
     const st = { fontFamily: 'monospace', color: '#f6ecff' }
 
     // Death message
@@ -61,6 +66,7 @@ export default class Dead extends Phaser.Scene {
       rejoinBtn.on('pointerover', () => rejoinBtn.setColor('#ffc93b'))
       rejoinBtn.on('pointerout',  () => rejoinBtn.setColor('#b6ff3b'))
       rejoinBtn.on('pointerdown', () => {
+        track('dead_choice', { choice: 'rejoin', gold: getGold(), bossId: this._bossId, nodeId: this._nodeId })
         const before = lootNow()
         spendGold(REJOIN_COST)
         saveSince(before)
@@ -77,6 +83,7 @@ export default class Dead extends Phaser.Scene {
     crawlBtn.on('pointerover', () => crawlBtn.setColor('#f6ecff'))
     crawlBtn.on('pointerout',  () => crawlBtn.setColor('#c8b8e8'))
     crawlBtn.on('pointerdown', () => {
+      track('dead_choice', { choice: 'crawl', gold: getGold(), bossId: this._bossId, nodeId: this._nodeId })
       const before = lootNow()
       crawlAction()
       saveSince(before)
@@ -95,6 +102,7 @@ export default class Dead extends Phaser.Scene {
     bailBtn.on('pointerdown', () => {
       // Confirm — this is a destructive action
       const bail = () => {
+        track('dead_choice', { choice: 'bail', gold: getGold(), bossId: this._bossId, nodeId: this._nodeId })
         reviveParty(1)
         localStorage.removeItem('tp_last_room')
         clearHeroPick(this.registry.get('userId'), this.registry.get('roomCode'))

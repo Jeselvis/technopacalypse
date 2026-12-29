@@ -10,6 +10,9 @@ import Dead   from './scenes/Dead.js'
 import HUD    from './scenes/HUD.js'
 import { inventoryActions } from './lib/socket.js'
 import { applyInventorySync, kevinStole } from './lib/gameState.js'
+import { initAnalytics } from './lib/analytics.js'
+
+initAnalytics()
 
 // Keep local state in sync with server-authoritative inventory
 inventoryActions.onSync(data => applyInventorySync(data))

@@ -10,7 +10,8 @@
   },
   "dependencies": {
     "@ably/pubsub-device": "^3.4.0",
-    "phaser": "^3.90.0"
+    "phaser": "^3.90.0",
+    "posthog-js": "^1.467.15"
   },
   "devDependencies": {
     "vite": "^6.0.0",

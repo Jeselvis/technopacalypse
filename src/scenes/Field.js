@@ -8,6 +8,7 @@ import { followScreen, fillRect } from '../lib/viewport.js'
 import { getActiveParty, updateMember, getChaosLevel, reviveParty, CRAWL_HP } from '../lib/gameState.js'
 import Joystick from '../lib/joystick.js'
 import FieldNet, { showOut } from '../lib/fieldNet.js'
+import { track } from '../lib/analytics.js'
 
 // Physics — intentionally over the top for chaos
 const PLAYER_ACCEL    = 3200
@@ -65,6 +66,7 @@ export default class Field extends Phaser.Scene {
 
   create({ heroId, returnTo, resumePath } = {}) {
     registerAnims(this)
+    track('fight_started', { type: 'street', nodeId: this.nodeId })
     this.heroId          = heroId
     this.returnTo        = returnTo ?? null
     this.resumePath      = resumePath ?? null
@@ -810,6 +812,7 @@ export default class Field extends Phaser.Scene {
   exit(survived) {
     if (this.done) return
     this.done = true
+    track('fight_ended', { type: 'street', nodeId: this.nodeId, result: survived ? 'won' : 'lost' })
     this.joystick?.destroy()
     this.fightId = this.net?.id
     if (this.net) showOut()
