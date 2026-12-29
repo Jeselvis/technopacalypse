@@ -4,6 +4,14 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-28 — Mini boss frames no longer cut off
+
+- **Cut-off frames:** the four mini boss sheets spilled over their 320 grid, so feet and props were clipped or showed up in the next frame. Every frame now sits in a wider cell (336 tall, 368 to 464 wide), with the feet on one line. Nothing was repainted.
+- **Bosses standing back up:** a boss hit just before dying went back to its standing picture after the death animation. `play()` in `actors.js` now only reacts to its own animation ending.
+- **"{target}" in boss lines:** only the first one was filled in, so Artemis and The Snail showed the raw word. Fixed in `Battle.js` and `battleHandler.js`.
+
+---
+
 ## 2026-12-29 — Hero ability animations play properly
 
 - **Often didn't show at all:** boss fights never loaded the ability art, so it only played if a street fight had loaded it first. `Battle.js` now loads it (`PARTY_ART`).
@@ -11,14 +19,6 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 - **Cut short:** everyone was put back to standing after 0.7s, halfway through. Moves now finish by themselves. Looping ones (Wayne, the Lawyer) are still stopped.
 - **Cut-off frames:** 6 ability sheets and 25 attack, walk, death and drag sheets ran over their 320 grid. Frames now sit in wider cells, set per sheet with `widths` in `sprites.json`. Nothing was repainted. `matchFrame()` keeps the street fight body centred, or a wide frame would shift who bumps into whom.
 - **"Be a Dick" was off the screen** on desktop and sideways phones once Dodge made it five buttons. In landscape it's now a tall button beside the other four.
-
----
-
-## 2026-12-28 — Mini boss frames no longer cut off
-
-- **Cut-off frames:** the four mini boss sheets spilled over their 320 grid, so feet and props were clipped or showed up in the next frame. Every frame now sits in a wider cell (336 tall, 368 to 464 wide), with the feet on one line. Nothing was repainted.
-- **Bosses standing back up:** a boss hit just before dying went back to its standing picture after the death animation. `play()` in `actors.js` now only reacts to its own animation ending.
-- **"{target}" in boss lines:** only the first one was filled in, so Artemis and The Snail showed the raw word. Fixed in `Battle.js` and `battleHandler.js`.
 
 ---
 
