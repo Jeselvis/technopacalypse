@@ -77,7 +77,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 - `staticFile`: standing image → loaded as `id_static` texture
 - `deadFile`: death spritesheet → loaded as `id_dead`, registered as `id:defeated` anim (plays once)
 - `altFile`: alternate attack sheet → loaded as `id_alt`, registered as `id:attack2`
-- `abilityFile`: ability animation sheet → loaded as `id_ability`, registered as `id:ability` (plays when player picks Ability in boss battle). Damage abilities face RIGHT; party-heal abilities face LEFT toward allies.
+- `abilityFile`: ability animation sheet → loaded as `id_ability`, registered as `id:ability` (plays when player picks Ability in boss battle). Damage abilities face RIGHT; party-heal abilities face LEFT toward allies. `abilityWidth` = frame width when the move needs more than `frameWidth` (height stays `frameHeight`). Battle.js only loads the party sheets listed in `PARTY_ART`.
 - `walkFile`: walk spritesheet → loaded as `id_walk`, registered as `id:walk` (looped). Left-facing.
 - `walkRightFile`: walk spritesheet → loaded as `id_walk_right`, registered as `id:walk_right` (looped). Right-facing. **Must be genuinely redrawn, never mirrored.**
 - `attackRightFile`: attack spritesheet → loaded as `id_attack_right`, registered as `id:attack_right`. Right-facing attack. **Must be genuinely redrawn, never mirrored.**

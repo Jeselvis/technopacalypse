@@ -53,7 +53,11 @@ export function queueActor(scene, id, only) {
   ]
   for (const [suffix, file] of sheets)
     if (file && !scene.textures.exists(id + suffix))
-      scene.load.spritesheet(id + suffix, `assets/${file}`, { frameWidth: c.frameWidth, frameHeight: c.frameHeight })
+      scene.load.spritesheet(id + suffix, `assets/${file}`, {
+        // Ability moves reach further, so their frames can be wider (never taller)
+        frameWidth: (suffix === '_ability' && c.abilityWidth) || c.frameWidth,
+        frameHeight: c.frameHeight,
+      })
 }
 
 // Everything a trash mob fight at this location can show

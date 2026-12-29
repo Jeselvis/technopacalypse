@@ -4,6 +4,15 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-29 — Hero ability animations play properly
+
+- **Often didn't show at all:** boss fights never loaded the ability art, so it only played if a street fight had loaded it first. `Battle.js` now loads it (`PARTY_ART`).
+- **Replaced by the normal attack:** in solo fights a damaging ability started its own animation, then `hit()` started the normal attack over it. Only Attack does that now.
+- **Cut short:** everyone was put back to standing after 0.7s, halfway through. Moves now finish by themselves. Looping ones (Wayne, the Lawyer) are still stopped.
+- **Cut-off frames:** six ability sheets ran over their 320 grid. Frames now sit in wider cells, set per hero with `abilityWidth`, so the other sheets didn't have to change. Nothing was repainted.
+
+---
+
 ## 2026-12-28 — Mini boss frames no longer cut off
 
 - **Cut-off frames:** the four mini boss sheets spilled over their 320 grid, so feet and props were clipped or showed up in the next frame. Every frame now sits in a wider cell (336 tall, 368 to 464 wide), with the feet on one line. Nothing was repainted.
