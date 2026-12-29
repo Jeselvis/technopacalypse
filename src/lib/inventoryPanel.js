@@ -11,8 +11,9 @@ const PH_HEADER = 58
 // open(scene, options)
 // options.mode:   'map' | 'battle'
 // options.nodeId: current location id (enables sell prices)
+// options.poisoned(): is anybody in the party poisoned right now
 // options.onUse(itemId, itemDef): battle callback — caller applies effect
-import { resolveItemUse, applyItemEffectsMap } from '../systems/ItemSystem.js'
+import { resolveItemUse, applyItemEffectsMap, poisonCure } from '../systems/ItemSystem.js'
 // options.onClose(): optional
 
 export default class InventoryPanel {
@@ -53,6 +54,7 @@ export default class InventoryPanel {
 
     if (isTouch()) return this._renderPhone(items)
 
+    const note   = this._poisonNote()
     const panelH = PH_HEADER + Math.max(1, items.length) * PH_ROW + 16
     const cx = 480, cy = 270
 
@@ -70,8 +72,8 @@ export default class InventoryPanel {
     const title = scene.add.text(cx - PW / 2 + 16, cy - panelH / 2 + 14, 'THE BAG', {
       fontFamily: 'monospace', fontSize: 14, color: '#ffc93b', fontStyle: 'bold'
     })
-    const sharedLbl = scene.add.text(cx - PW / 2 + 16, cy - panelH / 2 + 32, 'shared with the gang', {
-      fontFamily: 'monospace', fontSize: 9, color: '#5a4a7a'
+    const sharedLbl = scene.add.text(cx - PW / 2 + 16, cy - panelH / 2 + 32, note ?? 'shared with the gang', {
+      fontFamily: 'monospace', fontSize: 9, color: note ? '#c77dff' : '#5a4a7a', wordWrap: { width: PW - 32 }
     })
     const goldTxt = scene.add.text(cx + PW / 2 - 48, cy - panelH / 2 + 14,
       `$${GS.getGold()}`, { fontFamily: 'monospace', fontSize: 13, color: '#b6ff3b' }
@@ -160,7 +162,7 @@ export default class InventoryPanel {
       } else {
         info.append(make('div', 'pd-item-desc', item.description))
         const sellPrice = item.sellPrices?.[nodeId]
-        if (item.consumable) btns.append(makeButton({ label: 'USE', kind: 'go', onTap: () => this._use(item, mode) }))
+        if (item.consumable) btns.append(makeButton({ label: this._useLabel(item), kind: 'go', onTap: () => this._use(item, mode) }))
         if (sellPrice > 0)   btns.append(makeButton({ label: `SELL $${sellPrice}`, onTap: () => this._ask(item.id + '_sell') }))
         btns.append(makeButton({ label: 'DROP', onTap: () => this._ask(item.id + '_drop') }))
       }
@@ -168,10 +170,11 @@ export default class InventoryPanel {
       list.append(row)
     }
 
+    const note = this._poisonNote()
     this._container = openPhoneDialog(this.scene, {
       title:    'THE BAG',
       subtitle: `$${GS.getGold()} · shared with the gang`,
-      body:     [items.length ? list : make('div', 'pd-line', 'nothing in the bag.')],
+      body:     [...(note ? [make('div', 'pd-line pd-poison', note)] : []), items.length ? list : make('div', 'pd-line', 'nothing in the bag.')],
       actions:  [{ label: 'close the bag', onTap: () => this.close() }]
     })
     this._container.scroller.scrollTop = this._scrollTop ?? 0
@@ -185,12 +188,35 @@ export default class InventoryPanel {
     this._scrollTop = 0
   }
 
+  // What this item can do about the poison, if somebody has it
+  _cure(item) {
+    return this._options.poisoned?.() ? poisonCure(item.id, this.scene.cache.json.get('items')) : null
+  }
+
+  _useLabel(item) { return this._cure(item)?.missing.length === 0 ? 'CURE' : 'USE' }
+
+  // Somebody's poisoned: what it takes, and what's missing from the bag
+  _poisonNote() {
+    const defs = this.scene.cache.json.get('items')
+    const id   = Object.keys(defs).find(id => defs[id].poisonCure)
+    const cure = this._options.poisoned?.() && poisonCure(id, defs)
+    if (!cure) return null
+    const need = cure.missing.map(i => defs[i].name.toLowerCase()).join(' and ')
+    return need ? `somebody's poisoned. cat food and a beer cure it. you still need: ${need}.`
+                : "somebody's poisoned. you've got cat food and a beer. you know what to do."
+  }
+
   _use(item, mode) {
     const { scene } = this
+    const cure = this._cure(item)
+    const used = cure && !cure.missing.length ? cure.ids : [item.id]
+    if (used.length > 1) item = cure.def
     // Optimistic: remove locally immediately, sync to server in background
-    GS.useItem(item.id)
     const roomCode = scene.registry.get('roomCode')
-    if (roomCode) inventoryAction(roomCode, 'use', { itemId: item.id }).catch(() => {})
+    for (const itemId of used) {
+      GS.useItem(itemId)
+      if (roomCode) inventoryAction(roomCode, 'use', { itemId }).catch(() => {})
+    }
     if (mode === 'battle') {
       this._options?.onUse?.(item.id, item)
     } else {
@@ -250,7 +276,7 @@ export default class InventoryPanel {
 
     // USE button — battle only or map (consumables)
     if (item.consumable) {
-      const lbl   = mode === 'battle' ? 'USE' : 'USE'
+      const lbl   = this._useLabel(item)
       const color = '#b6ff3b'
       const btn   = scene.add.text(btnX - offset, ry + PH_ROW / 2, lbl, {
         fontFamily: 'monospace', fontSize: 12, color,
@@ -263,7 +289,7 @@ export default class InventoryPanel {
         this._use(item, mode)
       })
       objs.push(btn)
-      offset += 44
+      offset += lbl === 'USE' ? 44 : 52
     }
 
     // SELL button — only if item has a sell price at this location

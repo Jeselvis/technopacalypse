@@ -8,6 +8,7 @@
       "type": "town",
       "shop": [
         "beer",
+        "cat_food",
         "trash_bag"
       ],
       "hotspots": [
@@ -167,7 +168,7 @@
       "y": 365,
       "type": "field",
       "revealedAfter": "mall",
-      "shop": ["salt", "beer", "kitten_mittens"],
+      "shop": ["salt", "beer", "cat_food", "kitten_mittens"],
       "hotspots": [
         {
           "id": "explore",

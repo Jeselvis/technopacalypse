@@ -1,6 +1,16 @@
 import * as GS from '../lib/gameState.js'
 import { emit as busEmit } from './EventBus.js'
 
+// Cat food and a beer cure poison, but only together. The cure for this item, if it's half
+// of one: { ids, missing[], def }. def works like an item, missing is what the bag lacks.
+export function poisonCure(itemId, itemDefs) {
+  const [id, { poisonCure: cure } = {}] =
+    Object.entries(itemDefs).find(([id, d]) => d.poisonCure && [id, d.poisonCure.with].includes(itemId)) ?? []
+  if (!cure) return null
+  const ids = [id, cure.with]
+  return { ids, missing: ids.filter(i => !GS.hasItem(i)), def: { id, name: cure.name, effect: cure.effect } }
+}
+
 // Resolve what happens when an item is used.
 // Checks conditionalUse[] first (first match wins), falls back to base effect.
 // Returns { effects, notify, isConditional }

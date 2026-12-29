@@ -842,6 +842,7 @@ input:focus { border-color: var(--green); }
 .pd-line    { color: #d8ccf0; font-size: 1.15em; line-height: 1.45; }
 .pd-gain    { color: var(--green); font-size: 1.15em; line-height: 1.4; }
 .pd-loss    { color: var(--danger); font-size: 1.15em; line-height: 1.4; }
+.pd-poison  { color: #c77dff; margin-bottom: 0.8em; }
 .pd-line + .pd-speaker, .pd-line + .pd-gain, .pd-line + .pd-loss { margin-top: 1.1em; }
 
 .pd-actions { display: flex; flex-direction: column; gap: 0.6em; padding-top: 0.7em; padding-bottom: 1.1em; }

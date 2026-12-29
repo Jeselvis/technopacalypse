@@ -62,7 +62,7 @@
     "name": "Beer",
     "icon": "icon_beer",
     "cost": 10,
-    "description": "Heals one party member for 60 HP.",
+    "description": "+60 HP for one of you. With cat food: cures poison.",
     "flavor": "It's not a good beer but it's cold.",
     "effect": {
       "type": "heal_one",
@@ -74,6 +74,33 @@
       "paddy": 6,
       "alley": 5,
       "mall": 4,
+      "suburbs": 3
+    }
+  },
+  "cat_food": {
+    "name": "Cat Food",
+    "icon": "icon_cat_food",
+    "cost": 10,
+    "description": "+10 HP for one of you. With a beer: cures poison.",
+    "flavor": "Paladin has a can of this before bed, with a beer. He has never once been poisoned. He has been a lot of other things.",
+    "effect": {
+      "type": "heal_one",
+      "amount": 10
+    },
+    "poisonCure": {
+      "with": "beer",
+      "name": "Cat Food and a Beer",
+      "effect": {
+        "type": "heal_one",
+        "amount": 70,
+        "cleanse": true
+      }
+    },
+    "consumable": true,
+    "returnChance": 0.6,
+    "sellPrices": {
+      "paddy": 5,
+      "alley": 4,
       "suburbs": 3
     }
   },
@@ -396,12 +423,11 @@
     "name": "Trash Bag",
     "icon": "icon_trash_bag",
     "cost": 15,
-    "description": "Cures poison, +20 HP. You get sick in it. That's the medicine.",
+    "description": "Paladin's thing. +20 HP.",
     "flavor": "Paladin keeps several on his person at all times.",
     "effect": {
       "type": "heal_one",
-      "amount": 20,
-      "cleanse": true
+      "amount": 20
     },
     "consumable": true,
     "returnChance": 0.7,

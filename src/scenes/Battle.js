@@ -275,7 +275,7 @@ export default class Battle extends Phaser.Scene {
       this._flashAttackName(m.name)
       const targetName = m.aoe ? 'everyone' : targets[0].name
       log.push(`${m.name}: ${m.line.replaceAll('{target}', targetName)}${totalDmg ? ` ${totalDmg}.` : ''}`)
-      if (poisoned.length) log.push(`Poisoned: ${poisoned.join(', ')}. A Trash Bag would help.`)
+      if (poisoned.length) log.push(`Poisoned: ${poisoned.join(', ')}. Cat food and a beer would fix that.`)
       this.cameras.main.shake(180, .006)
     }
     const k = this.party.find(h => h.id === 'kevin')
@@ -289,16 +289,6 @@ export default class Battle extends Phaser.Scene {
       play(this.boss.s, this.bossId, 'idle')
       this.busy = false
     })
-  }
-  // Poison bites before the boss moves, so whoever just caught it has a round to cure it
-  _sufferPoison(log) {
-    const sick = this.party.filter(h => h.poisoned && h.hp > 0)
-    if (!sick.length) return
-    for (const h of sick) {
-      h.hp = Math.max(0, h.hp - POISON)
-      this.time.delayedCall(350, () => h.s.active && this._showHit(h.s, POISON, POISON_COLOR, 0))   // after the boss's hit, so both can be read
-    }
-    log.push(`Poison: -${POISON} HP for ${sick.map(h => h.name).join(', ')}.`)
   }
   _flashAttackName(name) {
     const txt = this.add.text(this.stage.x, this.stage.y, name, {
@@ -332,6 +322,17 @@ export default class Battle extends Phaser.Scene {
       targets: txt, y: txt.y - 60, alpha: 0, duration: 850, ease: 'Cubic.easeOut',
       onComplete: () => txt.destroy()
     })
+  }
+
+  // Poison bites before the boss moves, so whoever just caught it has a round to cure it
+  _sufferPoison(log) {
+    const sick = this.party.filter(h => h.poisoned && h.hp > 0)
+    if (!sick.length) return
+    for (const h of sick) {
+      h.hp = Math.max(0, h.hp - POISON)
+      this.time.delayedCall(350, () => h.s.active && this._showHit(h.s, POISON, POISON_COLOR, 0))   // after the boss's hit, so both can be read
+    }
+    log.push(`Poison: -${POISON} HP for ${sick.map(h => h.name).join(', ')}.`)
   }
 
   _dragKevinForward(sprite) {

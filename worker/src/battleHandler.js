@@ -366,7 +366,7 @@ function _playRound(session, picks) {
 
       const targetName = bossMove.aoe ? 'everyone' : targets[0].name
       log.push(`${bossMove.name}: ${(bossMove.line ?? '').replaceAll('{target}', targetName)}${totalDmg ? ` ${totalDmg}.` : ''}`)
-      if (caught.length) log.push(`Poisoned: ${caught.join(', ')}. A Trash Bag would help.`)
+      if (caught.length) log.push(`Poisoned: ${caught.join(', ')}. Cat food and a beer would fix that.`)
     }
   }
 

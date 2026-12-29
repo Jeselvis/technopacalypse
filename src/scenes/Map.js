@@ -931,7 +931,7 @@ export default class Map extends Phaser.Scene {
       duration: STEP_MS,
       ease: 'Linear',
       onComplete: () => {
-        if (idx > 0 && GS.poisonStep()) this.hintText.setText('the snake is still in there. somebody needs a trash bag.')
+        if (idx > 0 && GS.poisonStep()) this.hintText.setText('the snake is still in there. you need cat food and a beer.')
         // Random encounter check mid-path (not on first or last waypoint)
         if (idx > 0 && idx < path.waypoints.length - 1 && this._leadsTrip() && Math.random() < path.edge.encounterRate && !this._slipBy()) {
           this.triggerEncounter(path, idx, targetId)

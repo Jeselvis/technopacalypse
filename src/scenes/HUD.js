@@ -46,6 +46,8 @@ export default class HUD extends Phaser.Scene {
       this.inventoryPanel.open({
         mode:   inBattle ? 'battle' : 'map',
         nodeId: GS.getCurrentNode(),
+        // A fight keeps its own list until it's over
+        poisoned: () => (inBattle ? this.scene.get('Battle').party : GS.getActiveParty()).some(h => h.poisoned && h.hp > 0),
         onUse:  (itemId, itemDef) => {
           if (inBattle) {
             // Route to Battle scene — it applies the effect without pausing
