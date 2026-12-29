@@ -14,6 +14,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 | Database | Cloudflare D1 (SQLite) |
 | Real-time | Ably (`@ably/pubsub-device` in the browser, Ably REST from the Worker) |
 | Auth | PBKDF2 (Web Crypto) + HS256 JWT (hand-rolled, no deps) |
+| Analytics | PostHog (`posthog-js`, shared project with `app: technopacalypse` super-property) |
 | Deploy: frontend | Cloudflare Pages, automatic on merge to `main` |
 | Deploy: backend | Cloudflare Workers, automatic on merge to `main` |
 
@@ -43,7 +44,8 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 │       ├── partyStrip.js    — always-on party HP strip on the map + the party page behind it
 │       ├── heroPick.js      — remembers each player's hero per room (localStorage)
 │       ├── loadingScreen.js — HTML loading screen (markup in index.html)
-│       └── assets.js        — on-demand art loading + animation setup
+│       ├── assets.js        — on-demand art loading + animation setup
+│       └── analytics.js     — PostHog wrapper (initAnalytics, identifyPlayer, track)
 ├── worker/
 │   ├── wrangler.toml        — CF config (fill in D1 database_id after create)
 │   ├── schema.sql           — D1 schema + Kevin seed row
@@ -775,6 +777,12 @@ npx wrangler pages deploy dist --project-name=technopacalypse-app
 - `name` in `worker/wrangler.toml` must stay `technopacalypse`, or the build fails.
 - Deploys keep the Worker's secrets (`JWT_SECRET`, `ABLY_KEY`).
 - Deploys do not touch the database. Run changes to `worker/schema.sql` by hand before merging code that needs them.
+
+**Frontend env vars:** `VITE_POSTHOG_KEY` must be set as a Pages secret. By hand:
+```bash
+npx wrangler pages secret put VITE_POSTHOG_KEY --project-name=technopacalypse-app
+```
+Also set it in `.env` locally. The key is the public `phc_...` project API key from PostHog → Project Settings.
 
 ---
 
