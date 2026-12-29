@@ -8,9 +8,9 @@
     "walkRightFile": "paladin-walk-right.webp",
     "attackRightFile": "paladin-attack-right.webp",
     "abilityFile": "paladin-ability.webp",
-    "abilityWidth": 368,
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 416, "walkRightFile": 336, "attackRightFile": 400, "abilityFile": 368},
     "scale": 0.3,
     "anims": {
       "attack": [
@@ -27,9 +27,9 @@
     "walkRightFile": "deacon-walk-right.webp",
     "attackRightFile": "deacon-attack-right.webp",
     "abilityFile": "deacon-ability.webp",
-    "abilityWidth": 368,
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 384, "deadFile": 336, "walkFile": 384, "attackRightFile": 384, "abilityFile": 368},
     "scale": 0.3,
     "anims": {
       "attack": [0, 7]
@@ -43,9 +43,9 @@
     "walkRightFile": "godling-walk-right.webp",
     "attackRightFile": "godling-attack-right.webp",
     "abilityFile": "godling-ability.webp",
-    "abilityWidth": 448,
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 368, "deadFile": 352, "attackRightFile": 336, "abilityFile": 448},
     "scale": 0.3,
     "anims": {
       "attack": [0, 7]
@@ -59,9 +59,9 @@
     "walkRightFile": "bard-walk-right.webp",
     "attackRightFile": "bard-attack-right.webp",
     "abilityFile": "bard-ability.webp",
-    "abilityWidth": 576,
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"deadFile": 368, "attackRightFile": 336, "abilityFile": 576},
     "scale": 0.3,
     "anims": {
       "attack": [
@@ -80,6 +80,7 @@
     "abilityFile": "baron-ability.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 368, "attackRightFile": 352},
     "scale": 0.3,
     "anims": {
       "attack": [0, 7]
@@ -93,9 +94,9 @@
     "walkRightFile": "cleric-walk-right.webp",
     "attackRightFile": "cleric-attack-right.webp",
     "abilityFile": "cleric-ability.webp",
-    "abilityWidth": 496,
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"deadFile": 352, "walkFile": 336, "attackRightFile": 352, "abilityFile": 496},
     "scale": 0.3,
     "anims": {
       "attack": [0, 7]
@@ -111,6 +112,7 @@
     "abilityFile": "furlord-attack.webp",
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 368, "deadFile": 352, "attackRightFile": 336},
     "scale": 0.3,
     "anims": {
       "attack": [0, 7]
@@ -124,15 +126,15 @@
     "walkRightFile": "kevin-walk-right.webp",
     "attackRightFile": "kevin-attack-right.webp",
     "abilityFile": "kevin-ability.webp",
-    "abilityWidth": 384,
     "frameWidth": 320,
     "frameHeight": 320,
+    "widths": {"file": 336, "attackRightFile": 336, "abilityFile": 384},
     "scale": 0.3,
     "anims": {
       "attack": [0, 7]
     },
     "moves": [
-      { "id": "drag", "file": "kevin-drag.webp" }
+      { "id": "drag", "file": "kevin-drag.webp", "width": 496 }
     ]
   },
   "milk": {

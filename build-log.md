@@ -9,7 +9,7 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 - **Often didn't show at all:** boss fights never loaded the ability art, so it only played if a street fight had loaded it first. `Battle.js` now loads it (`PARTY_ART`).
 - **Replaced by the normal attack:** in solo fights a damaging ability started its own animation, then `hit()` started the normal attack over it. Only Attack does that now.
 - **Cut short:** everyone was put back to standing after 0.7s, halfway through. Moves now finish by themselves. Looping ones (Wayne, the Lawyer) are still stopped.
-- **Cut-off frames:** six ability sheets ran over their 320 grid. Frames now sit in wider cells, set per hero with `abilityWidth`, so the other sheets didn't have to change. Nothing was repainted.
+- **Cut-off frames:** 6 ability sheets and 25 attack, walk, death and drag sheets ran over their 320 grid. Frames now sit in wider cells, set per sheet with `widths` in `sprites.json`. Nothing was repainted. `matchFrame()` keeps the street fight body centred, or a wide frame would shift who bumps into whom.
 
 ---
 

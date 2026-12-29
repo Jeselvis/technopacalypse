@@ -48,14 +48,14 @@ export function queueActor(scene, id, only) {
   if (!c) return
   queueStatic(scene, id)
   const sheets = [
-    ...SHEETS.filter(([, field]) => !only || only.includes(field)).map(([suffix, field]) => [suffix, c[field]]),
-    ...(c.moves ?? []).map(mv => ['_' + mv.id, mv.file]),
+    ...SHEETS.filter(([, field]) => !only || only.includes(field)).map(([suffix, field]) => [suffix, c[field], c.widths?.[field]]),
+    ...(c.moves ?? []).map(mv => ['_' + mv.id, mv.file, mv.width]),
   ]
-  for (const [suffix, file] of sheets)
+  for (const [suffix, file, width] of sheets)
     if (file && !scene.textures.exists(id + suffix))
       scene.load.spritesheet(id + suffix, `assets/${file}`, {
-        // Ability moves reach further, so their frames can be wider (never taller)
-        frameWidth: (suffix === '_ability' && c.abilityWidth) || c.frameWidth,
+        // Moves that reach further have wider frames (never taller)
+        frameWidth: width || c.frameWidth,
         frameHeight: c.frameHeight,
       })
 }
