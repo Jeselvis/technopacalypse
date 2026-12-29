@@ -147,17 +147,22 @@ export default class Battle extends Phaser.Scene {
 
     const tight = !portrait && v.w < 900   // small phone, sideways: leave the log some room
     const btnX = v.x + (portrait ? PAD + 4 : tight ? 120 : 128)
-    const btnW = portrait ? (v.w - PAD * 2 - 16) / 2 : tight ? 100 : 116
+    const btnW = portrait ? (v.w - PAD * 2 - 16) / 2 : tight ? 84 : 100
+    const lastW = portrait ? btnW : tight ? 56 : 68   // "Be a Dick" stands beside the other four in landscape
     const btnY = portrait ? top + PAD + statusH + 10 + logH + PAD : top + 6
     this.buttons.forEach(({ box, label }, i) => {
-      const x = btnX + (i % 2) * (btnW + 8), y = btnY + Math.floor(i / 2) * (btnH + 8)
-      box.setPosition(x, y).setSize(btnW, btnH)
-      box.input.hitArea.setSize(btnW, btnH)
-      label.setPosition(x + btnW / 2, y + btnH / 2).setFontSize(portrait ? 22 * f : tight ? 16 : 17)
+      const beside = !portrait && i === 4
+      const x = beside ? btnX + (btnW + 8) * 2 : btnX + (i % 2) * (btnW + 8)
+      const y = beside ? btnY : btnY + Math.floor(i / 2) * (btnH + 8)
+      const w = beside ? lastW : btnW, h = beside ? btnH * 2 + 8 : btnH
+      box.setPosition(x, y).setSize(w, h)
+      box.input.hitArea.setSize(w, h)
+      if (i === 4) label.setText(beside ? 'Be a\nDick' : 'Be a Dick').setAlign('center')
+      label.setPosition(x + w / 2, y + h / 2).setFontSize(portrait ? 22 * f : tight ? 16 : 17)
     })
 
     const crowd = Math.min(1, 4 / this.party.length)   // four friends and Kevin makes five
-    const statusX = portrait ? v.x + PAD + 6 : btnX + btnW * 2 + (tight ? 20 : 26)
+    const statusX = portrait ? v.x + PAD + 6 : btnX + btnW * 2 + lastW + (tight ? 24 : 34)
     this.status.setPosition(statusX, top + PAD).setFontSize((portrait ? 18 * f : tight ? 13 : 15) * crowd).setLineSpacing((portrait ? 4 * f : 9) * crowd ** 3)
 
     const logX = portrait ? statusX : statusX + (tight ? 200 : 232)
