@@ -455,7 +455,10 @@ wildwood_drop_tower_discover, wildwood_waitress_night,
 wildwood_da_maniac_arrives, wildwood_kidnapping, wildwood_guidos,
 paddys_back_office_discover, paddys_basement_discover,
 poppins_alley, poppins_paddy, poppins_dairy, poppins_suburbs, poppins_find, poppins_runs_away,
-alley_cleared_loads_basement, milk_defeated_loads_basement, da_maniac_defeated_loads_basement
+alley_cleared_loads_basement, milk_defeated_loads_basement, da_maniac_defeated_loads_basement,
+milk_calls_the_robes, lotion_calls_the_lawyer, beer_left_in_alley, alley_free_beer_crowd,
+spray_tan_at_the_shore, crown_in_the_alley, green_man_at_the_mall, mall_green_man,
+mop_at_paddys, paddys_basement_under_the_floor
 ```
 
 ### Example events
@@ -694,5 +697,6 @@ Before importing any generated content, verify:
 5. All `speaker` values are in the Character voices table
 6. `random_outcome` weights sum to 1.0
 7. Each `complications` entry in an installation has a matching event in `events.json`
+8. Every `open_up` id has something with a matching `opened`, and the other way around
 
 Invalid rows should be rejected, not silently skipped.
