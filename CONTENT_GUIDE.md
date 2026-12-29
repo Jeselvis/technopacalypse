@@ -296,6 +296,28 @@ Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doe
 | `beach_treasure` | Beach Treasure | Nothing (mystery junk) | Wildwood: Waitress night encounter |
 | `poppins` | Poppins | Causes events passively, runs away | Suburbs: Poppins encounter |
 
+### Items with a catch
+
+An item can have one downside, shown to players before they use it:
+
+```json
+"catch": {
+  "text": "Stomachache: -10 HP a round for 3 rounds.",
+  "effects": [{ "type": "side_effect", "kind": "ache", "label": "Stomachache", "amount": 10, "rounds": 3 }]
+}
+```
+
+| kind | what it does for `rounds` rounds of a boss fight |
+|---|---|
+| `weak` | hits do `amount`% less |
+| `drunk` | hits miss `amount`% of the time |
+| `ache` | lose `amount` HP a round, never the last one. Adds up if you have several |
+| `exposed` | boss hits do `amount`% more |
+| `target` | the boss goes for you first (`amount` 0) |
+| `wired` | can't Guard or Dodge, attacks instead (`amount` 0) |
+
+`"party": true` gives it to everyone. `label` is the word shown on the fighter, so keep it to one word. `{ "type": "poison" }` also works, inside `random_outcome` for a chance of it. Items with one now: Rum Ham, Spray Tan, Pack Cola, Cat Mittens, Robe Milk, Crow Milk, Dumpster Peach, Paint Thinner, and the poison cure. Plain Beer never gets one. A `conditionalUse` match skips the catch.
+
 ### Conditional item use
 
 Items can have a `conditionalUse[]` array in `items.json`. First matching condition wins and **replaces** the base effect. Players don't know conditions exist until they discover them through play.

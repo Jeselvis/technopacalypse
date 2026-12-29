@@ -13,7 +13,7 @@ const PH_HEADER = 58
 // options.nodeId: current location id (enables sell prices)
 // options.poisoned(): is anybody in the party poisoned right now
 // options.onUse(itemId, itemDef): battle callback — caller applies effect
-import { resolveItemUse, applyItemEffectsMap, poisonCure } from '../systems/ItemSystem.js'
+import { resolveItemUse, applyItemEffectsMap, poisonCure, catchText } from '../systems/ItemSystem.js'
 // options.onClose(): optional
 
 export default class InventoryPanel {
@@ -54,8 +54,16 @@ export default class InventoryPanel {
 
     if (isTouch()) return this._renderPhone(items)
 
+    // What each item does and its catch, first, because they decide how tall the rows are
+    const small = (msg, color, width) => scene.add.text(0, 0, msg, { fontFamily: 'monospace', fontSize: 10, color, wordWrap: { width } })
+    const rows  = items.map(item => {
+      const desc = small(item.description ?? '', '#8a7aaa', 195)
+      const but  = catchText(item) && small(catchText(item), '#ff9b3b', PW - 80)
+      return { desc, but, h: Math.max(PH_ROW, 26 + desc.height + (but ? but.height + 10 : 0)) }
+    })
+
     const note   = this._poisonNote()
-    const panelH = PH_HEADER + Math.max(1, items.length) * PH_ROW + 16
+    const panelH = PH_HEADER + Math.max(PH_ROW, rows.reduce((sum, r) => sum + r.h, 0)) + 16
     const cx = 480, cy = 270
 
     this._container = scene.add.container(0, 0).setDepth(20)
@@ -94,13 +102,15 @@ export default class InventoryPanel {
       }).setOrigin(0.5))
     }
 
-    const rowY0 = cy - panelH / 2 + PH_HEADER
+    let nextY = cy - panelH / 2 + PH_HEADER
     for (let i = 0; i < items.length; i++) {
       const item = items[i]
-      const ry   = rowY0 + i * PH_ROW
+      const ry   = nextY
+      const { desc, but, h } = rows[i]
+      nextY += h
       const rx   = cx - PW / 2 + 12
 
-      const rowBg = scene.add.rectangle(cx, ry + PH_ROW / 2, PW - 16, PH_ROW - 6, 0x1a1035)
+      const rowBg = scene.add.rectangle(cx, ry + h / 2, PW - 16, h - 6, 0x1a1035)
       objs.push(rowBg)
 
       // Icon
@@ -114,11 +124,9 @@ export default class InventoryPanel {
         scene.add.text(textX, ry + 8, `${item.name ?? item.id}  ×${item.qty}`, {
           fontFamily: 'monospace', fontSize: 12, color: '#ffc93b'
         }),
-        scene.add.text(textX, ry + 26, item.description ?? '', {
-          fontFamily: 'monospace', fontSize: 10, color: '#8a7aaa',
-          wordWrap: { width: 160 }
-        })
+        desc.setPosition(textX, ry + 26)
       )
+      if (but) objs.push(but.setPosition(textX, ry + 28 + desc.height))
 
       if (this._confirmId === item.id + '_drop' || this._confirmId === item.id + '_sell') {
         objs.push(...this._buildConfirm(item, cx, ry, nodeId))
@@ -161,6 +169,7 @@ export default class InventoryPanel {
         )
       } else {
         info.append(make('div', 'pd-item-desc', item.description))
+        if (catchText(item)) info.append(make('div', 'pd-item-desc pd-catch', catchText(item)))
         const sellPrice = item.sellPrices?.[nodeId]
         if (item.consumable) btns.append(makeButton({ label: this._useLabel(item), kind: 'go', onTap: () => this._use(item, mode) }))
         if (sellPrice > 0)   btns.append(makeButton({ label: `SELL $${sellPrice}`, onTap: () => this._ask(item.id + '_sell') }))
@@ -203,7 +212,7 @@ export default class InventoryPanel {
     if (!cure) return null
     const need = cure.missing.map(i => defs[i].name.toLowerCase()).join(' and ')
     return need ? `somebody's poisoned. cat food and a beer cure it. you still need: ${need}.`
-                : "somebody's poisoned. you've got cat food and a beer. you know what to do."
+                : "somebody's poisoned. you've got cat food and a beer. you'll be queasy after."
   }
 
   _use(item, mode) {
@@ -231,7 +240,7 @@ export default class InventoryPanel {
           backgroundColor: '#0d0716', padding: { x: 8, y: 6 },
           align: 'center', wordWrap: { width: viewRect(scene).w - 40 }
         }).setOrigin(0.5).setDepth(99)
-        scene.time.delayedCall(1800, () => toast?.destroy())
+        scene.time.delayedCall(3000, () => toast?.destroy())
       }
     }
     this.close()

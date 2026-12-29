@@ -180,7 +180,7 @@ export function condition(share) {
 // Get everyone back on their feet with at least this share of their HP. Whatever was
 // in them is out by now, so nobody wakes up poisoned.
 export function reviveParty(share) {
-  set({ party: getParty().map(p => ({ ...p, hp: Math.max(p.hp, Math.ceil(p.maxHp * share)), alive: true, poisoned: false })) })
+  set({ party: getParty().map(p => ({ ...p, hp: Math.max(p.hp, Math.ceil(p.maxHp * share)), alive: true, poisoned: false, sides: [] })) })
 }
 
 export function updateMember(id, patch) {
@@ -200,6 +200,9 @@ export function damageMember(id, amount) {
 const POISON_STEP = 8   // HP per step on the road. In boss fights it's POISON in Battle.js and battleHandler.js
 
 export function isPoisoned(id) { return !!getParty().find(m => m.id === id)?.poisoned }
+
+// What items did to somebody (a catch), waiting for the next boss fight. See worker/src/sideEffects.js.
+export function getSides(id) { return getParty().find(m => m.id === id)?.sides ?? [] }
 
 // One step on the road. True if anybody felt it.
 export function poisonStep() {

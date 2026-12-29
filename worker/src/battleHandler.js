@@ -1,5 +1,6 @@
 import { ablyPublish, ablyPresence } from './ably.js'
 import { addRoomGold } from './inventoryHandler.js'
+import { addSide, tickSides, hitFor, hurtFor, acheFor, tooWired, inSight } from './sideEffects.js'
 
 const KEVIN_LINES   = ['why is it looking at me', 'guys should we stick together', 'haha nice one', 'i took off work for this']
 const KEVIN_ACTIONS = ['Attack', 'Attack', 'Attack', 'Ability', 'Guard', 'Dodge']
@@ -19,6 +20,7 @@ const POISON      = 20        // HP a round, same as in Battle.js
 //   rev goes up when the roster changes, seq whenever anybody's HP might have. Messages
 //   can arrive out of order, so phones ignore HP with a lower seq than they already have.
 //   poisoned[] in session_data: keys of whoever is losing HP every round until an item cures them.
+//   sides in session_data: { key: [side effects] }, what items did to people, see sideEffects.js
 // roster[]:     { key, userId?, id, name, maxHp, attack, ability }
 //   key is the player's user id, or the hero id for Kevin and helpers. Two players can
 //   bring the same hero, so HP and actions go by key.
@@ -39,7 +41,7 @@ async function _write(before, { bossId = before.boss_id, bossHp, partyHp, data, 
 function _state(session) {
   const data = JSON.parse(session.session_data)
   return {
-    bossId: session.boss_id, bossHp: session.boss_hp, bossMax: data.bossMax, poisoned: data.poisoned ?? [],
+    bossId: session.boss_id, bossHp: session.boss_hp, bossMax: data.bossMax, poisoned: data.poisoned ?? [], sides: data.sides ?? {},
     partyHp: JSON.parse(session.party_hp), roster: data.roster, rev: data.rev, seq: data.seq,
     round: session.round, status: session.status
   }
@@ -104,7 +106,8 @@ function _isLive(session, bossId) {
   return session.status !== 'done' && session.boss_id === bossId && Date.now() - roundAt < ABANDONED
 }
 
-function _add(data, partyHp, key, { hp, poisoned, ...hero }, userId) {
+function _add(data, partyHp, key, { hp, poisoned, sides, ...hero }, userId) {
+  if (sides?.length) data.sides = { ...data.sides, [key]: sides }
   if (poisoned) data.poisoned = [...(data.poisoned ?? []), key]
   data.roster.push({ key, userId, ...hero })
   partyHp[key] = hp
@@ -123,6 +126,7 @@ function _join(data, partyHp, userId, me) {
   if (out) {
     delete partyHp[out.key]
     data.poisoned = data.poisoned?.filter(key => key !== out.key)
+    delete data.sides?.[out.key]
   }
 
   data.roster = players
@@ -198,7 +202,7 @@ export async function handleBattleItem(request, env, payload) {
 
     if (won && data.goldReward) await addRoomGold(roomCode, data.goldReward, env.DB).run()
     await ablyPublish(`room:${roomCode}`, 'battle:item', {
-      hpAfter: { boss: fight.bossHp, party: partyHp, poisoned: data.poisoned, seq: data.seq },
+      hpAfter: { boss: fight.bossHp, party: partyHp, poisoned: data.poisoned, sides: data.sides, seq: data.seq },
       log: `${mine.name} used ${String(item).slice(0, 60)}. ${said.join(' ')}`.trim(),
       won, lost, goldReward: won ? (data.goldReward ?? 0) : 0,
     }, env.ABLY_KEY)
@@ -211,10 +215,12 @@ export async function handleBattleItem(request, env, payload) {
 // Poison ends when it, or anything else, knocks you out
 function _dropCured(data, partyHp) {
   data.poisoned = (data.poisoned ?? []).filter(key => partyHp[key] > 0)
+  data.sides    = Object.fromEntries(Object.entries(data.sides ?? {}).filter(([key, list]) => partyHp[key] > 0 && list.length))
 }
 
 // Same effects as _applyBattleEffects in Battle.js. Returns what to tell everyone.
-function _useItem(fight, user, { type, amount, cleanse }) {
+function _useItem(fight, user, fx) {
+  const { type, amount, cleanse } = fx
   const { data, partyHp } = fight
   const up     = data.roster.filter(h => partyHp[h.key] > 0)
   const target = up.find(h => h === user) ?? up[0]   // you, or if you're down, whoever's still standing
@@ -229,6 +235,7 @@ function _useItem(fight, user, { type, amount, cleanse }) {
       const sick   = isSick(target) ? target : up.find(isSick)   // yours first, then whoever needs it
       if (sick) data.poisoned = data.poisoned.filter(key => key !== sick.key)
       heal(sick ?? target, n)
+      fight.ate = sick ?? target
       return `${(sick ?? target).name} heals ${n}.${sick ? ' Not poisoned anymore.' : ''}`
     }
     case 'buff_attack': target.attack += n; return `${target.name} +${n} attack.`
@@ -242,6 +249,18 @@ function _useItem(fight, user, { type, amount, cleanse }) {
     case 'damage_all_enemies':
       fight.bossHp = Math.max(0, fight.bossHp - n)
       return `-${n} HP enemy.`
+    // Whoever had the item gets the catch, or everybody if it says so
+    case 'poison': {
+      const h = fight.ate ?? target
+      if (!data.poisoned?.includes(h.key)) data.poisoned = [...(data.poisoned ?? []), h.key]
+      return `${h.name} is poisoned. Cat food and a beer would fix that.`
+    }
+    case 'side_effect': {
+      data.sides ??= {}
+      const who = fx.party ? up : [fight.ate ?? target]
+      for (const h of who) data.sides[h.key] = addSide(data.sides[h.key], fx)
+      return `${fx.party ? 'Everyone' : who[0].name}: ${fx.label}.`
+    }
     default: return null
   }
 }
@@ -263,6 +282,7 @@ function _playRound(session, picks) {
   const { bossMoves, roster } = data
   const dodging = new Set(data.dodging)
   const poisoned = new Set(data.poisoned)
+  const sides = data.sides ?? {}
 
   let bossHp = session.boss_hp
   const log  = []
@@ -274,17 +294,22 @@ function _playRound(session, picks) {
   for (const hero of roster) {
     if ((partyHp[hero.key] ?? 0) <= 0) continue
 
-    const action = hero.id === 'kevin'
+    let action = hero.id === 'kevin'
       ? KEVIN_ACTIONS[Math.floor(Math.random() * KEVIN_ACTIONS.length)]
       : (pickMap[hero.key] ?? 'Attack')   // helpers, and anyone who left or ran out of time
+
+    if (tooWired(sides[hero.key], action)) {
+      log.push(`${hero.name} is too wired to ${action.toLowerCase()}.`)
+      action = 'Attack'
+    }
 
     let damage = 0, healed = 0, selfDamage = 0
 
     switch (action) {
       case 'Attack': {
-        damage = _rand(hero.attack * 0.8, hero.attack * 1.2)
+        damage = hitFor(sides[hero.key], _rand(hero.attack * 0.8, hero.attack * 1.2))
         bossHp -= damage
-        log.push(`${hero.name} hits for ${damage}.`)
+        log.push(damage ? `${hero.name} hits for ${damage}.` : `${hero.name} swings and misses.`)
         break
       }
       case 'Ability': {
@@ -297,13 +322,14 @@ function _playRound(session, picks) {
           }
           log.push(ab.line ?? `${hero.name}: ${ab.name}. Party heals ${healed}.`)
         } else if (ab.damage) {
-          damage = _rand(...ab.damage)
+          damage = hitFor(sides[hero.key], _rand(...ab.damage))
           bossHp -= damage
           if (ab.selfDamage) {
             selfDamage = ab.selfDamage
             partyHp[hero.key] = Math.max(0, (partyHp[hero.key] ?? 0) - selfDamage)
           }
           log.push(ab.line ?? `${hero.name}: ${ab.name}, ${damage} damage.${ab.selfDamage ? ` (costs ${selfDamage} HP)` : ''}`)
+          if (!damage) log.push('It misses.')
         }
         break
       }
@@ -341,12 +367,17 @@ function _playRound(session, picks) {
     for (const h of sick) partyHp[h.key] = Math.max(0, partyHp[h.key] - POISON)
     if (sick.length) log.push(`Poison: -${POISON} HP for ${sick.map(h => h.name).join(', ')}.`)
 
+    const aching = roster.filter(h => acheFor(sides[h.key], partyHp[h.key] ?? 0) > 0)
+    for (const h of aching) partyHp[h.key] -= acheFor(sides[h.key], partyHp[h.key])
+    if (aching.length) log.push(`Not feeling great: ${aching.length > 2 ? 'the gang' : aching.map(h => h.name).join(', ')}.`)
+
     const guardedIds  = partyActions.filter(a => a.action === 'Guard').map(a => a.key)
     const aliveHeroes = roster.filter(h => (partyHp[h.key] ?? 0) > 0)
 
     if (aliveHeroes.length > 0) {
       bossMove = bossMoves.some(m => m.weight != null) ? _pickWeighted(bossMoves) : bossMoves[Math.floor(Math.random() * bossMoves.length)]
-      const targets = bossMove.aoe ? aliveHeroes : [aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)]]
+      const inReach = inSight(aliveHeroes, h => sides[h.key])
+      const targets = bossMove.aoe ? aliveHeroes : [inReach[Math.floor(Math.random() * inReach.length)]]
 
       let totalDmg = 0
       const caught = []
@@ -359,6 +390,7 @@ function _playRound(session, picks) {
         }
         if (guardedIds.includes(target.key)) d = Math.round(d / 2)
         if (bossMove.vulnerable?.includes(target.id)) d = Math.round(d * (bossMove.vulnMultiplier ?? 2))
+        d = hurtFor(sides[target.key], d)
         partyHp[target.key] = Math.max(0, (partyHp[target.key] ?? 0) - d)
         totalDmg += d
         if (bossMove.poison && !poisoned.has(target.key) && partyHp[target.key] > 0) { poisoned.add(target.key); caught.push(target.name) }
@@ -377,6 +409,7 @@ function _playRound(session, picks) {
   const won  = bossHp <= 0
   const lost = !won && Object.values(partyHp).every(hp => hp <= 0)
   data.poisoned = [...poisoned]
+  data.sides    = Object.fromEntries(Object.entries(sides).map(([key, list]) => [key, tickSides(list)]))
   _dropCured(data, partyHp)
   return {
     partyActions, bossMove, log, won, lost, data,
@@ -399,7 +432,7 @@ async function _announceRound(roomCode, round, { partyActions, bossMove, log, wo
     round,
     partyActions,
     bossMove,
-    hpAfter: { boss: next.bossHp, bossMax: data.bossMax, party: next.partyHp, poisoned: next.data.poisoned, seq: next.data.seq },
+    hpAfter: { boss: next.bossHp, bossMax: data.bossMax, party: next.partyHp, poisoned: next.data.poisoned, sides: next.data.sides, seq: next.data.seq },
     log,
     won,
     lost,

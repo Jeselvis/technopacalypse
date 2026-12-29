@@ -188,6 +188,11 @@ HP carries through everything. Nobody is ever left at 0 on the map, because noth
 
 **Poison:** a boss move with `"poison": true` in `bosses.json` (the Landlord's Snake Sandwich) poisons whoever it hits, unless they dodge. It costs 20 HP a round in boss fights (`POISON` in both `Battle.js` and `battleHandler.js`) and 8 HP a step on the road, where it stops at 1 HP. Street fights pause it. It lasts after the fight, as `poisoned` on the party member in `gameState.js` and in presence. The cure is Cat Food and a Beer together: using either from the bag while somebody's poisoned uses up both (`poisonCure` in `items.json`, `_use` in `inventoryPanel.js`). One without the other only heals. It cures you first, then whoever else in the fight needs it, through `cleanse: true` on its `heal_one` effect. Getting knocked out also ends it; resting doesn't.
 
+**Items with a catch:** one upside, one catch, and the catch is always shown first (orange, in the bag and the shop). It's `catch: { text, effects[] }` on an item in `items.json`, or on its `poisonCure`. The effects run after the item's own `effect`, on whoever ate it, or on everyone with `party: true`. A `conditionalUse` match skips the catch: finding the right place is the reward. Beer has no catch, so there's always a safe pick.
+- `poison`: poisoned, as above.
+- `side_effect { kind, label, amount, rounds, party? }`: lasts some rounds of a boss fight. Kinds and all their maths are in `worker/src/sideEffects.js`, which the game imports too, so solo and shared fights can't drift apart. The list is `sides` on each fighter in `Battle.js`, on party members in `gameState.js`, and by key in `session_data`.
+- Used outside a boss fight, `buff_attack`, Crow Milk and side effects wait for the next one. If the upside does nothing there, the item's side effects don't either. `sides` end with the fight.
+
 ### Votes
 `votes.cast()` → `POST /api/vote` → saved in D1 → `vote:update`. About 2s after every player present agrees, Kevin chimes in and `vote:resolved` goes out. Rules that matter:
 - Count people, not connections: presence lists a player twice for a while after a rejoin.
