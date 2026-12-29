@@ -215,10 +215,10 @@ No code change required. Any unknown `action` value routes through `onAction` â†
 | `notify` | `text: string` | Shows a brief toast notification to the initiating player (not a character voice line) |
 | `remove_item` | `itemId: string` | Removes one copy of this item from shared inventory |
 | `tick_chaos` | `nodeId: string` | Increments hidden chaos counter at location (triggers boss after threshold) |
-| `trigger_boss` | `bossId: string` | Starts a boss fight. onArrive, onExplore, onAction and itemUsed reactions |
-| `encounter` | `mobs?: string[], win?: Effect[]` | onExplore, onAction and itemUsed reactions. Street fight for everyone at the location. `mobs`: who shows up (repeat an id to make it likelier; default is the location's usual crowd). `win`: applied if they win, include a dialog |
-| `open_up` | `id: string` | Sets something in motion for the whole party. Whatever has the condition `opened: id` can now happen, once. See Using items in places |
+| `trigger_boss` | `bossId: string` | Starts a boss fight. onArrive and onExplore |
+| `encounter` | `mobs?: string[], win?: Effect[]` | onExplore only. Street fight for everyone at the location. `mobs`: who shows up (repeat an id to make it likelier; default is the location's usual crowd). `win`: applied if they win, include a dialog |
 | `load_hidden_spot` | `spotId: string, effects: Effect[], notify: string` | Silently pre-loads a hidden hotspot with a payload; fires when player next discovers that spot |
+| `open_up` | `id: string` | Sets something in motion for the whole party. Whatever has the condition `opened: id` can now happen, once. See Using items in places |
 
 ### Locations
 
@@ -570,7 +570,7 @@ Using an item at a location can set something off. It's a `reactTo: "itemUsed"` 
 
 There are three ways it can go, and they can be mixed:
 
-**1. Right now.** Give the event `choices` (with `flavor`, `speaker`, `portrait`) or `effects`, exactly like an `onExplore` event. Fights and mini bosses work.
+**1. Right now.** Give the event `choices` (with `flavor`, `speaker`, `portrait`) or `effects`, exactly like an `onExplore` event. `encounter` and `trigger_boss` work here too.
 ```json
 {
   "id": "lotion_calls_the_lawyer",
