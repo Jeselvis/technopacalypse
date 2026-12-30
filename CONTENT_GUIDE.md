@@ -99,6 +99,10 @@ A short survival RPG set in the Sunny universe. The gang plus Kevin (the Waitres
     undiscovered?: string    // fires only while this secret location isn't on the map yet
     hasItem?: string         // fires only if party currently holds this item id
     opened?: string          // only once something has opened this up (see Using items in places)
+    during?: string          // like opened, but doesn't use it up: `cow` while Kevin's cow is around
+    notDuring?: string | string[]  // the opposite: `cow`, or `kevin_home` while he's away
+    minGold?: number         // party has at least this much. Put it on choices that cost money
+    maxInstallLevel?: number // what's set up here is at most this level
     itemId?: string          // reactTo: "itemUsed" only: which item
     bossId?: string          // reactTo: "bossDefeated" only: which boss
   }
@@ -206,7 +210,8 @@ No code change required. Any unknown `action` value routes through `onAction` â†
 | `damage_party` | `amount: number` | Damages all active party members |
 | `damage_member` | `target: string, amount: number` | Damages one character by id |
 | `stat_buff` | `target: string, stat: "attack"\|"speed", amount: number, expires: "next_rest"\|"next_combat"` | Buffs one character |
-| `add_party_member` | `memberId: string` | Adds a temporary party member |
+| `add_party_member` | `memberId: "cow"` | Kevin's cow joins, for the whole room |
+| `remove_party_member` | `memberId: "cow"` | She leaves, and Kevin stays |
 | `encounter_skip` | `count: number` | Skips next N encounters during travel |
 | `item_grant` | `itemId: string` | Adds item to shared inventory |
 | `random_item` | _(none)_ | Grants a random item from the pool |
@@ -460,6 +465,10 @@ Portraits are pre-rendered pixel art images. Only use portrait IDs from the tabl
 
 ```
 kevin_adopts_cow, dairy_complication_milk_bad, dairy_complication_kevin_lost,
+cow_milk, dairy_comp_union, dairy_gang_runs_it, dairy_inspector, dairy_robes,
+dairy_night_shift, dairy_cow_pie, dairy_vat_dive, dairy_skim, dairy_pasture,
+dairy_baron_portrait, dairy_pipes, dairy_free_samples, dairy_cow_stays,
+dairy_waste_pool_discover, paddy_comp_fire, paddy_comp_tab,
 franks_expansion, dairy_collect_income, paddys_collect_income,
 alley_sneaky, alley_weird,
 alley_explore_weird, alley_explore_sneaky, alley_explore_aggressive,

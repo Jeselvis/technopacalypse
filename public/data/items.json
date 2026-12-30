@@ -586,7 +586,7 @@
     ]
   },
   "bonnies_casserole": {
-    "name": "Bonnie's Casserole",
+    "name": "Millicent's Casserole",
     "icon": "icon_bonnies_casserole",
     "cost": 0,
     "description": "She made it herself. It smells like effort.",
@@ -672,7 +672,7 @@
           {
             "type": "dialog",
             "speaker": "deacon",
-            "text": "mac threw it. it worked. nobody is more surprised than mac."
+            "text": "i threw it. it worked. nobody is more surprised than me."
           }
         ],
         "notify": "Deacon threw the bird braid. -25 HP enemy."
@@ -742,7 +742,7 @@
           {
             "type": "dialog",
             "speaker": "paladin",
-            "text": "charlie identified it. he was right. i don't know how."
+            "text": "i identified it. i was right. i don't know how."
           }
         ],
         "notify": "Paladin knew exactly what it was."
@@ -955,5 +955,105 @@
         "notify": "The Bridge Doctor prescribes it. No questions asked."
       }
     ]
+  },
+  "milk_jar": {
+    "name": "Milk Jar",
+    "icon": "icon_mcpoyle_milk",
+    "cost": 45,
+    "description": "A big jar of Baron's milk. Heals the party 140 HP.",
+    "flavor": "The label says 'Baron's Dairy'. Under that it says 'Greenfield Dairy'. It's just tape.",
+    "effect": {
+      "type": "heal_party",
+      "amount": 140
+    },
+    "catch": {
+      "text": "Everyone's bloated: hits do 20% less for 2 rounds.",
+      "effects": [
+        {
+          "type": "side_effect",
+          "kind": "weak",
+          "label": "Bloated",
+          "amount": 20,
+          "rounds": 2,
+          "party": true
+        }
+      ]
+    },
+    "consumable": true,
+    "returnChance": 0.3,
+    "sellPrices": {
+      "paddy": 20,
+      "alley": 15,
+      "mall": 25,
+      "suburbs": 30,
+      "wildwood": 15,
+      "dairy": 10
+    }
+  },
+  "cream_brick": {
+    "name": "Cream Brick",
+    "icon": "icon_fight_milk",
+    "cost": 40,
+    "description": "Cream, but a brick. +35 attack for one battle.",
+    "flavor": "It's been in the back of the freezer since before the freezer.",
+    "effect": {
+      "type": "buff_attack",
+      "amount": 35,
+      "duration": "battle"
+    },
+    "catch": {
+      "text": "It takes both hands: boss hits do 25% more damage for 3 rounds.",
+      "effects": [
+        {
+          "type": "side_effect",
+          "kind": "exposed",
+          "label": "Both hands full",
+          "amount": 25,
+          "rounds": 3
+        }
+      ]
+    },
+    "consumable": true,
+    "returnChance": 0.4,
+    "sellPrices": {
+      "paddy": 15,
+      "alley": 20,
+      "mall": 18,
+      "suburbs": 15,
+      "dairy": 10
+    }
+  },
+  "lactose_potion": {
+    "name": "Lactose Potion",
+    "icon": "icon_wolf_cola",
+    "cost": 30,
+    "description": "+35 speed for one battle. You will want to be fast.",
+    "flavor": "Paladin drinks these straight. Nobody sits near Paladin.",
+    "effect": {
+      "type": "buff_speed",
+      "amount": 35,
+      "duration": "battle"
+    },
+    "catch": {
+      "text": "Your stomach knows: lose 12 HP a round for 3 rounds.",
+      "effects": [
+        {
+          "type": "side_effect",
+          "kind": "ache",
+          "label": "Lactose",
+          "amount": 12,
+          "rounds": 3
+        }
+      ]
+    },
+    "consumable": true,
+    "returnChance": 0.4,
+    "sellPrices": {
+      "paddy": 12,
+      "alley": 15,
+      "mall": 12,
+      "suburbs": 10,
+      "dairy": 8
+    }
   }
 }

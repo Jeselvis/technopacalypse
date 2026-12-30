@@ -88,8 +88,9 @@ export default class PartyStrip {
 
     if (!registry.get('kevinHere')) return people
     const kevin = this._person('Kevin', 'kevin', GS.getHp('kevin'), undefined, GS.isPoisoned('kevin'))
-    kevin.where = 'with you'
-    if (kevin.hp > 0) kevin.status = "says he's fine"
+    kevin.where = GS.kevinLeft() ? 'went home' : GS.hasCow() ? 'with the cow' : 'with you'
+    if (GS.kevinLeft()) kevin.status = 'had to deal with something'
+    else if (kevin.hp > 0) kevin.status = "says he's fine"
     return [...people, kevin]
   }
 

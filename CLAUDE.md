@@ -216,7 +216,7 @@ HP carries through everything. Nobody is ever left at 0 on the map, because noth
 - Worker code that runs after the response **must** use `ctx.waitUntil`. A bare `setTimeout` is dropped, which is what used to strand votes.
 
 ### Places
-`place:update { nodeId, chaos, cleared? }`, browser → room. Sent on every chaos tick and when a location's boss is beaten. `{ nodeId, revealed }` when somebody finds a secret location.
+`place:update { nodeId, chaos, cleared?, install?, controlled? }`, browser → room. Sent on every chaos tick and when a location's boss is beaten. `{ nodeId, revealed }` when somebody finds a secret location.
 
 **Saved for the room** (`src/lib/progress.js`, `worker/src/progressHandler.js`): chaos, location states, what's set up there, and once-only events, in `room_places (room_code, node_id, state, chaos, install)` and `room_events (room_code, event_id)`. Phones read their own game state and hand changes over:
 - Change a location in the game state, then call `places.share` from `progress.js` (not `ably.js`): it tells friends and saves. `savePlace` and `saveEvent` only save.
@@ -230,6 +230,8 @@ Party gold and inventory are shared per room, stored in D1. All mutations go thr
 **D1 tables:** `room_gold (room_code, gold)`, `room_inventory (room_code, item_id, qty)`, `room_location_items (room_code, node_id, item_id, qty)`, `shop_stock (item_id, qty)`.
 
 **Flow (buy/sell/use/drop):** browser → `POST /api/inventory/action` → Worker mutates D1 atomically → `ctx.waitUntil` broadcasts `inventory:sync` → all clients call `GS.applyInventorySync()`.
+
+**TAKE** in the shop (`buyback`) buys back something the party sold or dropped there, from `room_location_items`.
 
 **Shop buys:** client awaits `inventory:sync` (3s timeout) before re-rendering. If server rejects (insufficient gold, out of stock), error toast shown.
 
@@ -298,7 +300,7 @@ Simultaneous turns. Each player controls their own hero. Worker resolves combat,
 | `field:clear` | `{ fight, from, won }` |
 
 ### Not connected (still)
-`socket.js` sends nothing. Its hidden spot calls are replaced by `spot:found` in `progress.js`. The shop's TAKE button (`buyback`) has no server action, so it always fails.
+`socket.js` sends nothing. Its hidden spot calls are replaced by `spot:found` in `progress.js`.
 
 ### Auth flow
 1. POST `/api/auth/register` or `/api/auth/login` → JWT
@@ -411,7 +413,7 @@ Five tags: `weird` `sneaky` `aggressive` `defensive` `selfish`
 **Why moved from travel:** picking a scheme before you know what you'll find is backwards. Sunny formula: show up, see the situation, then decide your angle. Scheme at explore = motivated choice that colors what options appear in the encounter.
 
 ### Explore system (src/lib/locationMap.js, public/data/map.json) ✅ wired
-`action: "explore"` hotspot ("Stir Things Up") at: Alley, Mall, Suburbs, Ocean Shore (`wildwood`), Under the Bridge (`bridge`).
+`action: "explore"` hotspot ("Stir Things Up") at: Alley, Mall, Suburbs, Ocean Shore (`wildwood`), Under the Bridge (`bridge`), and the Dairy once it's beaten.
 
 Click → location panel closes → scheme panel → `_resolveExplore(node, schemePicked)`:
 1. `EventSystem.evaluate('onExplore')` collects every event that could happen here and `pickOutcome` (`src/systems/exploreMix.js`) picks **exactly one**.
@@ -455,7 +457,7 @@ Each location has a field boss — Sunny recurring character who shows up after 
 ### Node types on arrival
 - **Field node** (Alley, Mall, Suburbs): explore hotspot + travel options. Explore → scheme → encounter.
 - **Town node** (Ocean Shore / `wildwood`): rest + shop + explore hotspot
-- **Boss node** (The Dairy): arrival beat → boss fight starts
+- **Boss node** (The Dairy): boss fight starts on arrival until it's won (`_bossWaiting`), then it opens like any other location
 - **Post-boss**: dot stays, location state flips to `cleared`/`controlled`
 
 ### Open design questions
@@ -515,7 +517,7 @@ undiscovered → active → cleared → controlled
 - Frank immediately claims ownership. "This is mine now."
 - New name: "Frank's Dairy"
 - Shop unlocks: Milk Jar (big heal), Cream Brick (weapon), Lactose Potion (weird speed buff)
-- Passive: +40 gold every time party passes through
+- Setting up Baron's Dairy makes it `controlled`. Earns $40 a trip, shown on arrival with anything that went wrong (`showArrival`)
 - Event: "The Gang Runs the Dairy" — brief management chaos
 - Kevin found the cows and won't stop talking about them
 
@@ -536,20 +538,20 @@ Scheme tags picked at explore time (not travel) → resolve on that explore. No 
 | Suburbs | selfish | Dennis's childhood home — Dennis gets massive attack buff, everyone else gets nothing |
 | Ocean Shore | aggressive | Frank challenges someone. 50/50: rum ham found (big heal) OR Frank gets dunked |
 | Ocean Shore | weird | Charlie tries to eat something from the ocean. Random effect. |
-| Dairy (cleared) | selfish | "Frank's Expansion Plan" — pay 100 gold, passive income doubles |
-| Dairy (cleared) | weird | Kevin adopts a cow. Cow joins party temporarily. |
+| Dairy (with Baron's Dairy set up) | selfish | "Baron's Expansion Plan" — pay 100 gold, passive income doubles, once |
+| Dairy (cleared) | weird | Kevin adopts a cow, see Kevin's Cow |
 
 ---
 
 ## Kevin's Cow
 
-Triggered by Dairy (cleared) + weird scheme. Temporary party member.
+Kevin can adopt a cow at the beaten Dairy (Stir Things Up, `weird` angle: `kevin_adopts_cow`). She's called Sandy. Please don't tell Sandy.
 
-- No combat ability
-- Takes up one party slot in the brawl (another body to push/be pushed)
-- Kevin will not let it get hurt
-- If cow dies: Kevin leaves party temporarily (goes home with the cow's body)
-- Kevin returns at next town with a note: "had to deal with something. the cow is fine."
+- **Shared and saved** as `open:cow#n` / `shut:cow#n`, like anything set in motion with `open_up`. Ask `GS.hasCow()` and `GS.kevinLeft()`, never `partyEffects`.
+- **Street fights:** she wanders, can be shoved, can't fight, and only mobs can hurt her (`COW_HP` in `Field.js`). Kevin goes for whatever gets near her. The host moves her, same as Kevin. She waits outside boss fights.
+- **If she dies:** Kevin finishes the fight, then goes home (`open:kevin_home#n`): no map sprite, not in street fights. He's back with a note in chat at the next arrival (`arriveAt`), or right away if a boss fight starts, because boss fights need him.
+- **While she's around:** `cow_milk` sometimes gives a Milk Jar on arrival. `dairy_cow_stays` lets her go for good, and he can adopt again.
+- **Art:** `cow_*.png`, made with Spiral GPT Image 2.5 Sunburst. 320×320, scale 0.32: static, walk-L, walk-R (redrawn, not mirrored), dead. Five teats on purpose.
 
 ---
 

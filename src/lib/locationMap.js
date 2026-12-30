@@ -1,11 +1,12 @@
 import * as GS from './gameState.js'
 import { collect as collectInstallation, setup as setupInstallation } from '../systems/InstallationSystem.js'
-import { evaluate as evalEvents, applyChoiceEffects, shareEffects, isWaiting } from '../systems/EventSystem.js'
+import { evaluate as evalEvents, applyChoiceEffects, shareEffects, shareInstallation, isWaiting } from '../systems/EventSystem.js'
 import SocialEncounter from './socialEncounter.js'
 import { hiddenSpotActions } from './socket.js'
 import { inventoryActions } from './socket.js'
 import { chat } from './ably.js'
-import { savePlace, saveSince, saveOutcome, spots } from './progress.js'
+import { saveSince, saveOutcome, spots } from './progress.js'
+import { checkTransition } from '../systems/LocationSystem.js'
 import ShopOverlay from './shopOverlay.js'
 import paddysScreen from './paddysScreen.js'
 import wildwoodScreen from './wildwoodScreen.js'
@@ -343,6 +344,13 @@ export default class LocationMap {
     } else next?.()
   }
 
+  // What happened when the gang got here
+  showArrival(sceneEvents) {
+    const news = sceneEvents.map(e => e.type !== 'return_event' ? e
+      : { type: 'notify', text: `${e.title}. ${e.amount > 0 ? `+$${e.amount}` : 'no earnings.'}` })
+    if (news.some(e => e.type === 'dialog' || e.type === 'notify')) this._showEventResult(news, this._node.name)
+  }
+
   // You won the fight you started. Here's what you got out of it.
   showSpoils(effects) {
     const before      = GS.lootNow()
@@ -443,7 +451,11 @@ export default class LocationMap {
         break
       }
       case 'install': {
-        if (await setupInstallation(node.id, hs.installType)) { savePlace(node.id); saveSince(before) }
+        if (await setupInstallation(node.id, hs.installType)) {
+          checkTransition(node.id, 'gang_controls')
+          shareInstallation(node.id)
+          saveSince(before)
+        }
         this.refresh()
         break
       }

@@ -111,11 +111,11 @@
         "line": "Foxy screams at the entire party. It's a lot."
       },
       {
-        "name": "Frank's Friend",
+        "name": "Baron's Friend",
         "anim": "attack",
         "weight": 1,
         "damage": [0, 0],
-        "line": "Foxy mentions Frank. The Baron freezes up. Nobody moves for a full turn."
+        "line": "Foxy mentions the old days. The Baron freezes up. Nobody moves for a full turn."
       },
       {
         "name": "Another Rock",

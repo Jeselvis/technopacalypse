@@ -7,7 +7,11 @@
     "setupCost": { "gold": 0 },
     "incomePerTick": 40,
     "maxLevel": 2,
-    "complications": [],
+    "complications": [
+      { "id": "milk_went_bad", "chancePerTick": 0.08 },
+      { "id": "kevin_lost_in_dairy", "chancePerTick": 0.05 },
+      { "id": "cows_unionized", "chancePerTick": 0.06 }
+    ],
     "returnEvents": [
       { "weight": 0.20, "multiplier": 1.0,
         "title": "Normal dairy operations",
@@ -20,8 +24,8 @@
         "title": "Milk went bad",
         "text": "All of it. The smell is incredible. Baron says it was fine when he left." },
       { "weight": 0.12, "multiplier": 2.2,
-        "title": "Kevin's cow incident",
-        "text": "Kevin's cow got loose and walked into a farmers market. Someone bought it for an enormous amount of money. Kevin is devastated. The cow is fine. It's at a farm upstate.",
+        "title": "Cow incident",
+        "text": "One of the cows got loose and walked into a farmers market. Someone bought it for an enormous amount of money. Kevin is devastated. The cow is fine. It's at a farm upstate.",
         "itemGrants": ["fight_milk"] },
       { "weight": 0.12, "multiplier": 0.0,
         "title": "Health department",
@@ -31,11 +35,11 @@
         "text": "A family came in. All of them in robes. They bought a lot of milk. Warm milk. They were very specific about the temperature. They tipped in milk.",
         "itemGrants": ["mcpoyle_milk", "mcpoyle_milk"] },
       { "weight": 0.09, "multiplier": 0.6,
-        "title": "Fight Milk production",
+        "title": "Crow Milk production",
         "text": "Paladin snuck in and used the equipment for something. The dairy smells wrong. There are bottles of something labeled Crow Milk. Paladin says it's fine.",
         "itemGrants": ["fight_milk", "fight_milk"] },
       { "weight": 0.07, "multiplier": 1.0,
-        "title": "Fight Milk sold well",
+        "title": "Crow Milk sold well",
         "text": "Someone bought the Crow Milk. All of it. Cash. No questions. Baron is furious he wasn't consulted.",
         "itemGrants": ["fight_milk_case"] },
       { "weight": 0.06, "multiplier": 0.6,
@@ -54,7 +58,10 @@
     "setupCost": { "gold": 0 },
     "incomePerTick": 20,
     "maxLevel": 1,
-    "complications": [],
+    "complications": [
+      { "id": "bar_small_fire", "chancePerTick": 0.06 },
+      { "id": "bar_open_tab", "chancePerTick": 0.06 }
+    ],
     "returnEvents": [
       { "weight": 0.25, "multiplier": 1.0,
         "title": "Bar ran fine somehow",

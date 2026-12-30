@@ -5,7 +5,8 @@ import { makeActor, resizeActor, play, centreBody } from '../actors.js'
 import { mobPool, queueActor, queueField, registerAnims } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
 import { followScreen, fillRect } from '../lib/viewport.js'
-import { getActiveParty, updateMember, getChaosLevel, reviveParty, CRAWL_HP } from '../lib/gameState.js'
+import { getActiveParty, updateMember, getChaosLevel, reviveParty, CRAWL_HP, COW, KEVIN_HOME, hasCow, kevinLeft, isOpen, openingName, closingName } from '../lib/gameState.js'
+import { tellRoom } from '../lib/progress.js'
 import Joystick from '../lib/joystick.js'
 import FieldNet, { showOut } from '../lib/fieldNet.js'
 import { track } from '../lib/analytics.js'
@@ -25,6 +26,9 @@ const FRIENDLY_DMG    = 0.18
 const ENCOUNTER_KILLS = 8
 const STANDALONE_KILLS= 25
 const MOB_ATTACK_RANGE= 55
+const COW_HP          = 250
+const COW_ACCEL       = 500    // she'll get there
+const COW_GUARD       = 260    // how close a mob gets to her before Kevin has a problem with it
 
 // Attack hit window: first 75% of frames = active damage; last 25% = recovery bump
 const ATTACK_ACTIVE_FRAC = 0.75
@@ -54,11 +58,17 @@ export default class Field extends Phaser.Scene {
     this.events.once('shutdown', () => { this.net?.close(); this.net = null })
   }
 
+  // You, Kevin unless he went home, and his cow
+  _team() {
+    const team = getActiveParty().filter(p => p.id !== 'kevin' || !kevinLeft())
+    return hasCow() ? [...team, { id: COW, hp: COW_HP, maxHp: COW_HP }] : team
+  }
+
   // This phone runs the mobs, Kevin and the score. Always true when playing alone.
   get hosting() { return !this.net || this.net.hosting }
 
   preload() {
-    queueField(this, [...getActiveParty().map(p => p.id), ...this.friends], this.nodeId, this.chaos, this.pool)
+    queueField(this, [...this._team().map(p => p.id), ...this.friends], this.nodeId, this.chaos, this.pool)
     for (const key of ['joystick_base', 'joystick_knob', 'attack_btn_idle', 'attack_btn_pressed'])
       if (!this.textures.exists(key)) this.load.image(key, `assets/${key}.webp`)
     showLoading(this)
@@ -95,6 +105,8 @@ export default class Field extends Phaser.Scene {
 
     this.kevinRetarget = 0
     this.kevinGoal     = { x: this.mid.x, y: this.mid.y }
+    this.cowRetarget   = 0
+    this.cowGoal       = { ...this.mid }
 
     // Joystick + attack button
     this.joystick = new Joystick(this, {
@@ -143,6 +155,7 @@ export default class Field extends Phaser.Scene {
       }
       this.updateShadows()
       if (this.kevinGoal) this.kevinGoal = { ...this.mid }
+      if (this.cowGoal)   this.cowGoal   = { ...this.mid }
     }
     this._layoutUI()
     this._layoutOutro()
@@ -170,10 +183,10 @@ export default class Field extends Phaser.Scene {
   // ── Setup ──────────────────────────────────────────────────────────────────
 
   buildPlayers(heroId) {
-    const party  = getActiveParty()
+    const party  = this._team()
 
     party.forEach(member => {
-      const angle = member.id === 'kevin' ? Math.PI : [0, 1.5, 0.5, 0.75][this.slot % 4] * Math.PI
+      const angle = member.id === COW ? Math.PI * 1.25 : member.id === 'kevin' ? Math.PI : [0, 1.5, 0.5, 0.75][this.slot % 4] * Math.PI
       const x = this.mid.x + Math.cos(angle) * 110 * this.size
       const y = this.mid.y + Math.sin(angle) * 80 * this.size
       const s = makeActor(this, member.id, x, y)
@@ -190,6 +203,8 @@ export default class Field extends Phaser.Scene {
       s.maxHp      = member.maxHp
       s.isLocal    = member.id === heroId
       s.isKevin    = member.id === 'kevin'
+      s.isCow      = member.id === COW
+      if (s.isCow) s.body.setMass(3)
       s.isDown     = false
       s.attackPhase = 'none'  // 'active' | 'recovery' | 'none'
 
@@ -333,7 +348,7 @@ export default class Field extends Phaser.Scene {
   // ── Collision handlers ─────────────────────────────────────────────────────
 
   onPlayerMobCollide(player, mob) {
-    if (mob.isDying) return
+    if (mob.isDying || player.isCow) return   // she isn't a fighter
     const spd = Math.hypot(player.body.velocity.x, player.body.velocity.y)
     const ang = Math.atan2(mob.y - player.y, mob.x - player.x)
 
@@ -386,6 +401,7 @@ export default class Field extends Phaser.Scene {
   }
 
   onPlayerPlayerCollide(a, b) {
+    if (a.isCow || b.isCow) return   // shoving her is fine. nobody hurts her.
     const spdA = Math.hypot(a.body.velocity.x, a.body.velocity.y)
     const spdB = Math.hypot(b.body.velocity.x, b.body.velocity.y)
     // Faster mover damages slower one slightly
@@ -401,6 +417,7 @@ export default class Field extends Phaser.Scene {
 
     this.moveLocalPlayer()
     this.updateKevin(dt)
+    this.updateCow(dt)
     this.updateRemote(dt)
     this.updateMobs(dt)
     this.updateAttackState()
@@ -411,8 +428,8 @@ export default class Field extends Phaser.Scene {
     if (!this.hosting) return
     if (this.kills >= this.target) return this._endFight(true)
 
-    // Lost once every player is down. Kevin doesn't count. Give the last one time to fall over.
-    if (!this.players.every(p => p.isDown || p.isKevin)) this.downSince = null
+    // Lost once every player is down. Kevin and the cow don't count. Give the last one time to fall over.
+    if (!this.players.every(p => p.isDown || p.isKevin || p.isCow)) this.downSince = null
     else if (this.time.now - (this.downSince ??= this.time.now) > 2800) this._endFight(false)
   }
 
@@ -460,6 +477,9 @@ export default class Field extends Phaser.Scene {
       }
     }
 
+    const threat = this._cowThreat()
+    if (threat) this.kevinGoal = { x: threat.x, y: threat.y }
+
     const dx  = this.kevinGoal.x - kevin.x
     const dy  = this.kevinGoal.y - kevin.y
     const len = Math.hypot(dx, dy) || 1
@@ -471,6 +491,43 @@ export default class Field extends Phaser.Scene {
       kevin._facingRight = dx > 0
       if (!this.anims.exists('kevin:walk_right')) kevin.setFlipX(dx < 0)
     }
+  }
+
+  // The mob bothering the cow the most
+  _cowThreat() {
+    const cow = this.players.find(p => p.isCow && !p.isDown)
+    if (!cow) return null
+    const far = mob => Math.hypot(mob.x - cow.x, mob.y - cow.y)
+    const [mob] = this.mobs.getChildren().filter(m => m.active && !m.isDying).sort((a, b) => far(a) - far(b))
+    return mob && far(mob) < COW_GUARD * this.size ? mob : null
+  }
+
+  // She wanders. That's all she does.
+  updateCow(dt) {
+    const cow = this.players.find(p => p.isCow)
+    if (!cow || cow.isDown || !this.hosting || this.countdownActive) return
+    this.cowRetarget -= dt
+    if (this.cowRetarget <= 0) {
+      this.cowRetarget = 3 + Math.random() * 3
+      const st = this.street
+      this.cowGoal = { x: Phaser.Math.Between(st.x1 + 60, st.x2 - 60), y: Phaser.Math.Between(st.y1 + 20, st.y2 - 20) }
+    }
+    const dx = this.cowGoal.x - cow.x, dy = this.cowGoal.y - cow.y
+    const len = Math.hypot(dx, dy)
+    if (len < 30 * this.size) return cow.body.setAcceleration(0, 0)
+    // Slow, but a shove still sends her flying
+    const slow = Math.hypot(cow.body.velocity.x, cow.body.velocity.y) < 80
+    cow.body.setAcceleration(slow ? dx / len * COW_ACCEL : 0, slow ? dy / len * COW_ACCEL : 0)
+    cow._facingRight = dx > 0
+  }
+
+  // Kevin finishes the fight, then takes her home. He's back at the next place (Map.arriveAt).
+  _cowDied() {
+    if (this.hosting && isOpen(COW)) {   // one phone tells the room
+      tellRoom(closingName(COW))
+      tellRoom(openingName(KEVIN_HOME))
+    }
+    this.encounterText?.setText('kevin saw that.')
   }
 
   updateMobs(dt) {
@@ -579,6 +636,7 @@ export default class Field extends Phaser.Scene {
     player.memberHp = 0
     if (player.body) player.body.enable = false
     if (player.shadow) this.tweens.add({ targets: player.shadow, alpha: 0, duration: 300 })
+    if (player.isCow) this._cowDied()
 
     if (this.anims.exists(`${player.memberId}:defeated`)) {
       play(player, player.memberId, 'defeated')
@@ -626,12 +684,13 @@ export default class Field extends Phaser.Scene {
 
   // ...and, from the host, everything else
   describeStreet() {
-    const kevin = this.players.find(p => p.isKevin)
+    const tell  = p => p && { at: this._toStreet(p), hp: Math.ceil(p.memberHp), right: !!p._facingRight, down: p.isDown }
     const mobs  = this.mobs.getChildren().filter(m => !m.isDying)
     return {
       kills: this.kills,
       live:  !this.countdownActive,
-      kevin: kevin && { at: this._toStreet(kevin), hp: Math.ceil(kevin.memberHp), right: !!kevin._facingRight, down: kevin.isDown },
+      kevin: tell(this.players.find(p => p.isKevin)),
+      cow:   tell(this.players.find(p => p.isCow)),
       mobs:  mobs.map(m => [m.mobId, m.mobType, ...this._toStreet(m), +m.hp.toFixed(2), m.state === 'attack' ? 1 : 0])
     }
   }
@@ -690,16 +749,17 @@ export default class Field extends Phaser.Scene {
     this._layoutUI()
   }
 
-  updateStreet({ kills, live, kevin: k, mobs }) {
+  updateStreet({ kills, live, kevin, cow, mobs }) {
     this.kills = kills
     if (live) this.skipCountdown = true   // the host is already swinging
 
-    const kevin = this.players.find(p => p.isKevin)
-    if (kevin && k && !kevin.isDown) {
-      ;[kevin.net.x, kevin.net.y] = k.at
-      kevin.memberHp     = k.hp
-      kevin._facingRight = k.right
-      if (k.down) this.downPlayer(kevin)
+    for (const p of this.players.filter(p => p.isKevin || p.isCow)) {
+      const now = p.isCow ? cow : kevin
+      if (!now || p.isDown) continue
+      ;[p.net.x, p.net.y] = now.at
+      p.memberHp     = now.hp
+      p._facingRight = now.right
+      if (now.down) this.downPlayer(p)
     }
 
     const here = new Map(this.mobs.getChildren().filter(m => !m.isDying).map(m => [m.mobId, m]))
@@ -725,14 +785,13 @@ export default class Field extends Phaser.Scene {
     }
   }
 
-  // Started, joined, or taken over: sort out who moves Kevin and the mobs
+  // Started, joined, or taken over: sort out who moves Kevin, his cow and the mobs
   hostChanged() {
-    const kevin = this.players.find(p => p.isKevin)
-    if (kevin && !kevin.isDown) {
-      const [x, y] = this._toStreet(kevin)
-      kevin.net = this.hosting ? null : { x, y, speed: 0 }
-      kevin.body.enable = this.hosting
-      if (this.hosting) kevin.body.reset(kevin.x, kevin.y)
+    for (const p of this.players.filter(p => (p.isKevin || p.isCow) && !p.isDown)) {
+      const [x, y] = this._toStreet(p)
+      p.net = this.hosting ? null : { x, y, speed: 0 }
+      p.body.enable = this.hosting
+      if (this.hosting) p.body.reset(p.x, p.y)
     }
     for (const mob of [...this.mobs.getChildren()]) {
       if (mob.isDying) continue
@@ -817,7 +876,7 @@ export default class Field extends Phaser.Scene {
     this.fightId = this.net?.id
     if (this.net) showOut()
     this.net?.close()
-    this.players.filter(p => !p.isPeer).forEach(p => {
+    this.players.filter(p => !p.isPeer && !p.isCow).forEach(p => {
       // Survived: downed members crawl back with 1 HP. Lost: keep 0.
       const hp = (survived && p.isDown) ? 1 : Math.max(0, Math.ceil(p.memberHp))
       updateMember(p.memberId, { hp, alive: hp > 0, ...(p.isDown && { poisoned: false }) })

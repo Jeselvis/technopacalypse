@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import { chat, votes, presence, inventory as ablyInventory, battle as ablyBattle, places, gang } from '../lib/ably.js'
-import { restoreProgress, spots } from '../lib/progress.js'
+import { restoreProgress, spots, saveEvent, tellRoom } from '../lib/progress.js'
 import { fetchInventory } from '../lib/api.js'
 import { newFight, announce, watchFights } from '../lib/fieldNet.js'
 import { setChatRoomCode, setChatHero, kevinMessage, KEVIN_ID } from '../lib/chatPanel.js'
@@ -13,7 +13,7 @@ import { initReactiveEvents, refillHiddenSpots } from '../systems/EventBus.js'
 import { hiddenSpotActions } from '../lib/socket.js'
 import { checkTransition } from '../systems/LocationSystem.js'
 import { tick as installTick } from '../systems/InstallationSystem.js'
-import { queueImage, queueFrames, queueField } from '../lib/assets.js'
+import { queueImage, queueStatic, queueFrames, queueField } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
 import { openPhoneDialog, make } from '../lib/phoneDialog.js'
 import * as GS from '../lib/gameState.js'
@@ -45,6 +45,7 @@ export default class Map extends Phaser.Scene {
     const here = this.registry.get('currentNode') ?? this.cache.json.get('map').start
     queueImage(this, 'bg_map')
     queueImage(this, 'bg_' + here)
+    queueStatic(this, GS.COW)
     for (const id of Object.keys(this.cache.json.get('sprites')))
       if (id.startsWith('icon_')) queueImage(this, id)
     showLoading(this)
@@ -609,6 +610,11 @@ export default class Map extends Phaser.Scene {
   }
 
   _buildPartySprites() {
+    this._kevin = this._cow = null
+    const sync = () => this._syncKevin()
+    GS.onChange(sync)
+    this.events.once('shutdown', () => GS.offChange(sync))
+
     const heroId = this.registry.get('heroId') ?? 'paladin'
     const tex    = `${heroId}_static`
 
@@ -651,14 +657,33 @@ export default class Map extends Phaser.Scene {
     kevinMessage(Phaser.Utils.Array.GetRandom(lines))
   }
 
-  // His sprite, next to yours
+  // His sprite, next to yours, and his cow behind him
   _addKevin() {
-    const tex   = 'kevin_static'
-    if (this.textures.exists(tex)) {
-      this.partyDot?.add(this._world(this.add.image(PARTY_GAP, 0, tex).setScale(PARTY_SCALE).setOrigin(0.5, 1)))
-    } else {
-      this.partyDot?.add(this._world(this.add.circle(PARTY_GAP, -4, 4, 0x7a6a9a)))
+    const stand = (id, x) => {
+      const tex = id + '_static'
+      const s = this._world(this.textures.exists(tex)
+        ? this.add.image(x, 0, tex).setScale(PARTY_SCALE).setOrigin(0.5, 1)
+        : this.add.circle(x, -4, 4, 0x7a6a9a))
+      this.partyDot.add(s)
+      return s
     }
+    this._kevin ??= stand('kevin', PARTY_GAP)
+    this._cow   ??= stand(GS.COW, PARTY_GAP * 3)
+    this._syncKevin()
+  }
+
+  // He goes home for a while if his cow dies
+  _syncKevin() {
+    this._kevin?.setVisible(!GS.kevinLeft())
+    this._cow?.setVisible(GS.hasCow() && !GS.kevinLeft())
+  }
+
+  _kevinReturns() {
+    kevinMessage(Phaser.Utils.Array.GetRandom([
+      'had to deal with something. the cow is fine.',
+      "sorry. had to deal with something. she's fine. she's at a farm.",
+      "i'm back. the cow is fine. i don't want to talk about the cow.",
+    ]))
   }
 
   drawUI() {
@@ -767,7 +792,8 @@ export default class Map extends Phaser.Scene {
       return
     }
     if (this.panelOpen) return
-    const type = { town: 'Town', field: 'Encounter area', boss: '⚠ Boss' }[node.type] ?? ''
+    const type = node.type === 'boss' && !this._bossWaiting(node) ? "Baron says it's his"
+      : { town: 'Town', field: 'Encounter area', boss: '⚠ Boss' }[node.type] ?? ''
     this.hintText.setText(`${node.name}  —  ${type}  · click to vote`)
   }
 
@@ -833,10 +859,13 @@ export default class Map extends Phaser.Scene {
   }
 
   // A friend stirred something up, beat a location's boss, or found a secret one
-  _placeChanged({ nodeId, chaos, cleared, revealed }) {
+  _placeChanged({ nodeId, chaos, cleared, revealed, install, controlled }) {
     if (revealed) return this._reveal(nodeId)
     GS.setChaosLevel(nodeId, chaos)
     if (cleared && checkTransition(nodeId, 'boss_cleared') === 'cleared') this.updateNodeStates()
+    if (install) GS.takeInstallation(nodeId, install)
+    if (controlled) checkTransition(nodeId, 'gang_controls')
+    if (install && nodeId === this.currentNode) this.locationPanel.relayout()
   }
 
   _reveal(nodeId) {
@@ -1075,6 +1104,7 @@ export default class Map extends Phaser.Scene {
     this.updateNodeStates()
     this._prefetch()
     presence.share({ location: node.name, trip: null, node: nodeId, leg })
+    if (GS.kevinLeft()) this._catchUp()   // he's probably back with the others
     this.hintText.setText(`the gang's at ${node.name}. now you are too.`)
   }
 
@@ -1316,6 +1346,11 @@ export default class Map extends Phaser.Scene {
     if (this._battling) return
     this._battling = true
     this._closePanels()
+    // Nobody fights a boss without Kevin
+    if (GS.kevinLeft()) {
+      tellRoom(GS.closingName(GS.KEVIN_HOME))
+      this._kevinReturns()
+    }
     const taken = this._members.filter(m => m.clientId !== this.registry.get('userId')).map(m => m.data?.heroId)
     this._whenLoaded(() => {
       this._kevinArrives()   // he's in the fight, so he has to have shown up
@@ -1336,6 +1371,7 @@ export default class Map extends Phaser.Scene {
   // Called by Field scene when combat ends
   resumeTravel({ path, idx, targetId, survived, fight }) {
     // If a friend started one at the same moment and we ended up in theirs, they get paid
+    if (GS.kevinLeft()) this.hintText.setText('kevin took the cow and went home. he said he was fine.')
     const spoils = (!fight || fight === this._spoils?.fight) && this._spoils?.win
     this._fight = this._spoils = null
     // Sat looking at the painting while everyone else walked on
@@ -1392,6 +1428,14 @@ export default class Map extends Phaser.Scene {
     // Tick installations (income + complication rolls)
     await installTick()
 
+    if (GS.kevinLeft()) {
+      // Friends arriving with you close it on their own phones, so everyone gets the note
+      const back = GS.closingName(GS.KEVIN_HOME)
+      GS.markEventTriggered(back)
+      saveEvent(back)
+      this._kevinReturns()
+    }
+
     // Fire arrival events (scheme resolution, complication notices, etc.)
     const sceneEvents = await evalEvents('onArrive', { nodeId, heroId: this.registry.get('heroId'), trip: this._tripId })
     this._handleSceneEvents(sceneEvents)
@@ -1404,7 +1448,7 @@ export default class Map extends Phaser.Scene {
     this._bossAhead = null
     if (ahead?.nodeId === nodeId && Date.now() - ahead.at < 60_000) {
       this._startBattle(heroId, ahead.bossId, true)
-    } else if (node.type === 'boss') {
+    } else if (this._bossWaiting(node)) {
       // Brief pause before launching battle
       this.time.delayedCall(800, async () => {
         // Late: they may have started, or even finished. Only start it ourselves if we can't tell.
@@ -1412,8 +1456,12 @@ export default class Map extends Phaser.Scene {
       })
     } else {
       this._openPanel(node)
+      if (!sceneEvents.some(e => e.type === 'trigger_boss')) this.locationPanel.showArrival(sceneEvents)
     }
   }
+
+  // Boss locations start the fight when you walk in, until it's won
+  _bossWaiting(node) { return node.type === 'boss' && GS.getLocationState(node.id) === 'active' }
 
   _handleSceneEvents(events) {
     const lines = events

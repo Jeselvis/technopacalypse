@@ -277,7 +277,7 @@
           "condition": "locationCleared",
           "confirm": {
             "title": "Baron's Dairy",
-            "body": "Baron claims the dairy. It earns $40 per step.\nBaron insists this was always his plan."
+            "body": "Baron claims the dairy. It earns $40 every trip you take.\nBaron insists this was always his plan."
           }
         },
         {
@@ -302,6 +302,22 @@
           "label": "Dairy Shop",
           "action": "shop",
           "condition": "locationCleared"
+        },
+        {
+          "id": "explore",
+          "hx": 0.5,
+          "hy": 0.68,
+          "label": "Stir Things Up",
+          "action": "explore",
+          "condition": "locationCleared"
+        },
+        {
+          "id": "dairy_waste_pool",
+          "hx": 0.8,
+          "hy": 0.68,
+          "label": "The Green Pool",
+          "action": "discover",
+          "hidden": true
         }
       ]
     }

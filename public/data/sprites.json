@@ -137,6 +137,16 @@
       { "id": "drag", "file": "kevin-drag.webp", "width": 496 }
     ]
   },
+  "cow": {
+    "staticFile": "cow_static.webp",
+    "walkFile": "cow_walk.webp",
+    "walkRightFile": "cow_walk_right.webp",
+    "deadFile": "cow_dead.webp",
+    "frameWidth": 320,
+    "frameHeight": 320,
+    "scale": 0.32,
+    "anims": {}
+  },
   "milk": {
     "file": "milk-attack.webp",
     "staticFile": "milk-static.webp",

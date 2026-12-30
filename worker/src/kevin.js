@@ -25,7 +25,7 @@ const LINES = {
 
 // Item-specific confession openers. {item} gets replaced with the item name.
 const THEFT_ITEM_LINES = {
-  rum_ham:   "ok so i took the rum ham. frank said it was his anyway but it wasn't frank's so that logic fell apart pretty fast. i'm really sorry",
+  rum_ham:   "ok so i took the rum ham. baron said it was his anyway but it wasn't baron's so that logic fell apart pretty fast. i'm really sorry",
   beer:      "i have to come clean. i drank the beers. all of them. separately. over like an hour. i panicked and i'm not sure why. i'm sorry",
   spray_tan: "confession: i used the spray tan. i have a thing tomorrow and i thought it would help. it did not help. the color is wrong. i'm sorry",
   blowout:   "ok i used the blowout. i know. my hair looked incredible for about forty minutes and then it rained and now it doesn't. i'm really sorry",
