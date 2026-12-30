@@ -44,6 +44,16 @@ export function queueImage(scene, id) {
   if (c?.file && !scene.textures.exists(id)) scene.load.image(id, `assets/${c.file}`)
 }
 
+// Backgrounds with moving people in them have a few pictures to fade between ("frames" in
+// sprites.json). Returns their texture names, or nothing if this one stands still.
+export const frameKeys = (scene, id) => (config(scene, id)?.frames ?? []).map((_, i) => `${id}_frame${i}`)
+
+export function queueFrames(scene, id) {
+  frameKeys(scene, id).forEach((key, i) => {
+    if (!scene.textures.exists(key)) scene.load.image(key, `assets/${config(scene, id).frames[i]}`)
+  })
+}
+
 // Just the standing picture — enough for the hero picker and the map
 export function queueStatic(scene, id) {
   const c = config(scene, id)

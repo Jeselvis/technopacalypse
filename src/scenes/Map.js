@@ -13,7 +13,7 @@ import { initReactiveEvents, refillHiddenSpots } from '../systems/EventBus.js'
 import { hiddenSpotActions } from '../lib/socket.js'
 import { checkTransition } from '../systems/LocationSystem.js'
 import { tick as installTick } from '../systems/InstallationSystem.js'
-import { queueImage, queueField } from '../lib/assets.js'
+import { queueImage, queueFrames, queueField } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
 import { openPhoneDialog, make } from '../lib/phoneDialog.js'
 import * as GS from '../lib/gameState.js'
@@ -133,10 +133,11 @@ export default class Map extends Phaser.Scene {
     if (!this.traveling) this._frameMap()   // there may be more places to go
   }
 
-  // While you look at the map, fetch what's probably next: a fight here, then
-  // the other locations' art.
+  // While you look at the map, fetch what's probably next: this location's moving
+  // background, a fight here, then the other locations' art.
   _prefetch() {
     const party = GS.getActiveParty().map(p => p.id)
+    queueFrames(this, 'bg_' + this.currentNode)
     queueField(this, party, this.currentNode, GS.getChaosLevel(this.currentNode))
     for (const node of this.mapData.nodes) queueImage(this, 'bg_' + node.id)
     this.load.start()

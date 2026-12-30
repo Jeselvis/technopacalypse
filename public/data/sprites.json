@@ -452,10 +452,12 @@
     "file": "bg-map.webp"
   },
   "bg_paddy": {
-    "file": "bg_paddy.webp"
+    "file": "bg_paddy.webp",
+    "frames": ["paddys_1.webp", "paddys_2.webp", "paddys_3.webp"]
   },
   "bg_alley": {
-    "file": "bg_alley.webp"
+    "file": "bg_alley.webp",
+    "frames": ["alley_1.webp", "alley_2.webp", "alley_3.webp"]
   },
   "bg_battle_alley": {
     "file": "bg_battle_alley.webp"
@@ -476,19 +478,24 @@
     "file": "bg_battle_dairy.webp"
   },
   "bg_mall": {
-    "file": "bg_mall.webp"
+    "file": "bg_mall.webp",
+    "frames": ["mall_1.webp", "mall_2.webp", "mall_3.webp"]
   },
   "bg_suburbs": {
-    "file": "bg_suburbs.webp"
+    "file": "bg_suburbs.webp",
+    "frames": ["suburbs_1.webp", "suburbs_2.webp", "suburbs_3.webp"]
   },
   "bg_wildwood": {
-    "file": "bg_wildwood.webp"
+    "file": "bg_wildwood.webp",
+    "frames": ["wildwood_1.webp", "wildwood_2.webp", "wildwood_3.webp"]
   },
   "bg_dairy": {
-    "file": "bg_dairy.webp"
+    "file": "bg_dairy.webp",
+    "frames": ["dairy_1.webp", "dairy_2.webp", "dairy_3.webp"]
   },
   "bg_bridge": {
-    "file": "bg_bridge.webp"
+    "file": "bg_bridge.webp",
+    "frames": ["bridge_1.webp", "bridge_2.webp", "bridge_3.webp"]
   },
   "bg_battle_bridge": {
     "file": "bg_battle_bridge.webp"

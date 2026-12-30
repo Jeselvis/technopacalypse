@@ -75,6 +75,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 ## Sprite system
 
 - `sprites.json` drives everything. Boot.js loads only the heroes' standing pictures; each scene queues the rest in `preload()` via `src/lib/assets.js`, and Map fetches the likely next fight and location art in the background. A scene that shows new art must queue it, or it falls back to a placeholder box.
+- `frames` (on a `bg_<location>`): pictures the location page fades between, so the place looks alive (`_playArt` in `locationMap.js`). `file` is the still one shown until they've loaded. They must be the same size and layout as `file`.
 - `file`: attack spritesheet → loaded as `id` texture
 - `staticFile`: standing image → loaded as `id_static` texture
 - `deadFile`: death spritesheet → loaded as `id_dead`, registered as `id:defeated` anim (plays once)

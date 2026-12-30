@@ -14,7 +14,7 @@ import mallScreen from './mallScreen.js'
 import suburbsScreen from './suburbsScreen.js'
 import dairyScreen from './dairyScreen.js'
 import bridgeScreen from './bridgeScreen.js'
-import { queueImage } from './assets.js'
+import { queueImage, queueFrames, frameKeys } from './assets.js'
 import { isTouch, viewRect, COVER } from './viewport.js'
 import { openPhoneDialog, make } from './phoneDialog.js'
 
@@ -25,6 +25,10 @@ const IMG_H = 540
 // Touch layout — art fills the page, with room for the title and buttons
 const HEAD_H = 72
 const FOOT_H = 88
+
+// Moving backgrounds: how long each picture stays, and how long the next takes to fade in
+const FRAME_MS = 2800
+const FADE_MS  = 600
 
 export default class LocationMap {
   constructor(scene) {
@@ -75,10 +79,36 @@ export default class LocationMap {
   _loadArt(node) {
     const { load, textures } = this.scene
     const key = 'bg_' + node.id
-    if (textures.exists(key)) return
-    load.once('filecomplete-image-' + key, () => { if (this._node === node) this.relayout() })
+    const missing = frameKeys(this.scene, key).filter(k => !textures.exists(k))
+    if (textures.exists(key) && !missing.length) return
+    if (!textures.exists(key)) load.once('filecomplete-image-' + key, () => { if (this._node === node) this.relayout() })
+    for (const k of missing) load.once('filecomplete-image-' + k, () => { if (this._node === node) this._playArt(node) })
     queueImage(this.scene, key)
+    queueFrames(this.scene, key)
     load.start()
+  }
+
+  // Fade between the location's pictures so the place looks alive. Does nothing until all of
+  // them are here; the still picture shows until then.
+  _playArt(node) {
+    const { scene, _art: art, _area: area } = this
+    const keys = frameKeys(scene, 'bg_' + node.id)
+    if (!art?.active || art.playing || !keys.length || !keys.every(k => scene.textures.exists(k))) return
+    art.playing = true
+
+    const frames = keys.map(k => scene.add.image(area.x + area.w / 2, area.y + area.h / 2, k)
+      .setDisplaySize(area.w, area.h).setAlpha(0))
+    art.add(frames)
+
+    let now = 0
+    frames[0].setAlpha(1)
+    const timer = scene.time.addEvent({ delay: FRAME_MS, loop: true, callback: () => {
+      now = (now + 1) % frames.length
+      // The old picture stays put underneath, so the page never dims
+      art.bringToTop(frames[now].setAlpha(0))
+      scene.tweens.add({ targets: frames[now], alpha: 1, duration: FADE_MS })
+    } })
+    art.once('destroy', () => timer.remove())
   }
 
   // Where the location art goes, in UI coordinates
@@ -117,15 +147,18 @@ export default class LocationMap {
     if (!touch) backdrop.on('pointerdown', () => this.close())
     objs.push(backdrop)
 
-    // Background image or dark fill
+    // Background image or dark fill, with the moving pictures on top once they're loaded
+    const art = this._art = scene.add.container(0, 0)
+    objs.push(art)
     const bgKey = 'bg_' + node.id
     if (scene.textures.exists(bgKey)) {
       const img = scene.add.image(midX, midY, bgKey)
         .setDisplaySize(area.w, area.h)
-      objs.push(img)
+      art.add(img)
     } else {
-      objs.push(scene.add.rectangle(midX, midY, area.w, area.h, 0x0d0716))
+      art.add(scene.add.rectangle(midX, midY, area.w, area.h, 0x0d0716))
     }
+    this._playArt(node)
 
     // Panel absorber — blocks backdrop from firing on clicks within the panel area
     const absorber = scene.add.zone(midX, midY, area.w, area.h).setInteractive()
