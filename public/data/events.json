@@ -6546,5 +6546,213 @@
         "text": "that's where i put that. a whole case. i forgot we had a floor."
       }
     ]
+  },
+  {
+    "id": "mall_denim_window",
+    "trigger": "onExplore",
+    "kind": "social",
+    "conditions": {
+      "nodeId": "mall"
+    },
+    "flavor": "The jeans store closed years ago. One mannequin is still in the window. It's a chicken. It has no head. The jeans fit perfectly.",
+    "choices": [
+      {
+        "label": "Take the chicken.",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "denim_chicken"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "he was just standing there. dressed for work. i said come on, buddy, you're with us now."
+          }
+        ]
+      },
+      {
+        "label": "Godling needs to know who did the tailoring.",
+        "effects": [
+          {
+            "type": "stat_buff",
+            "target": "godling",
+            "stat": "attack",
+            "amount": 20,
+            "expires": "next_combat"
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "that chicken has no head and it's the second best looking thing in this mall. i feel sharp. i feel challenged."
+          }
+        ]
+      },
+      {
+        "label": "Smash the window. Take two.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "mall"
+          },
+          {
+            "type": "damage_party",
+            "amount": 15
+          },
+          {
+            "type": "item_grant",
+            "itemId": "denim_chicken"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "denim_chicken"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "there was a second one in the back. it was on break. the door was open, by the way. the whole time."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alley_meat_cube_find",
+    "trigger": "onExplore",
+    "kind": "find",
+    "conditions": {
+      "nodeId": "alley"
+    },
+    "effects": [
+      {
+        "type": "item_grant",
+        "itemId": "meat_cube"
+      },
+      {
+        "type": "dialog",
+        "speaker": "baron",
+        "text": "somebody left a cube of meat on a crate. perfect corners. still warm. you don't ask questions about a cube like that. you put it in your coat."
+      }
+    ]
+  },
+  {
+    "id": "chicken_goes_to_the_mall",
+    "reactTo": "itemUsed",
+    "conditions": {
+      "itemId": "denim_chicken",
+      "nodeId": "mall"
+    },
+    "flavor": "You stand the chicken up by the fountain. A crowd forms. Someone asks who it's wearing. Someone else asks if it's hiring.",
+    "choices": [
+      {
+        "label": "Put on a fashion show.",
+        "effects": [
+          {
+            "type": "gold_gain",
+            "amount": 70
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "they threw money. at the chicken. i did the walk right behind it and a man asked me to move."
+          }
+        ]
+      },
+      {
+        "label": "Challenge the mannequins.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "mall"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "i said our chicken could take any one of them. it turns out some of them were just people standing still."
+          },
+          {
+            "type": "encounter",
+            "win": [
+              {
+                "type": "item_grant",
+                "itemId": "denim_chicken"
+              },
+              {
+                "type": "item_grant",
+                "itemId": "food_court_haul"
+              },
+              {
+                "type": "dialog",
+                "speaker": "deacon",
+                "text": "the chicken didn't move once. total discipline. i've learned so much from him."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cube_in_the_alley",
+    "reactTo": "itemUsed",
+    "conditions": {
+      "itemId": "meat_cube",
+      "nodeId": "alley"
+    },
+    "flavor": "You set the cube down. The rats come out. They don't eat it. They sit in a circle around it. One of them is humming.",
+    "choices": [
+      {
+        "label": "Join the circle.",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 100
+          },
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "we all looked at the cube. nobody talked. i think i forgave my mom? the rats said we can walk through whenever."
+          }
+        ]
+      },
+      {
+        "label": "Take the cube back.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "alley"
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "it's my cube. i put it down, i pick it up. that's how cubes work."
+          },
+          {
+            "type": "encounter",
+            "mobs": [
+              "mob_rat"
+            ],
+            "win": [
+              {
+                "type": "item_grant",
+                "itemId": "meat_cube"
+              },
+              {
+                "type": "item_grant",
+                "itemId": "scrap_copper"
+              },
+              {
+                "type": "dialog",
+                "speaker": "baron",
+                "text": "they'd been leaving it gifts. so now i got a cube and i got pipes."
+              }
+            ]
+          }
+        ]
+      }
+    ]
   }
 ]

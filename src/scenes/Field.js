@@ -2,6 +2,8 @@
 // Real physics: mobs chain into mobs into players. Everything bounces.
 import Phaser from 'phaser'
 import { makeActor, resizeActor, play, centreBody } from '../actors.js'
+import { myLook, friendLook, GREEN_MAN } from '../lib/outfit.js'
+import { GREENMAN } from '../lib/ably.js'
 import { mobPool, queueActor, queueField, registerAnims } from '../lib/assets.js'
 import { showLoading } from '../lib/loadingScreen.js'
 import { followScreen, fillRect } from '../lib/viewport.js'
@@ -64,11 +66,14 @@ export default class Field extends Phaser.Scene {
     return hasCow() ? [...team, { id: COW, hp: COW_HP, maxHp: COW_HP }] : team
   }
 
+  // Who to draw them as: you might be in the Green Man suit
+  _look(id) { return id === this.registry.get('heroId') ? myLook(this.registry, id) : id }
+
   // This phone runs the mobs, Kevin and the score. Always true when playing alone.
   get hosting() { return !this.net || this.net.hosting }
 
   preload() {
-    queueField(this, [...this._team().map(p => p.id), ...this.friends], this.nodeId, this.chaos, this.pool)
+    queueField(this, [...this._team().map(p => this._look(p.id)), ...this.friends], this.nodeId, this.chaos, this.pool)
     for (const key of ['joystick_base', 'joystick_knob', 'attack_btn_idle', 'attack_btn_pressed'])
       if (!this.textures.exists(key)) this.load.image(key, `assets/${key}.webp`)
     showLoading(this)
@@ -189,7 +194,7 @@ export default class Field extends Phaser.Scene {
       const angle = member.id === COW ? Math.PI * 1.25 : member.id === 'kevin' ? Math.PI : [0, 1.5, 0.5, 0.75][this.slot % 4] * Math.PI
       const x = this.mid.x + Math.cos(angle) * 110 * this.size
       const y = this.mid.y + Math.sin(angle) * 80 * this.size
-      const s = makeActor(this, member.id, x, y)
+      const s = makeActor(this, this._look(member.id), x, y)
       resizeActor(s, this.size)
 
       this.physics.add.existing(s)
@@ -199,6 +204,7 @@ export default class Field extends Phaser.Scene {
       s.body.setBounce(0.25, 0.25)
 
       s.memberId   = member.id
+      s.artId      = this._look(member.id)   // whose sheets to play
       s.memberHp   = member.hp
       s.maxHp      = member.maxHp
       s.isLocal    = member.id === heroId
@@ -259,11 +265,11 @@ export default class Field extends Phaser.Scene {
     if (!me || me.isDown || this.countdownActive) return
     me.anims.stop()
     let anim = 'attack'
-    if (me.memberId === 'furlord' && Math.random() < 0.3 && this.anims.exists('furlord:attack2'))
+    if (me.artId === 'furlord' && Math.random() < 0.3 && this.anims.exists('furlord:attack2'))
       anim = 'attack2'
-    else if (me._facingRight && this.anims.exists(`${me.memberId}:attack_right`))
+    else if (me._facingRight && this.anims.exists(`${me.artId}:attack_right`))
       anim = 'attack_right'
-    play(me, me.memberId, anim)
+    play(me, me.artId, anim)
     this.attack = [(this.attack?.[0] ?? 0) + 1, anim]
   }
 
@@ -287,7 +293,7 @@ export default class Field extends Phaser.Scene {
       fontFamily: 'monospace', fontSize: 15, color: '#ffc93b'
     }).setOrigin(0.5, 0).setDepth(10)
 
-    this.hpBars = this.players.map(p => this._makeBar(p, p.memberId))
+    this.hpBars = this.players.map(p => this._makeBar(p, p.artId === GREEN_MAN ? GREENMAN : p.memberId))
 
     this.encounterText = null
     if (this.returnTo) {
@@ -451,7 +457,7 @@ export default class Field extends Phaser.Scene {
     me.body.setAcceleration(this._dirX * PLAYER_ACCEL, this._dirY * PLAYER_ACCEL)
     if (this._dirX !== 0) {
       me._facingRight = this._dirX > 0
-      if (!this.anims.exists(`${me.memberId}:walk_right`)) me.setFlipX(this._dirX < 0)
+      if (!this.anims.exists(`${me.artId}:walk_right`)) me.setFlipX(this._dirX < 0)
     }
   }
 
@@ -596,19 +602,19 @@ export default class Field extends Phaser.Scene {
       if (p.isDown) continue
       const spd          = p.net ? p.net.speed : Math.hypot(p.body.velocity.x, p.body.velocity.y)
       const moving       = spd > 60
-      const hasWalk      = this.anims.exists(`${p.memberId}:walk`)
-      const hasWalkRight = this.anims.exists(`${p.memberId}:walk_right`)
+      const hasWalk      = this.anims.exists(`${p.artId}:walk`)
+      const hasWalkRight = this.anims.exists(`${p.artId}:walk_right`)
       const facingRight  = p._facingRight ?? false
       const walkAnim     = hasWalkRight && facingRight ? 'walk_right' : 'walk'
-      const isWalking    = p.anims.currentAnim?.key === `${p.memberId}:walk` ||
-                           p.anims.currentAnim?.key === `${p.memberId}:walk_right`
+      const isWalking    = p.anims.currentAnim?.key === `${p.artId}:walk` ||
+                           p.anims.currentAnim?.key === `${p.artId}:walk_right`
 
       if (moving && hasWalk && !p.anims.isPlaying) {
-        play(p, p.memberId, walkAnim)
-      } else if (moving && hasWalkRight && isWalking && p.anims.currentAnim?.key !== `${p.memberId}:${walkAnim}`) {
-        play(p, p.memberId, walkAnim)
+        play(p, p.artId, walkAnim)
+      } else if (moving && hasWalkRight && isWalking && p.anims.currentAnim?.key !== `${p.artId}:${walkAnim}`) {
+        play(p, p.artId, walkAnim)
       } else if (!moving && isWalking) {
-        play(p, p.memberId, 'idle')
+        play(p, p.artId, 'idle')
       }
     }
   }
@@ -638,8 +644,8 @@ export default class Field extends Phaser.Scene {
     if (player.shadow) this.tweens.add({ targets: player.shadow, alpha: 0, duration: 300 })
     if (player.isCow) this._cowDied()
 
-    if (this.anims.exists(`${player.memberId}:defeated`)) {
-      play(player, player.memberId, 'defeated')
+    if (this.anims.exists(`${player.artId}:defeated`)) {
+      play(player, player.artId, 'defeated')
       player.once('animationcomplete', () => this._vanishPlayer(player))
     } else {
       // Fallback until anim sheets wired
@@ -702,12 +708,13 @@ export default class Field extends Phaser.Scene {
     p.memberHp     = hp
     p._facingRight = right
     if (down) return this.downPlayer(p)
-    if (attack && attack[0] !== p.net.attacks) {
+    const swings = attack?.[0] ?? 0
+    if (swings !== p.net.attacks) {
       const missed = p.net.attacks === undefined   // swung before we got here
-      p.net.attacks = attack[0]
-      if (!missed && this.anims.exists(`${hero}:${attack[1]}`)) { p.anims.stop(); play(p, hero, attack[1]) }
+      p.net.attacks = swings
+      if (!missed && this.anims.exists(`${p.artId}:${attack[1]}`)) { p.anims.stop(); play(p, p.artId, attack[1]) }
     }
-    if (!this.anims.exists(`${hero}:walk_right`)) p.setFlipX(!right)
+    if (!this.anims.exists(`${p.artId}:walk_right`)) p.setFlipX(!right)
   }
 
   // Somebody we didn't expect. They show up once their art has loaded.
@@ -721,20 +728,22 @@ export default class Field extends Phaser.Scene {
   }
 
   _addPeer(userId, hero, name, x, y) {
-    if (!this._haveArt(hero)) return null
+    const look = friendLook(userId, hero)
+    if (!this._haveArt(look)) return null
     const at = this._fromStreet(x, y)
-    const s  = makeActor(this, hero, at.x, at.y)
+    const s  = makeActor(this, look, at.x, at.y)
     resizeActor(s, this.size)
     s.setPosition(at.x, at.y).setAlpha(0.65)
     this.physics.add.existing(s)
     s.body.enable = false
     s.memberId = hero
+    s.artId    = look
     s.maxHp    = this.cache.json.get('heroes').find(h => h.id === hero)?.hp ?? 1
     s.isPeer   = true
     s.isDown   = false
     s.net      = { x, y, speed: 0 }
     this.players.push(s)
-    this.hpBars.push(this._makeBar(s, (name ?? hero).slice(0, 8)))
+    this.hpBars.push(this._makeBar(s, look === GREEN_MAN ? GREENMAN : (name ?? hero).slice(0, 8)))
     this._layoutUI()
     return this.peers[userId] = s
   }

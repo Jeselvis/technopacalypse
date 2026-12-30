@@ -22,6 +22,7 @@ import { getLeg, standAt, restoreSpot } from '../lib/whereabouts.js'
 import { showIn, isOver } from '../lib/fieldNet.js'
 import { fetchBattle } from '../lib/api.js'
 import { onBack } from '../lib/ably.js'
+import { GREEN_MAN, myLook, lookOf, calledNow } from '../lib/outfit.js'
 
 const NODE_R   = 10
 const COLORS   = { town: 0xffc93b, field: 0x7a6a9a, boss: 0x7a4a9a }
@@ -46,6 +47,7 @@ export default class Map extends Phaser.Scene {
     queueImage(this, 'bg_map')
     queueImage(this, 'bg_' + here)
     queueStatic(this, GS.COW)
+    queueStatic(this, GREEN_MAN)
     for (const id of Object.keys(this.cache.json.get('sprites')))
       if (id.startsWith('icon_')) queueImage(this, id)
     showLoading(this)
@@ -610,17 +612,19 @@ export default class Map extends Phaser.Scene {
   }
 
   _buildPartySprites() {
-    this._kevin = this._cow = null
-    const sync = () => this._syncKevin()
+    this._me = this._kevin = this._cow = null
+    const sync = () => { this._syncKevin(); this._syncLook() }
     GS.onChange(sync)
-    this.events.once('shutdown', () => GS.offChange(sync))
+    this.registry.events.on('outfit', sync)
+    this.events.once('shutdown', () => { GS.offChange(sync); this.registry.events.off('outfit', sync) })
 
     const heroId = this.registry.get('heroId') ?? 'paladin'
-    const tex    = `${heroId}_static`
+    const tex    = `${myLook(this.registry, heroId)}_static`
 
     // Hero only — Kevin arrives separately
     if (this.textures.exists(tex)) {
-      this.partyDot.add(this._world(this.add.image(-PARTY_GAP, 0, tex).setScale(PARTY_SCALE).setOrigin(0.5, 1)))
+      this._me = this._world(this.add.image(-PARTY_GAP, 0, tex).setScale(PARTY_SCALE).setOrigin(0.5, 1))
+      this.partyDot.add(this._me)
     } else {
       this.partyDot.add(this._world(this.add.circle(-PARTY_GAP, -4, 4, 0xb6ff3b)))
     }
@@ -670,6 +674,12 @@ export default class Map extends Phaser.Scene {
     this._kevin ??= stand('kevin', PARTY_GAP)
     this._cow   ??= stand(GS.COW, PARTY_GAP * 3)
     this._syncKevin()
+  }
+
+  // In or out of the Green Man suit
+  _syncLook() {
+    const tex = `${myLook(this.registry, this.registry.get('heroId') ?? 'paladin')}_static`
+    if (this._me && this._me.texture.key !== tex && this.textures.exists(tex)) this._me.setTexture(tex)
   }
 
   // He goes home for a while if his cow dies
@@ -1334,7 +1344,7 @@ export default class Map extends Phaser.Scene {
       if (this._fight && this.registry.get('roomCode')) showIn(this._fight, nodeId, chaos)
       this.scene.launch('Field', {
         heroId: this.registry.get('heroId'), returnTo: 'Map', resumePath, nodeId, chaos,
-        fight: this.registry.get('roomCode') ? this._fight : null, mobs: this._fight?.mobs, friends: mates.map(([, d]) => d.heroId).filter(Boolean),
+        fight: this.registry.get('roomCode') ? this._fight : null, mobs: this._fight?.mobs, friends: mates.map(([, d]) => lookOf(d)).filter(Boolean),
         slot: mates.filter(([id]) => id < myId).length
       })
       this.scene.sleep('Map')
@@ -1466,7 +1476,7 @@ export default class Map extends Phaser.Scene {
   _handleSceneEvents(events) {
     const lines = events
       .filter(e => ['dialog', 'notify', 'return_event'].includes(e.type))
-      .map(e => e.type === 'dialog'       ? `${e.speaker}: "${e.text}"`
+      .map(e => e.type === 'dialog'       ? `${calledNow(this.registry, e.speaker).name}: "${e.text}"`
               : e.type === 'return_event' ? `${e.title}. ${e.amount > 0 ? `+$${e.amount}` : 'no earnings.'}`
               : e.text)
     if (lines.length) {

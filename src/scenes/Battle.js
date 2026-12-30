@@ -14,6 +14,7 @@ import { emit as busEmit } from '../systems/EventBus.js'
 import { checkTransition } from '../systems/LocationSystem.js'
 import { onBack } from '../lib/ably.js'
 import { track } from '../lib/analytics.js'
+import { myLook, friendLook, dressed } from '../lib/outfit.js'
 const R = Phaser.Math.Between
 const pick = a => a[R(0, a.length - 1)]
 const _pickWeighted = moves => {
@@ -51,15 +52,19 @@ export default class Battle extends Phaser.Scene {
     this.myKey   = this.registry.get('userId') ?? heroId
     // In a room the server says who else is here (_setRoster), so wait for that
     this.shared  = !!this.registry.get('roomCode')
-    this.lineup  = [{ key: this.myKey, ...hero(heroId) }, ...(this.shared ? [] : this.helpers), hero('kevin')]
+    this.lineup  = [{ key: this.myKey, ...dressed(this, hero(heroId), myLook(this.registry, heroId)) }, ...(this.shared ? [] : this.helpers), hero('kevin')]
     this.bgId    = this.cache.json.get('bosses')[bossId]?.bgId ?? 'bg_' + bossId
     this.bossId  = bossId
   }
   preload() {
     queueImage(this, this.bgId)
     queueActor(this, this.bossId)
-    for (const h of this.lineup) queueActor(this, h.id, PARTY_ART)
+    for (const h of this.lineup) queueActor(this, this._look(h), PARTY_ART)
     showLoading(this)
+  }
+  // Who to draw them as: anybody could be in the Green Man suit
+  _look({ key, userId, id }) {
+    return key === this.myKey ? myLook(this.registry, id) : userId ? friendLook(userId, id) : id
   }
   create({ bossId }) {
     registerAnims(this)
@@ -116,9 +121,10 @@ export default class Battle extends Phaser.Scene {
 
   // hero: { key?, id, name, attack, ability }. key tells apart two players with the same hero.
   _makeFighter({ key, ...hero }, max, hp) {
+    const look = this._look({ key, ...hero })
     return {
-      sides: [], ...hero, key: key ?? hero.id, max, hp, guard: false,
-      s:     makeActor(this, hero.id, 0, 0),
+      sides: [], ...hero, key: key ?? hero.id, look, max, hp, guard: false,
+      s:     makeActor(this, look, 0, 0),
       barBg: this.add.rectangle(0, 0, 1, 1, 0x3a2060).setStrokeStyle(2, 0x0d0716),
       bar:   this.add.rectangle(0, 0, 1, 1).setOrigin(0, 0.5),
       sick:  this.add.text(0, 0, '', { fontFamily: 'monospace', fontStyle: 'bold', stroke: '#0d0716', strokeThickness: 4 }).setOrigin(0.5, 1)
@@ -252,13 +258,13 @@ export default class Battle extends Phaser.Scene {
     if (a === 'Guard') { h.guard = true; out.push(`${h.name} guards.`) }
     else if (a === 'Dodge') { h._dodge = true; out.push(`${h.name} gets out of the way.`) }
     else if (a === 'Attack') {
-      play(h.s, h.id, 'attack_right')
+      play(h.s, h.look, 'attack_right')
       const n = hit(R(h.attack * .8, h.attack * 1.2))
       out.push(n ? `${h.name} hits for ${n}.` : `${h.name} swings and misses.`)
     }
     else if (a === 'Ability') {
       const ab = h.ability
-      play(h.s, h.id, 'ability')
+      play(h.s, h.look, 'ability')
       if (ab.heal) { this.party.forEach(p => { if (p.hp > 0) p.hp = Math.min(p.max, p.hp + ab.heal) }); out.push(ab.line ?? `${h.name}: ${ab.name}. Party heals ${ab.heal}.`) }
       else {
         const n = hit(R(...ab.damage))
@@ -328,8 +334,8 @@ export default class Battle extends Phaser.Scene {
   }
   // Moves finish by themselves and go back to standing. Only the looping ones have to be told.
   _backToIdle() {
-    for (const { s, id } of [...this.party, { s: this.boss.s, id: this.bossId }])
-      if (s.anims.isPlaying && s.anims.currentAnim.repeat === -1) play(s, id, 'idle')
+    for (const { s, look } of [...this.party, { s: this.boss.s, look: this.bossId }])
+      if (s.anims.isPlaying && s.anims.currentAnim.repeat === -1) play(s, look, 'idle')
   }
   _flashAttackName(name) {
     const txt = this.add.text(this.stage.x, this.stage.y, name, {
@@ -627,7 +633,7 @@ export default class Battle extends Phaser.Scene {
 
   _loadArt(heroes, done) {
     const run = () => { if (this.scene.isActive()) { registerAnims(this); done() } }
-    for (const h of heroes) queueActor(this, h.id, PARTY_ART)
+    for (const h of heroes) queueActor(this, this._look(h), PARTY_ART)
     if (!this.load.isLoading() && !this.load.list.size) return run()
     this.load.once('complete', run)
     this.load.start()
@@ -753,11 +759,11 @@ export default class Battle extends Phaser.Scene {
       if (!h || h.hp <= 0) continue
 
       if (action === 'Attack' || (action === 'Ability' && damage > 0 && !this.party.find(p => p.key === key)?.ability?.heal)) {
-        play(h.s, h.id, 'attack_right')
+        play(h.s, h.look, 'attack_right')
         if (damage > 0) this._showHit(this.boss.s, damage, '#ffc93b', 1)
       }
       if (action === 'Ability') {
-        play(h.s, h.id, 'ability')
+        play(h.s, h.look, 'ability')
       }
       if (healed > 0) {
         this.party.filter(p => (hpAfter.party[p.key] ?? 0) > 0)

@@ -276,6 +276,7 @@ const EFFECTS = {
       'spray_tan', 'blowout', 'wolf_cola',   // uncommon
       'fight_milk', 'kitten_mittens',        // rare
       'green_man_suit', 'rum_ham',           // very rare
+      'denim_chicken', 'meat_cube',          // wildcards
     ]
     const id = pool[Math.floor(Math.random() * pool.length)]
     GS.addItem(id)

@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import InventoryPanel from '../lib/inventoryPanel.js'
 import * as GS from '../lib/gameState.js'
 import { presence } from '../lib/ably.js'
+import { wearing, GREEN_MAN } from '../lib/outfit.js'
 import { viewRect, centerUiCamera } from '../lib/viewport.js'
 
 // Always-on-top scene. Never paused. Never stopped.
@@ -48,6 +49,8 @@ export default class HUD extends Phaser.Scene {
         nodeId: GS.getCurrentNode(),
         atPlace: () => this.scene.get('Map').atPlace(),
         onReact: what => this.scene.get('Map').itemReacted(what),
+        // Nobody changes in the middle of a fight
+        canChange: () => !inBattle && !this.scene.isActive('Field'),
         // A fight keeps its own list until it's over
         poisoned: () => (inBattle ? this.scene.get('Battle').party : GS.getActiveParty()).some(h => h.poisoned && h.hp > 0),
         onUse:  (itemId, itemDef) => {
@@ -80,22 +83,23 @@ export default class HUD extends Phaser.Scene {
     layout()
   }
 
-  // Your HP lives in this browser, so tell the room whenever it changes. Here
+  // Your HP and what you're wearing live in this browser, so tell the room whenever it changes. Here
   // because the HUD is the one scene that's always running, fights included.
   _shareHp() {
     const now = () => {
       const heroId = this.registry.get('heroId')
-      return { hp: GS.getHp(heroId), poisoned: GS.isPoisoned(heroId) }
+      return { hp: GS.getHp(heroId), poisoned: GS.isPoisoned(heroId), outfit: wearing(this.registry) ? GREEN_MAN : null }
     }
     let last = {}
     const onChange = () => {
       const mine = now()
-      if (mine.hp !== last.hp || mine.poisoned !== last.poisoned) presence.share(mine)
+      if (mine.hp !== last.hp || mine.poisoned !== last.poisoned || mine.outfit !== last.outfit) presence.share(mine)
       last = mine
     }
     onChange()
     GS.onChange(onChange)
-    this.events.once('shutdown', () => GS.offChange(onChange))
+    this.registry.events.on('outfit', onChange)
+    this.events.once('shutdown', () => { GS.offChange(onChange); this.registry.events.off('outfit', onChange) })
   }
 
   update() {

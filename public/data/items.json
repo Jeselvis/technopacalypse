@@ -175,14 +175,15 @@
   "green_man_suit": {
     "name": "Green Man Suit",
     "icon": "icon_green_man",
-    "cost": 0,
-    "description": "+20 speed for one battle. Nobody sees you coming. You are the Green Man.",
+    "cost": 40,
+    "description": "Put it on and you're the Green Man until you take it off. Nobody can tell who's in there.",
     "flavor": "Paladin wears this to Eagles games. He also wears it other places.",
-    "effect": {
-      "type": "buff_speed",
-      "amount": 20,
-      "duration": "battle"
+    "ability": {
+      "name": "The Green Man Dance",
+      "damage": [120, 260],
+      "line": "The Green Man dances. No face. No words. It's the hips that do it."
     },
+    "effect": { "type": "nothing" },
     "consumable": false,
     "returnChance": 0.4,
     "sellPrices": {
@@ -958,7 +959,7 @@
   },
   "milk_jar": {
     "name": "Milk Jar",
-    "icon": "icon_mcpoyle_milk",
+    "icon": "icon_milk_jar",
     "cost": 45,
     "description": "A big jar of Baron's milk. Heals the party 140 HP.",
     "flavor": "The label says 'Baron's Dairy'. Under that it says 'Greenfield Dairy'. It's just tape.",
@@ -992,7 +993,7 @@
   },
   "cream_brick": {
     "name": "Cream Brick",
-    "icon": "icon_fight_milk",
+    "icon": "icon_cream_brick",
     "cost": 40,
     "description": "Cream, but a brick. +35 attack for one battle.",
     "flavor": "It's been in the back of the freezer since before the freezer.",
@@ -1025,7 +1026,7 @@
   },
   "lactose_potion": {
     "name": "Lactose Potion",
-    "icon": "icon_wolf_cola",
+    "icon": "icon_lactose_potion",
     "cost": 30,
     "description": "+35 speed for one battle. You will want to be fast.",
     "flavor": "Paladin drinks these straight. Nobody sits near Paladin.",
@@ -1054,6 +1055,114 @@
       "mall": 12,
       "suburbs": 10,
       "dairy": 8
+    }
+  },
+  "denim_chicken": {
+    "name": "Denim Chicken",
+    "icon": "icon_denim_chicken",
+    "cost": 0,
+    "description": "Wildcard: +45 attack, 120 HP each, or $40. 1 in 4: kicks everyone, -25 HP.",
+    "flavor": "No head. No feathers. Great jeans. Nobody dressed it. Everyone has asked.",
+    "effect": {
+      "type": "random_outcome",
+      "outcomes": [
+        {
+          "weight": 0.25,
+          "effects": [
+            {
+              "type": "buff_attack",
+              "amount": 45,
+              "duration": "battle"
+            }
+          ]
+        },
+        {
+          "weight": 0.25,
+          "effects": [
+            {
+              "type": "heal_party",
+              "amount": 120
+            }
+          ]
+        },
+        {
+          "weight": 0.25,
+          "effects": [
+            {
+              "type": "gold_gain",
+              "amount": 40
+            }
+          ]
+        },
+        {
+          "weight": 0.25,
+          "effects": [
+            {
+              "type": "damage_party",
+              "amount": 25
+            }
+          ]
+        }
+      ]
+    },
+    "consumable": true,
+    "returnChance": 0.3,
+    "sellPrices": {
+      "paddy": 15,
+      "alley": 10,
+      "mall": 30,
+      "wildwood": 20
+    }
+  },
+  "meat_cube": {
+    "name": "Meat-Cube",
+    "icon": "icon_meat_cube",
+    "cost": 0,
+    "description": "Wildcard: 200 HP each or +50 attack. 1 in 3: +30 HP and poisoned.",
+    "flavor": "Six sides, six meats. Baron can name four of them. He won't name the other two.",
+    "effect": {
+      "type": "random_outcome",
+      "outcomes": [
+        {
+          "weight": 0.34,
+          "effects": [
+            {
+              "type": "heal_party",
+              "amount": 200
+            }
+          ]
+        },
+        {
+          "weight": 0.33,
+          "effects": [
+            {
+              "type": "buff_attack",
+              "amount": 50,
+              "duration": "battle"
+            }
+          ]
+        },
+        {
+          "weight": 0.33,
+          "effects": [
+            {
+              "type": "heal_one",
+              "amount": 30
+            },
+            {
+              "type": "poison"
+            }
+          ]
+        }
+      ]
+    },
+    "consumable": true,
+    "returnChance": 0.3,
+    "sellPrices": {
+      "paddy": 20,
+      "alley": 25,
+      "suburbs": 10,
+      "bridge": 15
     }
   }
 }

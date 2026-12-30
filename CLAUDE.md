@@ -42,6 +42,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 │       ├── phoneDialog.js   — full-screen dialogs for touch devices
 │       ├── heroCarousel.js  — phone hero picker (HTML overlay)
 │       ├── partyStrip.js    — always-on party HP strip on the map + the party page behind it
+│       ├── outfit.js        — the Green Man suit: who's wearing it, and who to draw
 │       ├── heroPick.js      — remembers each player's hero per room (localStorage)
 │       ├── loadingScreen.js — HTML loading screen (markup in index.html)
 │       ├── assets.js        — on-demand art loading + animation setup
@@ -179,7 +180,7 @@ All five active — random pick per spawn.
 | `gang:effects` | browser | `{ from, nodeId, effects[], arriving? }`, or `{ from, skipped }` when a trip used up a skipped encounter |
 | `spot:found` | browser | `{ id }`, a secret spot is now empty for everyone, or any other once-only name (`tellRoom`). With `nodeId`, only for this visit and whoever is there |
 | `inventory:sync` | Worker (after every inventory mutation) | `{ inventory, gold, locationItems, shopStock }` |
-| presence | browser | `{ username, heroId, location, hp, trip, node, leg, fight }` (`trip` = where you're travelling to, or null; the last three: see Sticking together) |
+| presence | browser | `{ username, heroId, location, hp, trip, node, leg, fight, outfit }` (`trip` = where you're travelling to, or null; the last three: see Sticking together) |
 
 ### Sticking together
 The gang moves as one: nobody is ever left at a different location. No server copy; every phone shares `node` (location id) and `leg` (how many times the party has moved) in presence, and keeps both in the registry and on the device (`src/lib/whereabouts.js`).
@@ -552,6 +553,19 @@ Kevin can adopt a cow at the beaten Dairy (Stir Things Up, `weird` angle: `kevin
 - **If she dies:** Kevin finishes the fight, then goes home (`open:kevin_home#n`): no map sprite, not in street fights. He's back with a note in chat at the next arrival (`arriveAt`), or right away if a boss fight starts, because boss fights need him.
 - **While she's around:** `cow_milk` sometimes gives a Milk Jar on arrival. `dairy_cow_stays` lets her go for good, and he can adopt again.
 - **Art:** `cow_*.png`, made with Spiral GPT Image 2.5 Sunburst. 320×320, scale 0.32: static, walk-L, walk-R (redrawn, not mirrored), dead. Five teats on purpose.
+
+---
+
+## The Green Man suit
+
+`green_man_suit` (Mall shop, $40, or a random find). PUT ON / TAKE OFF in the bag, any time except in a fight. Whoever wears it is the same Green Man (`green_man` in `sprites.json`), whichever hero they play: map, party strip, street fights and boss fights. All of it goes through `src/lib/outfit.js`.
+
+- **Their moves are his too:** his sheets, and his ability (`ability` on the suit in `items.json`). HP and attack stay their hero's.
+- **They're all called `greenman`**, however many there are: chat, party strip, fights, and lines their hero says. For players use `presence.name(data)`, for heroes `calledNow`. Fixed text in the JSON files still says the hero's name.
+- **Drawing a hero anywhere new:** ask `myLook` / `friendLook` which art to use. `memberId` (Field) and `id` (Battle) still say who they are, `artId` and `look` say what to draw.
+- Saved per user and room on the device, shared as `outfit` in presence. The suit stays in the bag, one person per suit. If the last one is sold or dropped, it comes off.
+- **Art:** `art/green_man-*.png`, Spiral GPT Image 2.5 Sunburst, all sheets drawn from the standing picture. Attack and dead frames are 336 wide.
+- Putting it on at a location counts as using it there. Taking it off doesn't.
 
 ---
 

@@ -56,6 +56,8 @@ function set(patch) {
   _reg?.set(KEY, { ..._reg.get(KEY), ...patch })
 }
 
+export const registry = () => _reg
+
 // Run fn after every change to the game state
 export function onChange(fn)  { _reg.events.on('changedata-' + KEY, fn) }
 export function offChange(fn) { _reg.events.off('changedata-' + KEY, fn) }

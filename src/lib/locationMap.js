@@ -1,4 +1,5 @@
 import * as GS from './gameState.js'
+import { calledNow } from './outfit.js'
 import { collect as collectInstallation, setup as setupInstallation } from '../systems/InstallationSystem.js'
 import { evaluate as evalEvents, applyChoiceEffects, shareEffects, shareInstallation, isWaiting } from '../systems/EventSystem.js'
 import SocialEncounter from './socialEncounter.js'
@@ -368,7 +369,8 @@ export default class LocationMap {
     const heroes = this.scene.cache.json.get('heroes')
     for (const { speaker, text } of sceneEvents.filter(e => e.type === 'dialog')) {
       const hero = heroes.find(h => h.id === speaker)
-      chat.narrate(hero?.name ?? speaker, text, hero?.id)
+      const { id, name } = calledNow(this.scene.registry, hero?.id, hero?.name ?? speaker)
+      chat.narrate(name, text, id)
     }
   }
 
@@ -516,7 +518,7 @@ export default class LocationMap {
 
     if (isTouch()) {
       const body = dialogs.flatMap(d => [
-        make('div', 'pd-speaker', d.speaker),
+        make('div', 'pd-speaker', calledNow(scene.registry, d.speaker).name),
         make('div', 'pd-line', `"${d.text}"`)
       ])
       body.push(...notifies.map(n => make('div', 'pd-gain', say(n))))
@@ -560,7 +562,7 @@ export default class LocationMap {
 
     if (hasContent) {
       for (const d of dialogs) {
-        objs.push(scene.add.text(cx, y, `${d.speaker}:`, {
+        objs.push(scene.add.text(cx, y, `${calledNow(scene.registry, d.speaker).name}:`, {
           fontFamily: 'monospace', fontSize: 11, color: '#ffc93b', fontStyle: 'bold'
         }).setOrigin(0.5, 0))
         y += 16

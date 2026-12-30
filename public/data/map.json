@@ -201,7 +201,7 @@
       "y": 240,
       "type": "field",
       "revealedAfter": "alley",
-      "shop": ["spray_tan", "blowout", "beer", "wolf_cola"],
+      "shop": ["spray_tan", "blowout", "beer", "wolf_cola", "green_man_suit"],
       "hotspots": [
         {
           "id": "mall_scene",

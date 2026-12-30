@@ -6,7 +6,10 @@ let channel = null
 let _roomCode  = null
 let _userId    = null
 let _username  = null
+export const GREENMAN = 'greenman'
+
 let _me        = {}     // what the room knows about you, see presence.share
+let _people    = {}     // what everyone last told the room, by user id
 
 // ── Init ───────────────────────────────────────────────────────────────────
 
@@ -37,6 +40,12 @@ export async function connect(userId, username, roomCode) {
 
   _me = { username }
   await channel.presence.enter(_me)
+  _people = {}
+  presence.on(members => {
+    // Someone who just rejoined is listed twice for a while. The newest counts.
+    const byAge = [...members].sort((a, b) => a.timestamp - b.timestamp)
+    _people = Object.fromEntries(byAge.map(m => [m.clientId, m.data ?? {}]))
+  })
 
   // After a long drop Ably puts back what it last heard from you, which may be out of date
   channel.on(['attached', 'update'], () => { presence.share({}); cameBack() })
@@ -74,7 +83,7 @@ export function disconnect() {
 export const chat = {
   send(text) {
     channel.publish('chat:message', {
-      userId: _userId, username: _username,
+      userId: _userId, username: presence.name(_me),
       text, ts: Date.now()
     })
     // Chat skips the Worker, so tell it when someone says Kevin's name
@@ -132,6 +141,11 @@ export const votes = {
 // ── Presence ───────────────────────────────────────────────────────────────
 
 export const presence = {
+  // What to call somebody, from what they told the room. In the Green Man suit nobody has a name.
+  name:   data => data?.outfit ? GREENMAN : data?.username,
+  // What somebody last told the room, and the same for everyone but you
+  of:     userId => _people[userId],
+  others: userId => Object.entries(_people).filter(([id]) => id !== userId).map(([, data]) => data),
   // Fires with the current members, then on every change. Returns an unsubscribe.
   on(fn) {
     let live = true
@@ -140,7 +154,7 @@ export const presence = {
     channel.presence.subscribe(update)
     return () => { live = false; channel?.presence.unsubscribe(update) }
   },
-  // Tell the room something about you: { heroId, location, hp, trip, node, leg, fight }.
+  // Tell the room something about you: { heroId, location, hp, trip, node, leg, fight, outfit }.
   // node and leg: see whereabouts.js. fight: the street fight you're in, as sent in field:start.
   // Ably replaces the whole record each time, so anything not passed is kept from before.
   share(patch) {

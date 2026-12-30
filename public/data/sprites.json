@@ -137,6 +137,7 @@
       { "id": "drag", "file": "kevin-drag.webp", "width": 496 }
     ]
   },
+  "green_man": {"file": "green_man-attack.webp", "staticFile": "green_man-static.webp", "deadFile": "green_man-dead.webp", "walkFile": "green_man-walk.webp", "walkRightFile": "green_man-walk-right.webp", "attackRightFile": "green_man-attack-right.webp", "abilityFile": "green_man-ability.webp", "frameWidth": 320, "frameHeight": 320, "scale": 0.3, "anims": {"attack": [0, 7]}, "widths": {"file": 336, "attackRightFile": 336, "deadFile": 336}},
   "cow": {
     "staticFile": "cow_static.webp",
     "walkFile": "cow_walk.webp",
@@ -528,6 +529,26 @@
   "icon_mcpoyle_milk": {
     "file": "icon_mcpoyle_milk.webp"
   },
+  "icon_beach_treasure": {"file": "icon_beach_treasure.webp"},
+  "icon_bonnies_casserole": {"file": "icon_bonnies_casserole.webp"},
+  "icon_cat_food": {"file": "icon_cat_food.webp"},
+  "icon_charlie_work_mop": {"file": "icon_charlie_work_mop.webp"},
+  "icon_cream_brick": {"file": "icon_cream_brick.webp"},
+  "icon_denim_chicken": {"file": "icon_denim_chicken.webp"},
+  "icon_dumpster_peach": {"file": "icon_dumpster_peach.webp"},
+  "icon_food_court_haul": {"file": "icon_food_court_haul.webp"},
+  "icon_hand_lotion": {"file": "icon_hand_lotion.webp"},
+  "icon_huffing_bag": {"file": "icon_huffing_bag.webp"},
+  "icon_lactose_potion": {"file": "icon_lactose_potion.webp"},
+  "icon_meat_cube": {"file": "icon_meat_cube.webp"},
+  "icon_milk_jar": {"file": "icon_milk_jar.webp"},
+  "icon_paint_thinner": {"file": "icon_paint_thinner.webp"},
+  "icon_rat_king_crown": {"file": "icon_rat_king_crown.webp"},
+  "icon_runoff_crab": {"file": "icon_runoff_crab.webp"},
+  "icon_salt": {"file": "icon_salt.webp"},
+  "icon_scrap_copper": {"file": "icon_scrap_copper.webp"},
+  "icon_sunscreen_tequila": {"file": "icon_sunscreen_tequila.webp"},
+  "icon_wallys_lemonade": {"file": "icon_wallys_lemonade.webp"},
   "icon_rum_ham": {
     "file": "icon_rum_ham.webp"
   },

@@ -293,7 +293,7 @@ Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doe
 | `spray_tan` | Spray Tan | +15 attack, one battle | Wildwood shop, Dennis event |
 | `blowout` | The Blowout | +20 speed, one battle | Wildwood shop, random |
 | `wolf_cola` | Wolf Cola | +10 attack, one battle | Farming (bar/dairy) |
-| `green_man_suit` | Green Man Suit | +20 speed, one battle (reusable) | Random finds |
+| `green_man_suit` | Green Man Suit | Wear it: you look and move like the Green Man, with his ability, until you take it off | Mall shop, random finds |
 | `kitten_mittens` | Kitten Mittens | Dodge one enemy attack | Monkey event, random |
 | `mcpoyle_milk` | McPoyle Milk | Heals party 90 HP | Dairy farming (McPoyle event) |
 | `fight_milk` | Fight Milk | +25 attack AND heals 40 HP | Dairy farming |
@@ -306,6 +306,8 @@ Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doe
 | `wallys_lemonade` | Wally's Lemonade | Heals one 5 HP | Suburbs: Wally encounter |
 | `bonnies_casserole` | Bonnie's Casserole | Damages party 10 HP | Suburbs: Bonnie encounter |
 | `sunscreen_tequila` | Sunscreen Tequila | 50/50: huge buff OR party damage | Wildwood shop |
+| `denim_chicken` | Denim Chicken | Wildcard: +45 attack, party +120 HP, $40, or party -25 HP (even odds) | Mall explore, random |
+| `meat_cube` | Meat-Cube | Wildcard: party +200 HP, +50 attack, or +30 HP and poisoned (even odds) | Alley explore, random |
 | `salt` | Salt | +5 attack (base); 999 dmg vs `mob_snail` boss | Suburbs Corner Store |
 | `dees_braid` | Dee's Braid | Nothing (it's a braid) | Wildwood: drop tower hidden spot |
 | `beach_treasure` | Beach Treasure | Nothing (mystery junk) | Wildwood: Waitress night encounter |
@@ -637,6 +639,8 @@ With `opened`, that event is what comes up next. With `hasItem`, the option is t
 | `spray_tan` | Ocean Shore | Option: the guys on the boat take Godling for family |
 | `rat_king_crown` | Alley | Option: a way past the Rat King |
 | `charlie_work_mop` | Paddy's | Once: something under the floor, in the basement spot |
+| `denim_chicken` | Mall | Now: a crowd wants to know who it's wearing |
+| `meat_cube` | Alley | Now: the rats sit in a circle around it |
 | `trash_bag` in the bag | Mall | Option at the food court, and the only way to get The Mop |
 | `hand_lotion` in the bag | Mall | Option with the kiosk guy |
 | `bonnies_casserole` in the bag | Alley | Option with The Cleric |
