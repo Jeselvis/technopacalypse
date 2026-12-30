@@ -489,7 +489,7 @@ export default class LocationMap {
     }
 
     const all = [...payloadEvents, ...baseEvents]
-    this._showEventResult(all, node.name, () => { this._discovering = false })
+    this._showEventResult(all, hs.label ?? node.name, () => { this._discovering = false })
   }
 
   // next: { label, go }, what closing this leads to, if not back to the location

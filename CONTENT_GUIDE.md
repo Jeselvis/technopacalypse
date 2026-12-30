@@ -268,7 +268,7 @@ Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doe
 
 | id | Location | Notes |
 |---|---|---|
-| `paddys_back_office` | Paddy's Pub | Frank's back office — once-only $35 find |
+| `paddys_back_office` | Paddy's Pub | Baron's Office — once-only $35 find |
 | `paddys_basement` | Paddy's Pub | Small find, once per visit; reactive payload target |
 | `wildwood_drop_tower` | Ocean Shore | Dee's braid — once-only find |
 
