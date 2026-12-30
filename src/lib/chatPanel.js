@@ -1,4 +1,5 @@
 import { chat, presence } from './ably.js'
+import { friendLook } from './outfit.js'
 import { on } from './socket.js'
 import { isTouch } from './viewport.js'
 
@@ -176,7 +177,7 @@ function appendMessage({ userId, username, text, hero }, prepend = false) {
   const name     = isKevin ? 'Kevin' : username
 
   // Resolve avatar sprite
-  const heroId = hero ? hero : isKevin ? 'kevin' : (isSelf ? _myHeroId : _userHeroes[userId] ?? null)
+  const heroId = hero ? hero : isKevin ? 'kevin' : friendLook(userId, isSelf ? _myHeroId : _userHeroes[userId] ?? null)
   const avatarHtml = heroId
     ? `<img class="chat-avatar" src="assets/${heroId}-static.webp" alt="${heroId}" />`
     : `<div class="chat-avatar chat-avatar-anon"></div>`
@@ -196,7 +197,7 @@ function updatePresence(members) {
     for (const m of members) {
       if (!_prevMembers.has(m.clientId)) {
         const isKevin = m.clientId === KEVIN_ID
-        const name    = isKevin ? 'Kevin' : (m.data?.username ?? m.clientId)
+        const name    = isKevin ? 'Kevin' : (presence.name(m.data) ?? m.clientId)
         appendSystem(`${name} joined the gang.`)
       }
     }
@@ -213,7 +214,7 @@ function updatePresence(members) {
   container.innerHTML = members.map(m => {
     const isKevin  = m.clientId === KEVIN_ID
     const isSelf   = m.clientId === _userId
-    const name     = isKevin ? 'Kevin' : (m.data?.username ?? m.clientId)
+    const name     = isKevin ? 'Kevin' : (presence.name(m.data) ?? m.clientId)
     const location = m.data?.location
     const cls      = isKevin ? 'kevin' : isSelf ? 'self' : ''
     const locHtml  = location

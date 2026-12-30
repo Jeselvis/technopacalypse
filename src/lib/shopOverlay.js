@@ -179,7 +179,7 @@ export default class ShopOverlay {
       <div class="shop-modal-box">
         <div class="shop-modal-title">${isPoppins ? "Sell the stray?" : `Sell ${item.name ?? item.id}?`}</div>
         <div class="shop-modal-body">${isPoppins
-          ? `Get $${price} for him.<br><span style="color:var(--muted);font-size:11px">he will escape. frank will be thrilled. mac will find out.</span>`
+          ? `Get $${price} for him.<br><span style="color:var(--muted);font-size:11px">he will escape. baron will be thrilled. deacon will find out.</span>`
           : `Get $${price} for it.<br><span style="color:var(--muted);font-size:11px">somebody might've grabbed it already. checking first.</span>`
         }</div>
         <div class="shop-modal-btns">

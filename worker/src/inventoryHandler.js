@@ -8,7 +8,7 @@ export async function handleInventoryGet(url, env) {
   return _json(await _currentState(roomCode, env.DB))
 }
 
-// POST /api/inventory/action — buy / sell / use / drop / loot / check
+// POST /api/inventory/action — buy / buyback / sell / use / drop / loot / check
 export async function handleInventoryAction(request, env, ctx) {
   const body = await request.json().catch(() => null)
   if (!body) return _json({ error: 'Bad request' }, 400)
@@ -63,6 +63,31 @@ export async function handleInventoryAction(request, env, ctx) {
           'ON CONFLICT(room_code, node_id, item_id) DO UPDATE SET qty = qty + 1'
         ).bind(roomCode, nodeId, itemId).run()
       }
+      break
+    }
+
+    // Take back something the party sold or dropped here
+    case 'buyback': {
+      if (!nodeId || !Number.isInteger(price) || price < 0) return _json({ error: 'Bad request' }, 400)
+      const taken = await DB.prepare(
+        'UPDATE room_location_items SET qty = qty - 1 WHERE room_code = ? AND node_id = ? AND item_id = ? AND qty > 0'
+      ).bind(roomCode, nodeId, itemId).run()
+      if (taken.meta.changes === 0) return _json({ error: 'Out of stock' }, 409)
+
+      const paid = await DB.prepare(
+        'UPDATE room_gold SET gold = gold - ? WHERE room_code = ? AND gold >= ?'
+      ).bind(price, roomCode, price).run()
+      if (paid.meta.changes === 0) {
+        await DB.prepare(
+          'UPDATE room_location_items SET qty = qty + 1 WHERE room_code = ? AND node_id = ? AND item_id = ?'
+        ).bind(roomCode, nodeId, itemId).run()
+        return _json({ error: 'Insufficient gold' }, 402)
+      }
+
+      await DB.prepare(
+        'INSERT INTO room_inventory (room_code, item_id, qty) VALUES (?, ?, 1) ' +
+        'ON CONFLICT(room_code, item_id) DO UPDATE SET qty = qty + 1'
+      ).bind(roomCode, itemId).run()
       break
     }
 

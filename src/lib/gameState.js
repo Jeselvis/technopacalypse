@@ -56,6 +56,8 @@ function set(patch) {
   _reg?.set(KEY, { ..._reg.get(KEY), ...patch })
 }
 
+export const registry = () => _reg
+
 // Run fn after every change to the game state
 export function onChange(fn)  { _reg.events.on('changedata-' + KEY, fn) }
 export function offChange(fn) { _reg.events.off('changedata-' + KEY, fn) }
@@ -267,6 +269,14 @@ export function setInstallation(nodeId, data) {
   set({ installations })
 }
 
+// Somebody in the room set this up or upgraded it. Levels only go up.
+export function takeInstallation(nodeId, { type, level = 1 }) {
+  const mine = getInstallations()[nodeId]
+  setInstallation(nodeId, mine
+    ? { ...mine, level: Math.max(mine.level ?? 1, level) }
+    : { type, level, startedAt: getGameTick(), pendingGold: 0, complications: [] })
+}
+
 export function clearComplication(nodeId, compId) {
   const installs = getInstallations()
   const install  = installs[nodeId]
@@ -352,6 +362,12 @@ export function isOpen(id)      { const n = timesOpened(id); return n > 0 && !ha
 export const openingName = id => `open:${id}#${timesOpened(id) + 1}`
 export const closingName = id => `shut:${id}#${timesOpened(id)}`
 
+// Kevin's cow. She's 'opened' when he adopts her and 'shut' when she's gone, so the whole room
+// agrees on it. If she dies he goes home with her, and is back wherever the gang arrives next.
+export const COW = 'cow', KEVIN_HOME = 'kevin_home'
+export const hasCow    = () => isOpen(COW)
+export const kevinLeft = () => isOpen(KEVIN_HOME)
+
 export function isHotspotDiscovered(id) { return (get()?.discoveredHotspots ?? []).includes(id) }
 export function discoverHotspot(id)     { set({ discoveredHotspots: [...(get()?.discoveredHotspots ?? []), id] }) }
 
@@ -420,8 +436,7 @@ export function applyProgress({ places, events }) {
     if (saved) {
       setChaosLevel(nodeId, saved.chaos)
       if (!ahead) setLocationState(nodeId, saved.state)
-      if (saved.install && !mine.install)
-        setInstallation(nodeId, { ...saved.install, startedAt: getGameTick(), pendingGold: 0, complications: [] })
+      if (saved.install) takeInstallation(nodeId, saved.install)
     }
     if (ahead || (!saved && mine.chaos) || (mine.install && !saved?.install)) unsaved.places[nodeId] = getPlace(nodeId)
   }

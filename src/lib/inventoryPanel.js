@@ -2,6 +2,7 @@ import * as GS from './gameState.js'
 import { inventoryAction } from './api.js'
 import { saveSince } from './progress.js'
 import { isTouch, viewRect, COVER } from './viewport.js'
+import { SUIT, wearing, spareSuit, wear } from './outfit.js'
 import { openPhoneDialog, make, makeButton } from './phoneDialog.js'
 
 const PW       = 440
@@ -13,6 +14,7 @@ const PH_HEADER = 58
 // options.nodeId: current location id (enables sell prices)
 // options.atPlace(): are you at a location with nothing else going on, so using something there counts
 // options.onReact({ reactions, news, context, saved }): using it set something off, show it
+// options.canChange(): can you put the suit on or take it off right now
 // options.poisoned(): is anybody in the party poisoned right now
 // options.onUse(itemId, itemDef): battle callback — caller applies effect
 import { resolveItemUse, applyItemEffectsMap, poisonCure, catchText } from '../systems/ItemSystem.js'
@@ -204,7 +206,10 @@ export default class InventoryPanel {
     return this._options.poisoned?.() ? poisonCure(item.id, this.scene.cache.json.get('items')) : null
   }
 
-  _useLabel(item) { return this._cure(item)?.missing.length === 0 ? 'CURE' : 'USE' }
+  _useLabel(item) {
+    if (item.id === SUIT) return wearing(this.scene.registry) ? 'TAKE OFF' : 'PUT ON'
+    return this._cure(item)?.missing.length === 0 ? 'CURE' : 'USE'
+  }
 
   // Somebody's poisoned: what it takes, and what's missing from the bag
   _poisonNote() {
@@ -219,6 +224,7 @@ export default class InventoryPanel {
 
   _use(item, mode) {
     const { scene } = this
+    if (item.id === SUIT) return this._changeClothes(item)
     if (!item.consumable) return this._tryOut(item)
     const cure = this._cure(item)
     const used = cure && !cure.missing.length ? cure.ids : [item.id]
@@ -243,25 +249,46 @@ export default class InventoryPanel {
         this._options.onReact({ reactions, news, context, saved })
         return
       }
-      this._toast(news)
+      this._toast(news || 'nothing. absolutely nothing.')
     }
     this.close()
   }
 
-  _usable(item, mode) { return item.consumable || (mode !== 'battle' && !!this._options.atPlace?.()) }
+  // Putting it on somewhere can set something off. Taking it off never does.
+  _changeClothes(item) {
+    const { registry } = this.scene
+    if (wearing(registry)) {
+      wear(registry, false)
+      this.close()
+      return this._toast("you took off the suit. it's worse, somehow.")
+    }
+    if (!spareSuit(registry)) {
+      this.close()
+      return this._toast('somebody else is in the suit. buy your own suit.')
+    }
+    wear(registry, true)
+    if (this._options.atPlace?.()) return this._tryOut(item, 'you are the Green Man. nobody knows it\'s you.')
+    this.close()
+    this._toast('you are the Green Man. nobody knows it\'s you.')
+  }
+
+  _usable(item, mode) {
+    if (item.id === SUIT) return !!this._options.canChange?.()
+    return item.consumable || (mode !== 'battle' && !!this._options.atPlace?.())
+  }
 
   _useContext() {
     return { context: this._options.atPlace?.() ? 'map' : 'road', heroId: this.scene.registry.get('heroId'), forGang: [] }
   }
 
   // Things you keep can be tried anywhere. They only do something if the place reacts to them.
-  _tryOut(item) {
+  _tryOut(item, otherwise = 'nothing. absolutely nothing.') {
     const before  = GS.lootNow()
     const context = this._useContext()
     const { reactions } = resolveItemUse(item, context)
     this.close()
     if (reactions.length) this._options.onReact({ reactions, context, saved: saveSince(before) })
-    else this._toast('nothing. absolutely nothing.')
+    else this._toast(otherwise)
   }
 
   _toast(msg) {
@@ -327,7 +354,7 @@ export default class InventoryPanel {
         this._use(item, mode)
       })
       objs.push(btn)
-      offset += lbl === 'USE' ? 44 : 52
+      offset += btn.width + 3
     }
 
     // SELL button — only if item has a sell price at this location

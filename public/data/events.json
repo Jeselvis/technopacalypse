@@ -1,22 +1,56 @@
 [
   {
     "id": "kevin_adopts_cow",
-    "trigger": "onArrive",
-    "once": true,
+    "trigger": "onExplore",
+    "weight": 4,
+    "portrait": "cow_static",
+    "flavor": "Kevin is standing next to a cow. The cow is standing next to Kevin. This has clearly been going on for a while.",
     "conditions": {
       "nodeId": "dairy",
-      "locationState": "cleared",
-      "schemeTag": "weird"
+      "schemeTag": "weird",
+      "notDuring": [
+        "cow",
+        "kevin_home"
+      ]
     },
-    "effects": [
+    "choices": [
       {
-        "type": "add_party_member",
-        "memberId": "cow"
+        "label": "Let him keep her.",
+        "effects": [
+          {
+            "type": "add_party_member",
+            "memberId": "cow"
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "she followed me. i named her Sandy. please don't tell Sandy."
+          }
+        ]
       },
       {
-        "type": "dialog",
-        "speaker": "kevin",
-        "text": "She followed me home. I named her Waitress."
+        "label": "Ask what the cow does.",
+        "effects": [
+          {
+            "type": "add_party_member",
+            "memberId": "cow"
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "she doesn't do anything. she's just nice. i don't think anybody here knows what that looks like."
+          }
+        ]
+      },
+      {
+        "label": "Absolutely not.",
+        "effects": [
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "ok. that's ok. i'll just tell her. can everybody turn around while i tell her."
+          }
+        ]
       }
     ]
   },
@@ -35,7 +69,7 @@
       },
       {
         "type": "gold_loss",
-        "amount": 150
+        "amount": 60
       },
       {
         "type": "dialog",
@@ -66,26 +100,700 @@
   },
   {
     "id": "franks_expansion",
-    "trigger": "onArrive",
-    "once": false,
+    "trigger": "onExplore",
+    "weight": 4,
+    "speaker": "Baron",
+    "flavor": "I'm expanding. A hundred bucks and this place makes double. Don't ask what the second building is for.",
     "conditions": {
       "nodeId": "dairy",
-      "locationState": "controlled",
-      "schemeTag": "selfish"
+      "hasInstallation": "frank_dairy",
+      "maxInstallLevel": 1,
+      "schemeTag": "selfish",
+      "minGold": 100
+    },
+    "choices": [
+      {
+        "label": "Give him the $100.",
+        "conditions": {
+          "minGold": 100
+        },
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 100
+          },
+          {
+            "type": "installation_upgrade",
+            "installation": "dairy"
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "you won't regret it. you might regret it. i won't, and that's who i was thinking about."
+          }
+        ]
+      },
+      {
+        "label": "Ask what the second building is for.",
+        "effects": [
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "i said don't ask. now i gotta start over with a new building."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cow_milk",
+    "trigger": "onArrive",
+    "conditions": {
+      "during": "cow"
     },
     "effects": [
       {
-        "type": "installation_upgrade",
-        "installation": "dairy"
+        "type": "random_outcome",
+        "outcomes": [
+          {
+            "weight": 0.25,
+            "effects": [
+              {
+                "type": "item_grant",
+                "itemId": "milk_jar"
+              },
+              {
+                "type": "dialog",
+                "speaker": "kevin",
+                "text": "she made this. i didn't ask her to. she just wanted us to have it."
+              }
+            ]
+          },
+          {
+            "weight": 0.75,
+            "effects": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dairy_comp_union",
+    "trigger": "onArrive",
+    "conditions": {
+      "nodeId": "dairy",
+      "complication": "cows_unionized"
+    },
+    "effects": [
+      {
+        "type": "clear_complication",
+        "installation": "dairy",
+        "id": "cows_unionized"
       },
       {
         "type": "gold_loss",
-        "amount": 100
+        "amount": 35
       },
       {
         "type": "dialog",
         "speaker": "baron",
-        "text": "I'm expanding. Don't ask questions. This is mine."
+        "text": "the cows got organized. i offered 'em nothing. they countered with standing there. i paid. they're very good."
+      }
+    ]
+  },
+  {
+    "id": "dairy_gang_runs_it",
+    "trigger": "onExplore",
+    "flavor": "A truck driver has a clipboard and one question: who's in charge here. Five people answer.",
+    "kind": "social",
+    "weight": 2,
+    "conditions": {
+      "nodeId": "dairy"
+    },
+    "choices": [
+      {
+        "label": "Baron is in charge.",
+        "effects": [
+          {
+            "type": "gold_gain",
+            "amount": 40
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "i signed it. i don't know what it was. he gave me forty bucks and drove off with a tank. good meeting."
+          }
+        ]
+      },
+      {
+        "label": "Bard is in charge.",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "cream_brick"
+          },
+          {
+            "type": "damage_party",
+            "amount": 15
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "i ran this place for nine minutes. there was a flood, yes. but morale was UP."
+          }
+        ]
+      },
+      {
+        "label": "Godling restructures.",
+        "schemeRequired": "selfish",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "dairy"
+          },
+          {
+            "type": "gold_gain",
+            "amount": 60
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "i let everyone go. then i was told they were cows. they still have to go. it's about tone."
+          }
+        ]
+      },
+      {
+        "label": "Paladin drives the truck.",
+        "schemeRequired": "weird",
+        "effects": [
+          {
+            "type": "encounter_skip",
+            "count": 2
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "it's got like eleven gears. i used most of 'em. we can go anywhere now. we can't go back to that one street."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dairy_inspector",
+    "trigger": "onExplore",
+    "flavor": "Quick inspection. I'll start with the big green pool and we'll see how far I get.",
+    "speaker": "Health Inspector",
+    "kind": "social",
+    "conditions": {
+      "nodeId": "dairy"
+    },
+    "choices": [
+      {
+        "label": "Show him around.",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "gold_loss",
+                    "amount": 30
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "deacon",
+                    "text": "he wrote on the clipboard the entire time. i saluted him. he wrote that down."
+                  }
+                ]
+              },
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "encounter_skip",
+                    "count": 1
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "kevin",
+                    "text": "he said it was the worst one he's ever seen. then he gave us a number to call. for us. not for the dairy."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Pay the fine up front.",
+        "conditions": {
+          "minGold": 25
+        },
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 25
+          },
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "i like to pay before they look. it's cheaper and nobody has to see anything."
+          }
+        ]
+      },
+      {
+        "label": "Deacon inspects HIM.",
+        "schemeRequired": "aggressive",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "dairy"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "hand_lotion"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "i asked for HIS permit. he didn't have one. i confiscated his lotion. that's jurisdiction."
+          }
+        ]
+      },
+      {
+        "label": "Everybody act like a cow.",
+        "schemeRequired": "sneaky",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 50
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "i was the best cow. he said so. well. he pointed at me and wrote down 'cow'."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dairy_robes",
+    "trigger": "onExplore",
+    "kind": "fight",
+    "weight": 2,
+    "conditions": {
+      "nodeId": "dairy"
+    },
+    "effects": [
+      {
+        "type": "tick_chaos",
+        "nodeId": "dairy"
+      },
+      {
+        "type": "dialog",
+        "speaker": "deacon",
+        "text": "there's people in the milk room. in robes. they say they're regulars. nobody's a regular at a dairy."
+      },
+      {
+        "type": "encounter",
+        "mobs": [
+          "mob_margaret"
+        ],
+        "win": [
+          {
+            "type": "item_grant",
+            "itemId": "mcpoyle_milk"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "mcpoyle_milk"
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "they left their milk. it's warm. why is it warm. it was in the fridge."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dairy_night_shift",
+    "trigger": "onExplore",
+    "kind": "fight",
+    "conditions": {
+      "nodeId": "dairy",
+      "schemeTag": "aggressive"
+    },
+    "effects": [
+      {
+        "type": "tick_chaos",
+        "nodeId": "dairy"
+      },
+      {
+        "type": "dialog",
+        "speaker": "godling",
+        "text": "i told the night shift they were being replaced by a younger night shift. they've taken it personally."
+      },
+      {
+        "type": "encounter",
+        "win": [
+          {
+            "type": "item_grant",
+            "itemId": "cream_brick"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "milk_jar"
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "and that's an exit interview."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dairy_cow_pie",
+    "trigger": "onExplore",
+    "kind": "fight",
+    "conditions": {
+      "nodeId": "dairy"
+    },
+    "effects": [
+      {
+        "type": "tick_chaos",
+        "nodeId": "dairy"
+      },
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "there's rats in the feed. i know these rats. these are the rats that got kicked out of the alley."
+      },
+      {
+        "type": "encounter",
+        "mobs": [
+          "mob_rat"
+        ],
+        "win": [
+          {
+            "type": "item_grant",
+            "itemId": "trash_bag"
+          },
+          {
+            "type": "random_item"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "i told 'em the alley would take 'em back if they apologized. they won't. you know how rats are."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dairy_vat_dive",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "dairy",
+      "schemeTag": "weird"
+    },
+    "effects": [
+      {
+        "type": "random_outcome",
+        "outcomes": [
+          {
+            "weight": 0.6,
+            "effects": [
+              {
+                "type": "item_grant",
+                "itemId": "milk_jar"
+              },
+              {
+                "type": "heal_party",
+                "amount": 40
+              },
+              {
+                "type": "dialog",
+                "speaker": "paladin",
+                "text": "i went in the vat. it's warm on top and cold on the bottom. i brought you some of the middle."
+              }
+            ]
+          },
+          {
+            "weight": 0.4,
+            "effects": [
+              {
+                "type": "tick_chaos",
+                "nodeId": "dairy"
+              },
+              {
+                "type": "damage_party",
+                "amount": 15
+              },
+              {
+                "type": "dialog",
+                "speaker": "paladin",
+                "text": "that wasn't the milk one. that was one of the other ones. don't touch me for a while."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dairy_skim",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "dairy",
+      "schemeTag": "sneaky"
+    },
+    "effects": [
+      {
+        "type": "item_grant",
+        "itemId": "milk_jar"
+      },
+      {
+        "type": "item_grant",
+        "itemId": "lactose_potion"
+      },
+      {
+        "type": "dialog",
+        "speaker": "godling",
+        "text": "it's called skimming. i took it off the top. of the milk. of the profits too, but mostly the milk."
+      }
+    ]
+  },
+  {
+    "id": "dairy_pasture",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "dairy",
+      "schemeTag": "defensive"
+    },
+    "effects": [
+      {
+        "type": "heal_party",
+        "amount": 90
+      },
+      {
+        "type": "dialog",
+        "speaker": "bard",
+        "text": "we just sat with the cows for a while. nobody talked. it's the best conversation this group has ever had."
+      }
+    ]
+  },
+  {
+    "id": "dairy_baron_portrait",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "dairy",
+      "schemeTag": "selfish"
+    },
+    "effects": [
+      {
+        "type": "stat_buff",
+        "target": "baron",
+        "stat": "attack",
+        "amount": 20,
+        "expires": "next_rest"
+      },
+      {
+        "type": "dialog",
+        "speaker": "baron",
+        "text": "i had a statue of me made. out of butter. it's already losing the face but the body is dead on."
+      }
+    ]
+  },
+  {
+    "id": "dairy_pipes",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "dairy"
+    },
+    "effects": [
+      {
+        "type": "item_grant",
+        "itemId": "scrap_copper"
+      },
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "there was a pipe nobody was using. somebody was using it. but i have it now."
+      }
+    ]
+  },
+  {
+    "id": "dairy_free_samples",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "dairy"
+    },
+    "effects": [
+      {
+        "type": "item_grant",
+        "itemId": "lactose_potion"
+      },
+      {
+        "type": "dialog",
+        "speaker": "bard",
+        "text": "i found the research department. it's a closet. there's a guy. he said nobody's ever asked for a sample before. he cried."
+      }
+    ]
+  },
+  {
+    "id": "dairy_cow_stays",
+    "trigger": "onExplore",
+    "portrait": "cow_static",
+    "kind": "social",
+    "flavor": "The cow is looking at the other cows. Kevin is looking at the cow. Kevin already knows.",
+    "conditions": {
+      "nodeId": "dairy",
+      "during": "cow"
+    },
+    "choices": [
+      {
+        "label": "Let her stay with her friends.",
+        "effects": [
+          {
+            "type": "remove_party_member",
+            "memberId": "cow"
+          },
+          {
+            "type": "heal_party",
+            "amount": 120
+          },
+          {
+            "type": "item_grant",
+            "itemId": "milk_jar"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "milk_jar"
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "she didn't look back. that's good. that means she's happy. i looked back a lot."
+          }
+        ]
+      },
+      {
+        "label": "She's one of us now.",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 30
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "oh thank god. i had a whole speech. it was mostly crying."
+          }
+        ]
+      },
+      {
+        "label": "Baron makes an offer.",
+        "schemeRequired": "selfish",
+        "effects": [
+          {
+            "type": "remove_party_member",
+            "memberId": "cow"
+          },
+          {
+            "type": "gold_gain",
+            "amount": 90
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "ninety bucks. to a petting zoo. what, i look like a monster? i told kevin it was a petting zoo."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dairy_waste_pool_discover",
+    "trigger": "onDiscover",
+    "once": true,
+    "conditions": {
+      "nodeId": "dairy",
+      "hotspotId": "dairy_waste_pool"
+    },
+    "effects": [
+      {
+        "type": "item_grant",
+        "itemId": "fight_milk"
+      },
+      {
+        "type": "item_grant",
+        "itemId": "beach_treasure"
+      },
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "everybody says don't swim in the green pool. nobody says there's stuff at the bottom. that's how they get you."
+      }
+    ]
+  },
+  {
+    "id": "paddy_comp_fire",
+    "trigger": "onArrive",
+    "conditions": {
+      "nodeId": "paddy",
+      "complication": "bar_small_fire"
+    },
+    "effects": [
+      {
+        "type": "clear_complication",
+        "installation": "paddy",
+        "id": "bar_small_fire"
+      },
+      {
+        "type": "gold_loss",
+        "amount": 20
+      },
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "there was a fire. it's out. i put it out with beer. so there's no beer. but there's also no fire."
+      }
+    ]
+  },
+  {
+    "id": "paddy_comp_tab",
+    "trigger": "onArrive",
+    "conditions": {
+      "nodeId": "paddy",
+      "complication": "bar_open_tab"
+    },
+    "effects": [
+      {
+        "type": "clear_complication",
+        "installation": "paddy",
+        "id": "bar_open_tab"
+      },
+      {
+        "type": "gold_gain",
+        "amount": 15
+      },
+      {
+        "type": "dialog",
+        "speaker": "bard",
+        "text": "somebody left their card at the bar. i ran it for a small drink. and a tip. for the performance."
       }
     ]
   },
@@ -1626,7 +2334,7 @@
       {
         "type": "dialog",
         "speaker": "paladin",
-        "text": "the dogs here know poppins. they just let us through."
+        "text": "the dogs here know scraps. they just let us through."
       }
     ]
   },
@@ -1648,7 +2356,7 @@
       {
         "type": "dialog",
         "speaker": "paladin",
-        "text": "POPPINS. oh my god buddy. oh my god."
+        "text": "SCRAPS. oh my god buddy. oh my god."
       }
     ]
   },
@@ -2882,7 +3590,7 @@
             "text": "he left these at the bar before we fought him. he said they were for after. that's very thoughtful actually."
           }
         ],
-        "notify": "Da' Maniac left something for after."
+        "notify": "The Mauler left something for after."
       }
     ]
   },
@@ -3243,7 +3951,7 @@
             "text": "i don't want to get into what happened. the point is we handled it and we should all move on."
           }
         ],
-        "notify": "Something was left in the basement. Frank dropped it off."
+        "notify": "Something was left in the basement. Baron dropped it off."
       }
     ]
   },
@@ -5836,6 +6544,214 @@
         "type": "dialog",
         "speaker": "baron",
         "text": "that's where i put that. a whole case. i forgot we had a floor."
+      }
+    ]
+  },
+  {
+    "id": "mall_denim_window",
+    "trigger": "onExplore",
+    "kind": "social",
+    "conditions": {
+      "nodeId": "mall"
+    },
+    "flavor": "The jeans store closed years ago. One mannequin is still in the window. It's a chicken. It has no head. The jeans fit perfectly.",
+    "choices": [
+      {
+        "label": "Take the chicken.",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "denim_chicken"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "he was just standing there. dressed for work. i said come on, buddy, you're with us now."
+          }
+        ]
+      },
+      {
+        "label": "Godling needs to know who did the tailoring.",
+        "effects": [
+          {
+            "type": "stat_buff",
+            "target": "godling",
+            "stat": "attack",
+            "amount": 20,
+            "expires": "next_combat"
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "that chicken has no head and it's the second best looking thing in this mall. i feel sharp. i feel challenged."
+          }
+        ]
+      },
+      {
+        "label": "Smash the window. Take two.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "mall"
+          },
+          {
+            "type": "damage_party",
+            "amount": 15
+          },
+          {
+            "type": "item_grant",
+            "itemId": "denim_chicken"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "denim_chicken"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "there was a second one in the back. it was on break. the door was open, by the way. the whole time."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alley_meat_cube_find",
+    "trigger": "onExplore",
+    "kind": "find",
+    "conditions": {
+      "nodeId": "alley"
+    },
+    "effects": [
+      {
+        "type": "item_grant",
+        "itemId": "meat_cube"
+      },
+      {
+        "type": "dialog",
+        "speaker": "baron",
+        "text": "somebody left a cube of meat on a crate. perfect corners. still warm. you don't ask questions about a cube like that. you put it in your coat."
+      }
+    ]
+  },
+  {
+    "id": "chicken_goes_to_the_mall",
+    "reactTo": "itemUsed",
+    "conditions": {
+      "itemId": "denim_chicken",
+      "nodeId": "mall"
+    },
+    "flavor": "You stand the chicken up by the fountain. A crowd forms. Someone asks who it's wearing. Someone else asks if it's hiring.",
+    "choices": [
+      {
+        "label": "Put on a fashion show.",
+        "effects": [
+          {
+            "type": "gold_gain",
+            "amount": 70
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "they threw money. at the chicken. i did the walk right behind it and a man asked me to move."
+          }
+        ]
+      },
+      {
+        "label": "Challenge the mannequins.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "mall"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "i said our chicken could take any one of them. it turns out some of them were just people standing still."
+          },
+          {
+            "type": "encounter",
+            "win": [
+              {
+                "type": "item_grant",
+                "itemId": "denim_chicken"
+              },
+              {
+                "type": "item_grant",
+                "itemId": "food_court_haul"
+              },
+              {
+                "type": "dialog",
+                "speaker": "deacon",
+                "text": "the chicken didn't move once. total discipline. i've learned so much from him."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cube_in_the_alley",
+    "reactTo": "itemUsed",
+    "conditions": {
+      "itemId": "meat_cube",
+      "nodeId": "alley"
+    },
+    "flavor": "You set the cube down. The rats come out. They don't eat it. They sit in a circle around it. One of them is humming.",
+    "choices": [
+      {
+        "label": "Join the circle.",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 100
+          },
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "we all looked at the cube. nobody talked. i think i forgave my mom? the rats said we can walk through whenever."
+          }
+        ]
+      },
+      {
+        "label": "Take the cube back.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "alley"
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "it's my cube. i put it down, i pick it up. that's how cubes work."
+          },
+          {
+            "type": "encounter",
+            "mobs": [
+              "mob_rat"
+            ],
+            "win": [
+              {
+                "type": "item_grant",
+                "itemId": "meat_cube"
+              },
+              {
+                "type": "item_grant",
+                "itemId": "scrap_copper"
+              },
+              {
+                "type": "dialog",
+                "speaker": "baron",
+                "text": "they'd been leaving it gifts. so now i got a cube and i got pipes."
+              }
+            ]
+          }
+        ]
       }
     ]
   }

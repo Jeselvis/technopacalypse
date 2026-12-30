@@ -3,7 +3,7 @@ import { getChaosLevel, tickChaos } from '../lib/gameState.js'
 import { collect as collectInstallation } from './InstallationSystem.js'
 import { emit as busEmit } from './EventBus.js'
 import { hiddenSpotActions } from '../lib/socket.js'
-import { places, savePlace, saveEvent, saveOutcome, spots, tellRoom } from '../lib/progress.js'
+import { places, saveEvent, saveOutcome, spots, tellRoom } from '../lib/progress.js'
 import { gang } from '../lib/ably.js'
 import { pickOutcome } from './exploreMix.js'
 
@@ -103,6 +103,11 @@ function matchesConditions(conditions, context) {
     if (!install || install.type !== conditions.hasInstallation) return false
   }
 
+  if (conditions.maxInstallLevel) {
+    const install = GS.getInstallations()[context.nodeId]
+    if (!install || (install.level ?? 1) > conditions.maxInstallLevel) return false
+  }
+
   if (conditions.chaosLevel) {
     const level = getChaosLevel(context.nodeId)
     if (conditions.chaosLevel.gte !== undefined && level < conditions.chaosLevel.gte) return false
@@ -115,6 +120,10 @@ function matchesConditions(conditions, context) {
   if (conditions.itemId    && context.itemId    !== conditions.itemId)    return false
   if (conditions.bossId    && context.bossId    !== conditions.bossId)    return false
   if (conditions.opened    && !GS.isOpen(conditions.opened))              return false
+  // Same thing, but it stays open: nothing is used up
+  if (conditions.during    && !GS.isOpen(conditions.during))              return false
+  if (conditions.notDuring && [conditions.notDuring].flat().some(GS.isOpen)) return false
+  if (conditions.minGold   && GS.getGold() < conditions.minGold)          return false
 
   return true
 }
@@ -136,6 +145,12 @@ function useUp(ids, live = true) {
     if (live) tellRoom(name)
     else { GS.markEventTriggered(name); saveEvent(name) }
   }
+}
+
+// Tell friends what's set up here now, and save it
+export function shareInstallation(nodeId) {
+  const { chaos, install, state } = GS.getPlace(nodeId)
+  places.share({ nodeId, chaos, install, controlled: state === 'controlled' })
 }
 
 // Is something the party set up waiting to be stirred here?
@@ -236,7 +251,12 @@ const EFFECTS = {
   },
 
   add_party_member: (fx) => {
-    GS.addPartyEffect({ type: 'temp_member', id: fx.memberId })
+    if (!GS.isOpen(fx.memberId)) tellRoom(GS.openingName(fx.memberId))
+    return null
+  },
+
+  remove_party_member: (fx) => {
+    if (GS.isOpen(fx.memberId)) tellRoom(GS.closingName(fx.memberId))
     return null
   },
 
@@ -256,6 +276,7 @@ const EFFECTS = {
       'spray_tan', 'blowout', 'wolf_cola',   // uncommon
       'fight_milk', 'kitten_mittens',        // rare
       'green_man_suit', 'rum_ham',           // very rare
+      'denim_chicken', 'meat_cube',          // wildcards
     ]
     const id = pool[Math.floor(Math.random() * pool.length)]
     GS.addItem(id)
@@ -281,7 +302,7 @@ const EFFECTS = {
 
   installation_upgrade: (fx) => {
     GS.upgradeInstallation(fx.installation)
-    savePlace(fx.installation)
+    shareInstallation(fx.installation)
     return null
   },
 

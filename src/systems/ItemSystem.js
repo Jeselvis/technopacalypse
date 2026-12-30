@@ -1,5 +1,6 @@
 import * as GS from '../lib/gameState.js'
 import { emit as busEmit } from './EventBus.js'
+import { calledNow } from '../lib/outfit.js'
 import { addSide } from '../../worker/src/sideEffects.js'
 
 // Cat food and a beer cure poison, but only together. The cure for this item, if it's half
@@ -51,6 +52,7 @@ export function resolveItemUse(itemDef, useContext = 'map') {
 // Attack buffs and catches wait for the next boss fight. No upside out here, no catch either.
 export function applyItemEffectsMap(effects) {
   const results = []
+  const called = m => calledNow(GS.registry(), m.id, m.name).name
   const you = () => GS.getActiveParty().find(m => m.id !== 'kevin') ?? GS.getActiveParty()[0]
   const buff = (m, amount) => GS.addPartyEffect({ type: 'stat_buff', target: m.id, stat: 'attack', amount, expires: 'next_combat' })
   let ate = null   // who a heal_one went to
@@ -66,7 +68,7 @@ export function applyItemEffectsMap(effects) {
         const sick   = fx.cleanse && up.find(m => m.poisoned)
         const target = sick || up.find(m => m.hp < m.maxHp)
         if (target) { GS.healMember(target.id, fx.amount); results.push(`+${fx.amount} HP`); ate = target }
-        if (sick)   { GS.updateMember(sick.id, { poisoned: false }); results.push(`${sick.name} isn't poisoned anymore`) }
+        if (sick)   { GS.updateMember(sick.id, { poisoned: false }); results.push(`${called(sick)} isn't poisoned anymore`) }
         break
       }
       case 'damage_party': {
@@ -86,20 +88,20 @@ export function applyItemEffectsMap(effects) {
       case 'poison':
         if (!ate) break
         GS.updateMember(ate.id, { poisoned: true })
-        results.push(`${ate.name} is poisoned`)
+        results.push(`${called(ate)} is poisoned`)
         break
       case 'side_effect': {
         if (!results.length) break
         const who = fx.party ? GS.getActiveParty() : [ate ?? you()]
         who.forEach(m => GS.updateMember(m.id, { sides: addSide(GS.getSides(m.id), fx) }))
-        results.push(`${fx.party ? 'everyone' : who[0].name}: ${fx.label} next boss fight`)
+        results.push(`${fx.party ? 'everyone' : called(who[0])}: ${fx.label} next boss fight`)
         break
       }
       case 'gold_gain':  GS.addGold(fx.amount);  results.push(`+$${fx.amount}`);  break
       case 'gold_loss':  GS.spendGold(fx.amount); results.push(`-$${fx.amount}`);  break
       case 'item_grant': GS.addItem(fx.itemId);   results.push(`Got: ${fx.itemId}`); break
       case 'random_item': {
-        const pool = ['beer','beer','trash_bag','spray_tan','blowout','wolf_cola','fight_milk','kitten_mittens','green_man_suit','rum_ham']
+        const pool = ['beer','beer','trash_bag','spray_tan','blowout','wolf_cola','fight_milk','kitten_mittens','green_man_suit','rum_ham','denim_chicken','meat_cube']
         const id = pool[Math.floor(Math.random() * pool.length)]
         GS.addItem(id)
         results.push(`Found: ${id}`)
