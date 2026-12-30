@@ -106,6 +106,7 @@ export default class Dead extends Phaser.Scene {
         reviveParty(1)
         localStorage.removeItem('tp_last_room')
         clearHeroPick(this.registry.get('userId'), this.registry.get('roomCode'))
+        this.registry.set('kevinHere', false)   // new character, he turns up again
         this.scene.start('Select')
       }
       if (isTouch()) {

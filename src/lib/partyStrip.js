@@ -3,7 +3,8 @@
 //
 // Your HP comes from this browser's game state. Everyone else's comes from Ably
 // presence, which HUD.js keeps up to date. Kevin is the exception: each browser
-// plays its own Kevin, so the one shown here is yours.
+// plays its own Kevin, so the one shown here is yours. He isn't listed until he has
+// turned up in chat (_kevinArrives in Map.js).
 
 import { presence } from './ably.js'
 import { abilityText } from './heroCarousel.js'
@@ -28,7 +29,7 @@ export default class PartyStrip {
     keepTouches(this._el)
     document.body.append(this._el)
 
-    const draw = () => this._draw()
+    const draw = () => this.draw()
     const hide = () => this._el.classList.add('hidden')
     const show = () => this._el.classList.remove('hidden')
     GS.onChange(draw)
@@ -85,6 +86,7 @@ export default class PartyStrip {
       people.push(this._person(username ?? 'somebody', heroId, hp, location, poisoned))
     }
 
+    if (!registry.get('kevinHere')) return people
     const kevin = this._person('Kevin', 'kevin', GS.getHp('kevin'), undefined, GS.isPoisoned('kevin'))
     kevin.where = 'with you'
     if (kevin.hp > 0) kevin.status = "says he's fine"
@@ -103,7 +105,7 @@ export default class PartyStrip {
 
   // ── Drawing ────────────────────────────────────────────────────────────────
 
-  _draw() {
+  draw() {
     const people = this._people()
     const now = JSON.stringify(people)
     if (now === this._last) return   // game state changes often, usually not about this
