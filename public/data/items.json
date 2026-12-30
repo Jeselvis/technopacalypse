@@ -911,5 +911,49 @@
       "wildwood": 18,
       "alley": 8
     }
+  },
+  "runoff_crab": {
+    "name": "Runoff Crab",
+    "icon": "icon_runoff_crab",
+    "cost": 4,
+    "description": "Fresh from the dock. Technically edible. Heals 40 HP.",
+    "flavor": "Baron and Bard caught these themselves. That should tell you something.",
+    "effect": {
+      "type": "heal_one",
+      "amount": 40
+    },
+    "catch": {
+      "text": "1 in 2 chance of poisoning. It's river runoff.",
+      "effects": [
+        {
+          "type": "random_outcome",
+          "outcomes": [
+            {
+              "weight": 0.5,
+              "effects": [
+                { "type": "poison" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "consumable": true,
+    "returnChance": 0.6,
+    "sellPrices": {
+      "paddy": 2,
+      "alley": 3,
+      "bridge": 1
+    },
+    "conditionalUse": [
+      {
+        "conditions": { "bossId": "bridge_doctor" },
+        "effects": [
+          { "type": "heal_one", "amount": 60 },
+          { "type": "dialog", "speaker": "bridge_doctor", "text": "i've seen worse. eat it. you'll be fine. probably." }
+        ],
+        "notify": "The Bridge Doctor prescribes it. No questions asked."
+      }
+    ]
   }
 }

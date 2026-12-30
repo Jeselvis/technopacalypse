@@ -7,6 +7,13 @@ import { inventoryActions } from './socket.js'
 import { chat } from './ably.js'
 import { savePlace, saveSince, saveOutcome, spots } from './progress.js'
 import ShopOverlay from './shopOverlay.js'
+import paddysScreen from './paddysScreen.js'
+import wildwoodScreen from './wildwoodScreen.js'
+import alleyScreen from './alleyScreen.js'
+import mallScreen from './mallScreen.js'
+import suburbsScreen from './suburbsScreen.js'
+import dairyScreen from './dairyScreen.js'
+import bridgeScreen from './bridgeScreen.js'
 import { queueImage } from './assets.js'
 import { isTouch, viewRect, COVER } from './viewport.js'
 import { openPhoneDialog, make } from './phoneDialog.js'
@@ -237,7 +244,12 @@ export default class LocationMap {
   // ── Hotspot click ────────────────────────────────────────────────────────────
 
   _onHotspotClick(hs, node) {
-    if (hs.action === 'shop')     { this._shopOverlay.open(node); return }
+    if (hs.action === 'shop')       { this._shopOverlay.open(node); return }
+    if (hs.action === 'atmosphere') {
+      const screens = { paddy: paddysScreen, wildwood: wildwoodScreen, alley: alleyScreen, mall: mallScreen, suburbs: suburbsScreen, dairy: dairyScreen, bridge: bridgeScreen }
+      screens[node.id]?.open()
+      return
+    }
     if (hs.action === 'collect')  { this._doCollect(node); return }
     if (hs.action === 'explore')  { this._doExplore(node); return }
     if (hs.action === 'discover') { this._doDiscover(hs, node); return }

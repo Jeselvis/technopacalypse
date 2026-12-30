@@ -40,6 +40,13 @@
           "action": "shop"
         },
         {
+          "id": "paddys_bar",
+          "hx": 0.5,
+          "hy": 0.42,
+          "label": "The Bar",
+          "action": "atmosphere"
+        },
+        {
           "id": "rest",
           "hx": 0.18,
           "hy": 0.68,
@@ -103,6 +110,13 @@
           }
         },
         {
+          "id": "wildwood_bar",
+          "hx": 0.5,
+          "hy": 0.58,
+          "label": "The Boardwalk",
+          "action": "atmosphere"
+        },
+        {
           "id": "explore",
           "hx": 0.7,
           "hy": 0.75,
@@ -128,6 +142,13 @@
       "revealedAfter": "wildwood",
       "hotspots": [
         {
+          "id": "alley_scene",
+          "hx": 0.5,
+          "hy": 0.4,
+          "label": "The Alley",
+          "action": "atmosphere"
+        },
+        {
           "id": "explore",
           "hx": 0.5,
           "hy": 0.65,
@@ -144,6 +165,13 @@
       "type": "field",
       "secret": true,
       "hotspots": [
+        {
+          "id": "bridge_scene",
+          "hx": 0.5,
+          "hy": 0.3,
+          "label": "Under the Bridge",
+          "action": "atmosphere"
+        },
         {
           "id": "explore",
           "hx": 0.5,
@@ -176,6 +204,13 @@
       "shop": ["spray_tan", "blowout", "beer", "wolf_cola"],
       "hotspots": [
         {
+          "id": "mall_scene",
+          "hx": 0.5,
+          "hy": 0.35,
+          "label": "The Mall",
+          "action": "atmosphere"
+        },
+        {
           "id": "explore",
           "hx": 0.5,
           "hy": 0.6,
@@ -200,6 +235,13 @@
       "revealedAfter": "mall",
       "shop": ["salt", "beer", "cat_food", "kitten_mittens"],
       "hotspots": [
+        {
+          "id": "suburbs_scene",
+          "hx": 0.5,
+          "hy": 0.35,
+          "label": "The Street",
+          "action": "atmosphere"
+        },
         {
           "id": "explore",
           "hx": 0.5,
@@ -245,6 +287,13 @@
           "label": "Collect Earnings",
           "action": "collect",
           "condition": "hasInstallation"
+        },
+        {
+          "id": "dairy_scene",
+          "hx": 0.5,
+          "hy": 0.2,
+          "label": "The Dairy",
+          "action": "atmosphere"
         },
         {
           "id": "shop",

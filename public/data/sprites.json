@@ -488,10 +488,10 @@
     "file": "bg_dairy.webp"
   },
   "bg_bridge": {
-    "file": "bg_alley.webp"
+    "file": "bg_bridge.webp"
   },
   "bg_battle_bridge": {
-    "file": "bg_battle_alley.webp"
+    "file": "bg_battle_bridge.webp"
   },
   "icon_bag": {
     "file": "icon_bag.webp"

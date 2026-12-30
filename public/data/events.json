@@ -1062,6 +1062,50 @@
     ]
   },
   {
+    "id": "bridge_runoff_crabs",
+    "trigger": "onExplore",
+    "kind": "find",
+    "conditions": {
+      "nodeId": "bridge"
+    },
+    "speaker": "Baron",
+    "flavor": "Fresh local Delaware runoff crabs. Caught this morning. Right here. From the dock.",
+    "schemeAngle": "weird",
+    "effects": [],
+    "choices": [
+      {
+        "label": "Buy a crab. ($4)",
+        "effects": [
+          { "type": "gold_loss", "amount": 4 },
+          { "type": "item_grant", "itemId": "runoff_crab", "qty": 1 },
+          { "type": "dialog", "speaker": "bard", "text": "i'm not eating mine. i'm going to sell mine. i'm going to make so much money." }
+        ]
+      },
+      {
+        "label": "Help run the operation.",
+        "schemeRequired": "aggressive",
+        "effects": [
+          { "type": "gold_gain", "amount": 18 },
+          { "type": "dialog", "speaker": "baron", "text": "you're a natural. you've got the voice for it. something about the desperation reads as authentic." }
+        ]
+      },
+      {
+        "label": "Paladin already has one.",
+        "schemeRequired": "weird",
+        "effects": [
+          { "type": "item_grant", "itemId": "runoff_crab", "qty": 2 },
+          { "type": "dialog", "speaker": "paladin", "text": "i caught these last night. from the box. i have a system. do not ask about the system." }
+        ]
+      },
+      {
+        "label": "Hard pass.",
+        "effects": [
+          { "type": "dialog", "speaker": "bard", "text": "fine. more for us. we're going to be rich. this is definitely going to work." }
+        ]
+      }
+    ]
+  },
+  {
     "id": "mall_sneaky",
     "trigger": "onArrive",
     "conditions": {
