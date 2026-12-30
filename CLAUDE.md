@@ -191,6 +191,8 @@ The gang moves as one: nobody is ever left at a different location. No server co
 - **After being cut off or asleep** `onBack` in `ably.js` fires. Ably replays about two minutes of messages, after that they're gone, so anything that relies on a message should check again there.
 
 ### Party HP
+**Kevin stays off the screen until he turns up in chat**, on every login: no HP box, party page card or map sprite. `_kevinArrives` in `Map.js` runs 8 to 22s after the map opens, or sooner if he talks in chat or a fight starts, and sets `kevinHere` in the registry. Showing him earlier gives away that he's a bot.
+
 Each browser owns its own hero's HP (`gameState.js`) and publishes it in presence. The only server copy is `battle_sessions`, which starts from what each player walked in with and lasts one boss fight. `HUD.js` sends it whenever it changes, `partyStrip.js` shows everyone's. Fights write HP back when they end, so friends see the result, not each hit. **Kevin is per browser on the map.** In a shared fight there's one Kevin (the host's or the first player's), and everyone keeps his HP afterwards. Max HP and stats are looked up from `heroes.json` by `heroId`.
 
 HP carries through everything. Nobody is ever left at 0 on the map, because nothing there revives them:

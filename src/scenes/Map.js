@@ -1,9 +1,9 @@
 import Phaser from 'phaser'
-import { votes, presence, inventory as ablyInventory, battle as ablyBattle, places, gang } from '../lib/ably.js'
+import { chat, votes, presence, inventory as ablyInventory, battle as ablyBattle, places, gang } from '../lib/ably.js'
 import { restoreProgress, spots } from '../lib/progress.js'
 import { fetchInventory } from '../lib/api.js'
 import { newFight, announce, watchFights } from '../lib/fieldNet.js'
-import { setChatRoomCode, setChatHero, kevinMessage } from '../lib/chatPanel.js'
+import { setChatRoomCode, setChatHero, kevinMessage, KEVIN_ID } from '../lib/chatPanel.js'
 import LocationMap from '../lib/locationMap.js'
 import InventoryPanel from '../lib/inventoryPanel.js'
 import PartyStrip from '../lib/partyStrip.js'
@@ -608,19 +608,32 @@ export default class Map extends Phaser.Scene {
     const heroId = this.registry.get('heroId') ?? 'paladin'
     const tex    = `${heroId}_static`
 
-    // Hero only — Kevin arrives separately after a delay
+    // Hero only — Kevin arrives separately
     if (this.textures.exists(tex)) {
       this.partyDot.add(this._world(this.add.image(-PARTY_GAP, 0, tex).setScale(PARTY_SCALE).setOrigin(0.5, 1)))
     } else {
       this.partyDot.add(this._world(this.add.circle(-PARTY_GAP, -4, 4, 0xb6ff3b)))
     }
 
-    // Kevin always arrives — just not instantly
+    if (this.registry.get('kevinHere')) return this._addKevin()   // back from a boss fight, he never left
+
+    // Kevin always arrives — just not instantly. If he talks in chat first, that's him arriving.
     const delay = Phaser.Math.Between(8000, 22000)
     this.time.delayedCall(delay, () => this._kevinArrives())
+    const offChat = chat.on(({ userId }) => { if (userId === KEVIN_ID) this._kevinArrives(false) })
+    this.events.once('shutdown', offChat)
   }
 
-  _kevinArrives() {
+  // Once per visit to the game. Until then nothing on screen may give away that he's in the party.
+  _kevinArrives(greet = true) {
+    if (this.registry.get('kevinHere')) return
+    this.registry.set('kevinHere', true)
+    if (greet) this._kevinGreets()
+    this._addKevin()
+    this.partyStrip.draw()
+  }
+
+  _kevinGreets() {
     const lines = [
       "oh hey. i didn't know we were doing this today",
       "sorry i'm late. i couldn't find my keys and then i found them and then i lost them again",
@@ -632,8 +645,10 @@ export default class Map extends Phaser.Scene {
       "did we start. it looks like we started. i'm here now",
     ]
     kevinMessage(Phaser.Utils.Array.GetRandom(lines))
+  }
 
-    // Add Kevin's sprite to the party container
+  // His sprite, next to yours
+  _addKevin() {
     const tex   = 'kevin_static'
     if (this.textures.exists(tex)) {
       this.partyDot?.add(this._world(this.add.image(PARTY_GAP, 0, tex).setScale(PARTY_SCALE).setOrigin(0.5, 1)))
@@ -1228,6 +1243,7 @@ export default class Map extends Phaser.Scene {
   // Field runs on top — Map sleeps, Field wakes us on completion
   _launchField(resumePath, nodeId = this.currentNode, chaos) {
     this._whenLoaded(() => {
+      this._kevinArrives()   // he's in the fight, so he has to have shown up
       const mates = this._mates(), myId = this.registry.get('userId')
       if (this._fight && this.registry.get('roomCode')) showIn(this._fight, nodeId, chaos)
       this.scene.launch('Field', {
@@ -1245,7 +1261,10 @@ export default class Map extends Phaser.Scene {
     this._battling = true
     this._closePanels()
     const taken = this._members.filter(m => m.clientId !== this.registry.get('userId')).map(m => m.data?.heroId)
-    this._whenLoaded(() => this.scene.start('Battle', { heroId, bossId, taken, join }))
+    this._whenLoaded(() => {
+      this._kevinArrives()   // he's in the fight, so he has to have shown up
+      this.scene.start('Battle', { heroId, bossId, taken, join })
+    })
   }
 
   // A friend ran into a boss. You're in it, or if you're on the road, on arrival.

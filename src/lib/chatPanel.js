@@ -2,7 +2,7 @@ import { chat, presence } from './ably.js'
 import { on } from './socket.js'
 import { isTouch } from './viewport.js'
 
-const KEVIN_ID = 'kevin-bot'
+export const KEVIN_ID = 'kevin-bot'
 let _userId       = null
 let _myHeroId     = null
 let _userHeroes   = {}     // userId → heroId, populated from presence
