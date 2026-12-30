@@ -62,7 +62,7 @@
           "id": "paddys_back_office",
           "hx": 0.08,
           "hy": 0.22,
-          "label": "Baron's Back Room",
+          "label": "Baron's Office",
           "action": "discover",
           "hidden": true
         },

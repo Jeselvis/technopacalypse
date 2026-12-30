@@ -75,6 +75,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 ## Sprite system
 
 - `sprites.json` drives everything. Boot.js loads only the heroes' standing pictures; each scene queues the rest in `preload()` via `src/lib/assets.js`, and Map fetches the likely next fight and location art in the background. A scene that shows new art must queue it, or it falls back to a placeholder box.
+- `frames` (on a `bg_<location>`): pictures the location page fades between, so the place looks alive (`_playArt` in `locationMap.js`). `file` is the still one shown until they've loaded. They must be the same size and layout as `file`.
 - `file`: attack spritesheet → loaded as `id` texture
 - `staticFile`: standing image → loaded as `id_static` texture
 - `deadFile`: death spritesheet → loaded as `id_dead`, registered as `id:defeated` anim (plays once)
@@ -361,6 +362,7 @@ Spatial hotspot UI triggered when clicking current node. Shows top-down location
 _(any other string)_ → fires `onAction` EventSystem event with `{ action, hotspotId, nodeId }` — fully config-driven, no code needed
 
 Conditions: `hasInstallation` (shows collect instead of install), `locationCleared` (unlocks post-boss actions).
+A hidden hotspot's `label` is the title of its result screen.
 Hidden hotspots: `hidden: true` on a hotspot is **always invisible — no dot ever appears.** Tapping the zone fires the `onDiscover` event immediately. `once: true` events fire once then go silent; the zone stays invisible. Players share secret locations in chat. Discovery is word-of-mouth only. See CONTENT_GUIDE.md for full schema.
 
 ### Map data (`public/data/map.json`)
@@ -475,7 +477,7 @@ undiscovered → active → cleared → controlled
 ### Paddy's Pub (always `controlled`, home base)
 - Bar mini-game earns gold while waiting for Kevin / other players
 - Scheme: "Open for Business" — Charlie Work bonus, discounts
-- **Hidden hotspot: Frank's back office** (`paddys_back_office`, hx:0.08 hy:0.22) — once-only find, $35 in seat cushion. Never shows as dot.
+- **Hidden hotspot: Baron's Office** (`paddys_back_office`, hx:0.08 hy:0.22) — once-only find, $35 in seat cushion. Never shows as dot.
 - **Hidden hotspot: basement** (`paddys_basement`, hx:0.32 hy:0.92) — small find (gold/item/nothing), once per visit for whoever is there together (`oncePerVisit`). Also a **reactive payload target** — alley cleared, Milk Brothers defeated, and Da' Maniac defeated all load surprises here via `reactTo` events. Players who know the spot keep checking; others miss it entirely.
 
 ### The Alley (field → cleared)

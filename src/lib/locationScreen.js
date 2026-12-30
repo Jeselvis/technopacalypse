@@ -1,5 +1,7 @@
 // Atmosphere screen for any location — crossfades scene frames like the shop does with Artemis.
 
+import { keepTouches } from './phoneDialog.js'
+
 export default class LocationScreen {
   constructor(frames, captions) {
     this._frames   = frames
@@ -35,6 +37,7 @@ export default class LocationScreen {
   _render() {
     this._el = document.createElement('div')
     this._el.className = 'loc-screen'
+    keepTouches(this._el)
     this._el.innerHTML = `
       <img class="loc-frame loc-frame-a" id="loc-frame-a" src="${this._frames[0]}" alt="" />
       <img class="loc-frame loc-frame-b" id="loc-frame-b" src="${this._frames[1]}" alt="" aria-hidden="true" />
