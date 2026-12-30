@@ -191,7 +191,6 @@ export default class Map extends Phaser.Scene {
   // Screen changed shape (phone rotated, browser bars moved)
   _layoutView() {
     centerUiCamera(this, this.uiCam)
-    this._placeHint()
     this._placeZoomButtons()
     // Rotating reframes the map; a browser bar sliding away shouldn't lose your place
     const portrait = this.scale.height > this.scale.width
@@ -203,7 +202,6 @@ export default class Map extends Phaser.Scene {
 
   // Someone joined or left, so the party strip covers more or less than before
   stripResized() {
-    this._placeHint()
     this.locationPanel.relayout()
     if (!this.traveling) this._setView(this.view.x, this.view.y, this.view.zoom)
   }
@@ -315,6 +313,11 @@ export default class Map extends Phaser.Scene {
 
   // Stay with the party on the road unless the whole map is already in view
   update() {
+    this._followParty()
+    this._placeHint()
+  }
+
+  _followParty() {
     if (!this.traveling || !this.view) return
     if (this.view.zoom <= this._zoomLimits().fit * 1.01) return
     const { x, y, zoom } = this.view
@@ -659,11 +662,10 @@ export default class Map extends Phaser.Scene {
 
   drawUI() {
     // Vote / travel hint
-    this.hintText = this.add.text(16, 500, '', {
-      fontFamily: 'monospace', fontSize: isTouch() ? 15 : 12, color: '#8a7aaa'
+    this.hintText = this.add.text(0, 0, '', {
+      fontFamily: 'monospace', fontSize: isTouch() ? 15 : 14, color: '#b6ff3b', align: 'center',
+      backgroundColor: 'rgba(13,7,22,0.85)', padding: { x: 10, y: 6 }
     })
-    if (isTouch()) this.hintText.setColor('#c8b8e8').setStroke('#0d0716', 5).setAlign('center')
-    this._placeHint()
 
     this._portrait = this.scale.height > this.scale.width
     this._buildZoomButtons()
@@ -674,13 +676,66 @@ export default class Map extends Phaser.Scene {
     this._drawPin()
   }
 
-  // Desktop: bottom left. Touch: top center, clear of the bag and chat buttons,
-  // and under the party strip (upright) or beside it (sideways).
+  // Keeps the hint off locations, their names, the party and every button. Runs each
+  // frame, because the map moves under it. It stays put until something gets in its way,
+  // then takes the first free spot from the top (touch) or bottom (desktop).
   _placeHint() {
-    if (!isTouch() || !this.hintText) return
+    const hint = this.hintText
+    if (!hint?.text || !this.view) return
+    hint.setVisible(!this.locationPanel.isOpen)   // or it sticks out from behind the location
     const v = viewRect(this)
-    this.hintText.setOrigin(0.5, 0).setPosition(BASE_W / 2, v.y + 14 + this.partyStrip.headroom())
-      .setWordWrapWidth(v.w - 32 - 2 * this.partyStrip.sideroom())
+    if (this._hintWrap !== v.w) hint.setWordWrapWidth((this._hintWrap = v.w) - 52)
+
+    const { width: w, height: h } = hint
+    const taken = this._hintObstacles()
+    const free = (x, y) => x >= v.x && y >= v.y && x + w <= v.x + v.w && y + h <= v.y + v.h &&
+      !taken.some(o => x < o.right && x + w > o.left && y < o.bottom && y + h > o.top)
+    if (free(hint.x, hint.y)) return
+
+    const xs = [v.x + (v.w - w) / 2, v.x + 12, v.x + v.w - w - 12]
+    const last = v.h - h - 10
+    for (let d = 10; d <= last; d += 6) {
+      const y = v.y + (isTouch() ? d : last + 10 - d)
+      const x = xs.find(x => free(x, y))
+      if (x !== undefined) return hint.setPosition(Math.round(x), y)
+    }
+    hint.setPosition(Math.round(xs[0]), v.y + 10 + this.partyStrip.headroom())   // no room anywhere
+  }
+
+  // Everything the hint has to stay clear of, in ui coordinates
+  _hintObstacles() {
+    const v = viewRect(this), GAP = 6
+    const box = (left, top, right, bottom) => ({ left: left - GAP, top: top - GAP, right: right + GAP, bottom: bottom + GAP })
+    const taken = []
+
+    const onMap = (x1, y1, x2, y2) => {
+      const a = this._toUi(x1, y1), b = this._toUi(x2, y2)
+      taken.push(box(a.x, a.y, b.x, b.y))
+    }
+    const RING = 26   // the pulsing rings at their widest
+    for (const node of this.mapData.nodes) {
+      if (!this._isNodeVisible(node)) continue
+      const { label } = this.nodeSprites[node.id]
+      const half = Math.max(RING, label.displayWidth / 2)
+      onMap(node.x - half, node.y - PARTY_H - 4, node.x + half, Math.max(node.y + RING, label.y + label.displayHeight))
+    }
+    const { x, y } = this.partyDot
+    onMap(x - RING, y - PARTY_H - 4, x + RING, y + RING)
+
+    for (const { bg } of this._zoomBtns)
+      taken.push(box(bg.x - bg.width / 2, bg.y - bg.height / 2, bg.x + bg.width / 2, bg.y + bg.height / 2))
+    taken.push(box(v.x, v.y + v.h - 78, v.x + 150, v.y + v.h))   // bag and gold, drawn by HUD.js
+    if (this._voteDialog) taken.push(box(this._voteDialog.x, this._voteDialog.y, this._voteDialog.x + 220, this._voteDialog.y + 110))
+
+    // Party strip and chat are HTML, on top of the canvas
+    const canvas = this.game.canvas.getBoundingClientRect()
+    const k = v.w / canvas.width
+    for (const el of document.querySelectorAll('.party-strip, #chat-toggle, #chat-panel')) {
+      const r = el.getBoundingClientRect()
+      taken.push(box(v.x + (r.left - canvas.left) * k, v.y + (r.top - canvas.top) * k,
+        v.x + (r.right - canvas.left) * k, v.y + (r.bottom - canvas.top) * k))
+    }
+    return taken
   }
 
   _drawPin() {
