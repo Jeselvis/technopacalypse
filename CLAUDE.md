@@ -365,6 +365,17 @@ Conditions: `hasInstallation` (shows collect instead of install), `locationClear
 A hidden hotspot's `label` is the title of its result screen.
 Hidden hotspots: `hidden: true` on a hotspot is **always invisible — no dot ever appears.** Tapping the zone fires the `onDiscover` event immediately. `once: true` events fire once then go silent; the zone stays invisible. Players share secret locations in chat. Discovery is word-of-mouth only. See CONTENT_GUIDE.md for full schema.
 
+### Location atmosphere screens
+`action: "atmosphere"` hotspot at every location. Tapping opens a full-screen overlay showing 3 generated frames of the location with ambient characters, crossfading every 2.8s. Same pattern as the shop's Artemis animation. Captions cycle every 6s.
+
+**Files:**
+- `src/lib/locationScreen.js` — reusable `LocationScreen` class (frames[], captions[], open/close, ESC/✕)
+- `src/lib/paddysScreen.js`, `wildwoodScreen.js`, `alleyScreen.js`, `mallScreen.js`, `suburbsScreen.js`, `dairyScreen.js`, `bridgeScreen.js` — singleton exports, each with 3 frames + captions
+- CSS: `.loc-screen`, `.loc-frame`, `.loc-frame-a/b`, `.loc-caption`, `.loc-close` in `public/game.css`
+- Assets: `paddys_1/2/3.webp`, `wildwood_1/2/3.webp`, `alley_1/2/3.webp`, `mall_1/2/3.webp`, `suburbs_1/2/3.webp`, `dairy_1/2/3.webp`, `bridge_1/2/3.webp` (896×1344 each)
+
+Generated via Spiral GPT Image 2.5 Sunburst edit endpoint, using each location's existing `bg_*.webp` as a style reference. All people are random background characters — no named characters. Stationary or cyclical poses only (walking loops look glitchy at 3-frame). Frame 1 is the base; frames 2+3 use frame 1 as reference with subtle pose changes.
+
 ### Map data (`public/data/map.json`)
 Exists. Nodes: `paddy`, `wildwood`, `alley`, `mall`, `suburbs`, `dairy`, `bridge` (secret). Each node has `hotspots` array (hx/hy normalized, action type). Edges have waypoints + encounterRate. See CONTENT_GUIDE.md for full hotspot schema.
 
@@ -735,7 +746,7 @@ Not on the map until something reveals them. Set `secret: true` on the node in `
 |---|---|---|
 | Under the Bridge (`bridge`) | Stir Things Up in the Alley → Bridge Phil (`alley_bridge_phil`) → follow him home | $5 rest, its own explore events, The Snail at chaos 3 |
 
-`bg_bridge` and `bg_battle_bridge` borrow the Alley's pictures in `sprites.json` until their own art exists.
+`bg_bridge` and `bg_battle_bridge` have their own art (`bg_bridge.webp` 896×1344 portrait, `bg_battle_bridge.webp` 1792×1024 landscape). Generated via Spiral GPT Image 2.5 Sunburst edit endpoint using `bg_alley.webp` and `bg_battle_alley.webp` as style references.
 
 **Not built:** locations added by the server while the game runs (seasonal, streamer events).
 
@@ -878,6 +889,7 @@ npm run dev    # Vite on :5173, proxies /api and /ws to :8787
 | `bg_battle_wildwood.png` | Boardwalk at night, wooden planks, carnival string lights, ocean railing | Da' Maniac |
 | `bg_battle_paddy.png` | Paddy's Pub, sticky hardwood, bar shelf bottles, green neon | Artemis |
 | `bg_battle_dairy.png` | Industrial dairy, wet concrete, drain grates, milk puddles, vats | Milk Brothers |
+| `bg_battle_bridge.png` | Under-bridge cracked wet concrete, oily puddles, broken bottles, drain grate, chalk markings | Bridge Doctor |
 
 ---
 

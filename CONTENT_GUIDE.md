@@ -127,7 +127,7 @@ All hotspot behavior is config-driven. No code changes needed to add new hotspot
   hx: number              // normalized x position (0–1) within the location image
   hy: number              // normalized y position (0–1) within the location image
   label: string           // text shown above the dot
-  action: "shop" | "rest" | "collect" | "explore" | "install" | "discover"
+  action: "shop" | "rest" | "collect" | "explore" | "install" | "discover" | "atmosphere"
   hidden?: boolean        // if true: ALWAYS invisible — no dot ever appears. Player taps the zone to discover.
   condition?: "hasInstallation" | "locationCleared"  // hide until condition met (normal gating)
   cost?: number           // gold cost (rest action, default 20)
@@ -147,6 +147,7 @@ All hotspot behavior is config-driven. No code changes needed to add new hotspot
 | `install` | sets up installation (`installType`) at this node |
 | `explore` | opens scheme panel → `onExplore` EventSystem evaluation |
 | `discover` | fires `onDiscover` EventSystem event for this `hotspotId` — shows result modal |
+| `atmosphere` | opens the location atmosphere overlay (3-frame crossfade, ambient characters). One per location, pre-wired in map.json — no new hotspot needed. |
 | _(any other string)_ | fires `onAction` EventSystem event with `{ action, hotspotId, nodeId }` — fully config-driven, no code needed |
 
 #### Hidden hotspot full example

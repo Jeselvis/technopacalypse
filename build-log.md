@@ -4,6 +4,40 @@ Reverse-chronological. Each entry: what shipped, why the decision was made that 
 
 ---
 
+## 2026-12-30 — PostHog analytics, atmosphere screens, bridge art, runoff crab
+
+### PostHog analytics wired (`src/lib/analytics.js`)
+
+`posthog-js` added. Single shared PostHog project with `app: 'technopacalypse'` super-property filters it from other products. Key events tracked: `auth` (login/register), `hero_selected`, `fight_started`, `fight_ended`, `party_wiped`, `dead_choice`. Players identified by user id on login. `VITE_POSTHOG_KEY` env var set in `.env` and as a Cloudflare Pages secret.
+
+**Why shared project:** free plan allows one project. Super-property filters keep the data clean without a second project.
+
+### Location atmosphere screens (`src/lib/locationScreen.js` + 7 wrappers)
+
+New `action: "atmosphere"` hotspot at every location. Tapping opens a full-screen overlay with 3 generated frames crossfading every 2.8s, same pattern as the shop's Artemis animation. Each frame shows the location with ambient background characters (random people, no named characters). Captions rotate every 6s.
+
+21 new webp assets (3 per location × 7 locations, 896×1344). Generated via Spiral GPT Image 2.5 Sunburst edit endpoint using each location's existing `bg_*.webp` as style reference. All characters are stationary or cyclical poses — walking/running poses look glitchy when looping 3 frames.
+
+**Why frame 1 as reference for 2+3:** using the approved frame (not the original bg) as the reference for subsequent frames guarantees subtle consistent variation. Using the bg directly drifted too much.
+
+### Under the Bridge backgrounds
+
+`bg_bridge.webp` (896×1344 portrait location view) and `bg_battle_bridge.webp` (1792×1024 battle stage) generated and wired. Used `bg_alley.webp` and `bg_battle_alley.webp` as style references via edit endpoint to match gritty visual tone.
+
+Previously these borrowed the Alley's images as a placeholder.
+
+### Runoff Crab (`bridge_runoff_crabs` event, `runoff_crab` item)
+
+S5E03 "The Great Recession" reference: Baron and Bard sell Delaware runoff crabs from the docks, Paladin lives in a cardboard box by the river. `onExplore` event at the bridge with 4 choices: buy a crab ($4), help run the operation (aggressive, earns $18), Paladin already has one (weird, 2× crab), or hard pass.
+
+`runoff_crab` item: heals 40 HP, 50% poison catch, Bridge Doctor conditionalUse (prescribes it, cures instead of poisoning).
+
+### New item icons
+
+6 missing icons generated and wired: `icon_runoff_crab` (sickly green-brown crayfish with lesion), `icon_cat_food` (dented tin can), `icon_hand_lotion`, `icon_food_court_haul`, `icon_scrap_copper`, `icon_salt`. All 128×128 pixel art via Spiral.
+
+---
+
 ## 2026-12-28 — The gang moves as one
 
 **What was wrong:** every phone kept its own idea of where the party was. Reloading or joining late put you at Paddy's while everyone else was across the map, and missing one message left you behind for good. Either way you were out of their fights, with no way back in.
