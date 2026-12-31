@@ -3293,6 +3293,7 @@
     "once": false,
     "conditions": {
       "nodeId": "mall",
+      "notHappened": "foxy_heart_attack",
       "chaosLevel": {
         "gte": 3
       }
@@ -3961,7 +3962,7 @@
     "once": true,
     "conditions": {
       "nodeId": "paddy",
-      "locationState": "controlled"
+      "happened": "foxy_heart_attack"
     },
     "flavor": "Foxy is on the pool table. This is a situation. Nobody is calling anyone.",
     "choices": [
@@ -6748,6 +6749,1225 @@
                 "type": "dialog",
                 "speaker": "baron",
                 "text": "they'd been leaving it gifts. so now i got a cube and i got pipes."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "landlord_drops_the_key",
+    "reactTo": "bossDefeated",
+    "conditions": {
+      "bossId": "landlord",
+      "undiscovered": "apartment"
+    },
+    "effects": [
+      {
+        "type": "reveal_location",
+        "nodeId": "apartment"
+      },
+      {
+        "type": "notify",
+        "text": "He dropped a key. \"Take it. I am not going back up there.\"\nNew on the map: Paladin & Baron's Apartment"
+      }
+    ]
+  },
+  {
+    "id": "apartment_first_visit",
+    "trigger": "onArrive",
+    "once": true,
+    "conditions": {
+      "nodeId": "apartment"
+    },
+    "effects": [
+      {
+        "type": "dialog",
+        "speaker": "baron",
+        "text": "welcome to the palace. bed's on the left, hot plate's on the crate, bathroom's down the hall. don't look at the hall."
+      },
+      {
+        "type": "dialog",
+        "speaker": "kevin",
+        "text": "i looked at the hall."
+      }
+    ]
+  },
+  {
+    "id": "apartment_snail_arrives",
+    "trigger": "onArrive",
+    "conditions": {
+      "nodeId": "apartment",
+      "locationState": "active",
+      "chaosLevel": {
+        "gte": 3
+      }
+    },
+    "effects": [
+      {
+        "type": "dialog",
+        "speaker": "bard",
+        "text": "she's in the hallway. nobody out there even noticed. she fits right in."
+      },
+      {
+        "type": "trigger_boss",
+        "bossId": "mob_snail"
+      }
+    ]
+  },
+  {
+    "id": "apartment_cleared_first",
+    "trigger": "onArrive",
+    "once": true,
+    "conditions": {
+      "nodeId": "apartment",
+      "locationState": "cleared"
+    },
+    "effects": [
+      {
+        "type": "heal_party",
+        "amount": 60
+      },
+      {
+        "type": "encounter_skip",
+        "count": 1
+      },
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "the hallway guys said we're good neighbors now. one of them saluted. or his arm did."
+      }
+    ]
+  },
+  {
+    "id": "apartment_bathroom_again",
+    "trigger": "onAction",
+    "conditions": {
+      "nodeId": "apartment",
+      "action": "bathroom",
+      "thisVisit": [
+        "apartment_bathroom_cone",
+        "apartment_bathroom_foxy"
+      ]
+    },
+    "effects": [
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "you just went. nobody goes twice. you get one hallway a day."
+      }
+    ]
+  },
+  {
+    "id": "apartment_bathroom_cone",
+    "trigger": "onAction",
+    "oncePerVisit": true,
+    "conditions": {
+      "nodeId": "apartment",
+      "action": "bathroom",
+      "notHappened": [
+        "foxy_heart_attack",
+        "foxy_body_situation"
+      ]
+    },
+    "flavor": "The bathroom is at the far end of the hall. The first thing in the way is a traffic cone. The note says RESERVED. Baron won't say who for.",
+    "choices": [
+      {
+        "label": "Step around it.",
+        "effects": [
+          {
+            "type": "next_event",
+            "eventId": "apartment_bathroom_toll"
+          }
+        ]
+      },
+      {
+        "label": "Move the cone.",
+        "effects": [
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "put it back. that's a good spot. you don't just leave a good spot open."
+          },
+          {
+            "type": "next_event",
+            "eventId": "apartment_bathroom_toll"
+          }
+        ]
+      },
+      {
+        "label": "Hold it.",
+        "effects": [
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "i can hold it. holding it is a discipline. nobody make me laugh."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apartment_bathroom_foxy",
+    "trigger": "onAction",
+    "oncePerVisit": true,
+    "conditions": {
+      "nodeId": "apartment",
+      "action": "bathroom",
+      "happened": [
+        "foxy_heart_attack",
+        "foxy_body_situation"
+      ]
+    },
+    "flavor": "The bathroom is at the far end of the hall. Foxy is right outside the door. Baron stops to say hi. He does this every time.",
+    "choices": [
+      {
+        "label": "Step over her. Respectfully.",
+        "effects": [
+          {
+            "type": "next_event",
+            "eventId": "apartment_bathroom_toll"
+          }
+        ]
+      },
+      {
+        "label": "Give Baron a minute.",
+        "effects": [
+          {
+            "type": "stat_buff",
+            "target": "baron",
+            "stat": "attack",
+            "amount": 15,
+            "expires": "next_combat"
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "i told her about my day. she's a great listener. she always was, when she was awake."
+          },
+          {
+            "type": "next_event",
+            "eventId": "apartment_bathroom_toll"
+          }
+        ]
+      },
+      {
+        "label": "Hold it.",
+        "effects": [
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "i can hold it. holding it is a discipline. nobody make me laugh."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apartment_bathroom_toll",
+    "trigger": "next",
+    "conditions": {
+      "nodeId": "apartment"
+    },
+    "speaker": "Guy With The Pipe",
+    "flavor": "There's a toll. There was no toll yesterday. We had a meeting.",
+    "choices": [
+      {
+        "label": "Pay ten bucks.",
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 10
+          },
+          {
+            "type": "next_event",
+            "eventId": "apartment_bathroom_door"
+          }
+        ]
+      },
+      {
+        "label": "Say you live here.",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.6,
+                "effects": [
+                  {
+                    "type": "dialog",
+                    "speaker": "paladin",
+                    "text": "i said i live here. he said prove it. i showed him my cat food. he let us through."
+                  },
+                  {
+                    "type": "next_event",
+                    "eventId": "apartment_bathroom_door"
+                  }
+                ]
+              },
+              {
+                "weight": 0.4,
+                "effects": [
+                  {
+                    "type": "damage_party",
+                    "amount": 15
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "godling",
+                    "text": "he said nobody lives here. then he bit me. i have never been so offended or so moist."
+                  },
+                  {
+                    "type": "next_event",
+                    "eventId": "apartment_bathroom_door"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Fight the hallway.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "apartment"
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "i said nobody taxes this body. then they all stood up. i didn't know they could stand up."
+          },
+          {
+            "type": "encounter",
+            "mobs": [
+              "mob_rickety",
+              "mob_rat"
+            ],
+            "win": [
+              {
+                "type": "heal_party",
+                "amount": 120
+              },
+              {
+                "type": "dialog",
+                "speaker": "deacon",
+                "text": "hallway's clear. bathroom's ours. i had to go so bad during that."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Turn back.",
+        "effects": [
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "it's fine. there's a sink. nobody look at the sink."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apartment_bathroom_door",
+    "trigger": "next",
+    "conditions": {
+      "nodeId": "apartment"
+    },
+    "flavor": "You made it. A man is sitting against the bathroom door wearing a sign that says OUT OF ORDER. It's unclear if he means the toilet.",
+    "choices": [
+      {
+        "label": "Go in anyway.",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.7,
+                "effects": [
+                  {
+                    "type": "heal_party",
+                    "amount": 130
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "kevin",
+                    "text": "there was toilet paper. a whole roll. i'm going to remember today."
+                  }
+                ]
+              },
+              {
+                "weight": 0.3,
+                "effects": [
+                  {
+                    "type": "damage_party",
+                    "amount": 25
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "godling",
+                    "text": "the sign was about the toilet. it was extremely about the toilet."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Ask if he's okay.",
+        "effects": [
+          {
+            "type": "random_item"
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "he didn't say anything. but his hand opened and there was something in it. i think he wanted us to have it."
+          }
+        ]
+      },
+      {
+        "label": "Go in the hall like everybody else.",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 50
+          },
+          {
+            "type": "tick_chaos",
+            "nodeId": "apartment"
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "that's the spirit. that's how you know you're home."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apartment_bed_again",
+    "trigger": "onAction",
+    "conditions": {
+      "nodeId": "apartment",
+      "action": "sleep",
+      "thisVisit": "apartment_bed_sleep"
+    },
+    "effects": [
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "bed's taken. baron's in it. well, he's on it. he's kind of around it."
+      }
+    ]
+  },
+  {
+    "id": "apartment_bed_sleep",
+    "trigger": "onAction",
+    "oncePerVisit": true,
+    "conditions": {
+      "nodeId": "apartment",
+      "action": "sleep"
+    },
+    "flavor": "One pull-out. Two regulars. It smells like glue and a different, older glue.",
+    "choices": [
+      {
+        "label": "Sleep in the middle.",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.65,
+                "effects": [
+                  {
+                    "type": "heal_party",
+                    "amount": 50
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "paladin",
+                    "text": "that's the good spot. you get both guys' heat."
+                  }
+                ]
+              },
+              {
+                "weight": 0.35,
+                "effects": [
+                  {
+                    "type": "heal_party",
+                    "amount": 50
+                  },
+                  {
+                    "type": "gold_loss",
+                    "amount": 10
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "baron",
+                    "text": "ten bucks was in the bed. it was in your pocket, in the bed. that's bed money."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Sleep on the floor.",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 20
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "something was breathing under the floor. it was kind of soothing. we got in sync."
+          }
+        ]
+      },
+      {
+        "label": "Don't sleep here.",
+        "effects": [
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "i don't sleep on anything that folds."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apartment_cone",
+    "trigger": "onDiscover",
+    "conditions": {
+      "nodeId": "apartment",
+      "hotspotId": "apartment_hall_floor",
+      "notHappened": [
+        "foxy_heart_attack",
+        "foxy_body_situation"
+      ]
+    },
+    "effects": [
+      {
+        "type": "dialog",
+        "speaker": "baron",
+        "text": "don't touch the cone. somebody's gonna need that spot. i got a feeling."
+      }
+    ]
+  },
+  {
+    "id": "apartment_foxy_after",
+    "trigger": "onDiscover",
+    "conditions": {
+      "nodeId": "apartment",
+      "hotspotId": "apartment_hall_floor",
+      "happened": [
+        "foxy_heart_attack",
+        "foxy_body_situation",
+        "apartment_foxy_ring"
+      ]
+    },
+    "effects": [
+      {
+        "type": "dialog",
+        "speaker": "baron",
+        "text": "still got it. look at that. she hasn't aged a day."
+      }
+    ]
+  },
+  {
+    "id": "apartment_foxy_ring",
+    "trigger": "onDiscover",
+    "once": true,
+    "conditions": {
+      "nodeId": "apartment",
+      "hotspotId": "apartment_hall_floor",
+      "happened": [
+        "foxy_heart_attack",
+        "foxy_body_situation"
+      ]
+    },
+    "flavor": "It's Foxy. Baron had her brought up from the bar. She's wearing an enormous ring. Baron says he was going to do it right, with a dinner.",
+    "choices": [
+      {
+        "label": "Leave her the ring.",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 60
+          },
+          {
+            "type": "stat_buff",
+            "target": "baron",
+            "stat": "attack",
+            "amount": 40,
+            "expires": "next_combat"
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "she was a classy broad. i was gonna marry her. we had a whole thing."
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "i taught her everything she knows."
+          }
+        ]
+      },
+      {
+        "label": "Take the ring.",
+        "effects": [
+          {
+            "type": "item_grant",
+            "itemId": "foxys_ring"
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "fine. it's not real. i mean, it's real. it's a real ring. don't have it looked at."
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "i taught her everything she knows."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apartment_wall_found",
+    "trigger": "onDiscover",
+    "conditions": {
+      "nodeId": "apartment",
+      "hotspotId": "apartment_wall_hole",
+      "happened": "apartment_wall_find"
+    },
+    "effects": [
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "you already got the wall stuff. the wall has to make more. it takes a while."
+      }
+    ]
+  },
+  {
+    "id": "apartment_wall_find",
+    "trigger": "onDiscover",
+    "once": true,
+    "conditions": {
+      "nodeId": "apartment",
+      "hotspotId": "apartment_wall_hole"
+    },
+    "effects": [
+      {
+        "type": "item_grant",
+        "itemId": "cat_food"
+      },
+      {
+        "type": "item_grant",
+        "itemId": "beer"
+      },
+      {
+        "type": "gold_gain",
+        "amount": 30
+      },
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "that's my wall bank! don't tell baron there's a wall bank. there's three wall banks."
+      }
+    ]
+  },
+  {
+    "id": "foxys_ring_goes_back",
+    "reactTo": "itemUsed",
+    "conditions": {
+      "itemId": "foxys_ring",
+      "nodeId": "apartment",
+      "happened": [
+        "foxy_heart_attack",
+        "foxy_body_situation"
+      ]
+    },
+    "effects": [
+      {
+        "type": "remove_item",
+        "itemId": "foxys_ring"
+      },
+      {
+        "type": "heal_party",
+        "amount": 200
+      },
+      {
+        "type": "stat_buff",
+        "target": "baron",
+        "stat": "attack",
+        "amount": 40,
+        "expires": "next_combat"
+      },
+      {
+        "type": "dialog",
+        "speaker": "baron",
+        "text": "you put it back. nobody ever puts anything back in this building."
+      },
+      {
+        "type": "notify",
+        "text": "everybody feels weirdly good about it"
+      }
+    ]
+  },
+  {
+    "id": "apartment_night_crawlers",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "apartment"
+    },
+    "speaker": "Baron",
+    "flavor": "It's getting dark. You know what that means. Lights off, everybody on your bellies. We're playing Night Crawlers.",
+    "choices": [
+      {
+        "label": "Crawl.",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 60
+          },
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "you're worms, but it's night, and you're crawling. there's no winning. that's why it's good."
+          }
+        ]
+      },
+      {
+        "label": "Ask what the rules are.",
+        "effects": [
+          {
+            "type": "damage_party",
+            "amount": 10
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "he asked about the rules! get him! that's the rule!"
+          }
+        ]
+      },
+      {
+        "label": "Crawl out into the hall.",
+        "schemeRequired": "weird",
+        "effects": [
+          {
+            "type": "random_item"
+          },
+          {
+            "type": "tick_chaos",
+            "nodeId": "apartment"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "we crawled the whole hall. we saw it from their side. there's so much stuff down there."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apartment_cats",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "apartment"
+    },
+    "speaker": "Paladin",
+    "flavor": "It's three in the morning. The cats are doing it again. There's like fifty of them. There's only one way anybody sleeps through this.",
+    "choices": [
+      {
+        "label": "Cat food and a beer, then bed.",
+        "conditions": {
+          "hasItem": "cat_food"
+        },
+        "effects": [
+          {
+            "type": "remove_item",
+            "itemId": "cat_food"
+          },
+          {
+            "type": "remove_item",
+            "itemId": "beer"
+          },
+          {
+            "type": "heal_party",
+            "amount": 180
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "you get so sick you pass out. it's science. good night."
+          }
+        ]
+      },
+      {
+        "label": "Yell at the cats.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "apartment"
+          },
+          {
+            "type": "damage_party",
+            "amount": 15
+          },
+          {
+            "type": "dialog",
+            "speaker": "deacon",
+            "text": "i yelled out the window and they yelled back. it was organized. somebody's running those cats."
+          }
+        ]
+      },
+      {
+        "label": "Yell in cat.",
+        "schemeRequired": "weird",
+        "effects": [
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "stat_buff",
+            "target": "paladin",
+            "stat": "attack",
+            "amount": 20,
+            "expires": "next_combat"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "i told them we've got a big day tomorrow. they get it. they've got jobs too."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apartment_toe_knife",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "apartment"
+    },
+    "speaker": "Baron",
+    "flavor": "Everybody relax. I'm just doing my feet. Somebody hand me the toe knife.",
+    "choices": [
+      {
+        "label": "Hand him the toe knife.",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "stat_buff",
+                    "target": "baron",
+                    "stat": "attack",
+                    "amount": 30,
+                    "expires": "next_combat"
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "baron",
+                    "text": "ahh. that's a good one. feel how light i am."
+                  }
+                ]
+              },
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "damage_member",
+                    "target": "baron",
+                    "amount": 30
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "baron",
+                    "text": "i botched it. i botched that toe. get me some trash, i'll pack it with trash."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Hide the toe knife.",
+        "effects": [
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "i hid it. he had another one. he had it on him the entire time."
+          }
+        ]
+      },
+      {
+        "label": "Bring him a doctor.",
+        "conditions": {
+          "minGold": 20
+        },
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 20
+          },
+          {
+            "type": "heal_party",
+            "amount": 70
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "the doctor looked at the toe, then at the room, and then he treated all of us for free. it was twenty dollars for the free."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apartment_neighbor",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "apartment"
+    },
+    "flavor": "A neighbor is standing in the open doorway. He's been there since you got in. Nobody has seen him blink.",
+    "choices": [
+      {
+        "label": "Offer him a chair.",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "random_item"
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "kevin",
+                    "text": "he sat down! he gave me something out of his robe. then he left without using his legs very much."
+                  }
+                ]
+              },
+              {
+                "weight": 0.5,
+                "effects": [
+                  {
+                    "type": "dialog",
+                    "speaker": "kevin",
+                    "text": "he's still in the chair. i don't think that's a visit anymore. i think that's his chair."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "label": "Close the door slowly.",
+        "effects": [
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "i maintained eye contact until the latch clicked. it was the most intimate moment of my week."
+          }
+        ]
+      },
+      {
+        "label": "Rob him.",
+        "schemeRequired": "selfish",
+        "effects": [
+          {
+            "type": "gold_gain",
+            "amount": 25
+          },
+          {
+            "type": "tick_chaos",
+            "nodeId": "apartment"
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "he had twenty-five dollars and a bus pass from 1994. he let me. i think he was proud of me."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apartment_pipes",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "apartment"
+    },
+    "effects": [
+      {
+        "type": "item_grant",
+        "itemId": "scrap_copper"
+      },
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "i heard knocking in the wall so i knocked back. then a pipe came out. so that's ours."
+      }
+    ]
+  },
+  {
+    "id": "apartment_wall_noise",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "apartment"
+    },
+    "effects": [
+      {
+        "type": "random_outcome",
+        "outcomes": [
+          {
+            "weight": 0.6,
+            "effects": [
+              {
+                "type": "random_item"
+              },
+              {
+                "type": "dialog",
+                "speaker": "paladin",
+                "text": "there was a guy's stuff in the wall. no guy. i checked for the guy."
+              }
+            ]
+          },
+          {
+            "weight": 0.4,
+            "effects": [
+              {
+                "type": "damage_party",
+                "amount": 15
+              },
+              {
+                "type": "dialog",
+                "speaker": "deacon",
+                "text": "i punched the wall to assert dominance. the wall had a brick in it. the wall had several."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apartment_hot_plate",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "apartment"
+    },
+    "effects": [
+      {
+        "type": "heal_party",
+        "amount": 80
+      },
+      {
+        "type": "dialog",
+        "speaker": "baron",
+        "text": "i boiled some hot dogs in the coffee pot. there's also coffee. it's the same thing now."
+      }
+    ]
+  },
+  {
+    "id": "apartment_hall_party",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "apartment"
+    },
+    "kind": "fight",
+    "weight": 2,
+    "effects": [
+      {
+        "type": "tick_chaos",
+        "nodeId": "apartment"
+      },
+      {
+        "type": "dialog",
+        "speaker": "bard",
+        "text": "there's a party in the hall. i did ten minutes of material. they got up. they walked toward me."
+      },
+      {
+        "type": "encounter",
+        "mobs": [
+          "mob_rickety",
+          "mob_rickety",
+          "mob_rat"
+        ],
+        "win": [
+          {
+            "type": "random_item"
+          },
+          {
+            "type": "gold_gain",
+            "amount": 20
+          },
+          {
+            "type": "dialog",
+            "speaker": "bard",
+            "text": "they threw money at the end! that was at me, right? that was a tip."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apartment_rat_problem",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "apartment"
+    },
+    "kind": "fight",
+    "weight": 2,
+    "effects": [
+      {
+        "type": "tick_chaos",
+        "nodeId": "apartment"
+      },
+      {
+        "type": "dialog",
+        "speaker": "paladin",
+        "text": "those aren't my rats. those are hall rats. they've seen things. they do things."
+      },
+      {
+        "type": "encounter",
+        "mobs": [
+          "mob_rat"
+        ],
+        "win": [
+          {
+            "type": "item_grant",
+            "itemId": "trash_bag"
+          },
+          {
+            "type": "item_grant",
+            "itemId": "cat_food"
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "we won. they left us their cat food. wait. that's our cat food."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "apartment_landlord_back",
+    "trigger": "onExplore",
+    "conditions": {
+      "nodeId": "apartment"
+    },
+    "kind": "boss",
+    "portrait": "landlord_static",
+    "speaker": "The Landlord",
+    "flavor": "I said I am not coming back up here. Then I remembered you have my key.",
+    "choices": [
+      {
+        "label": "Say it's your key now.",
+        "effects": [
+          {
+            "type": "tick_chaos",
+            "nodeId": "apartment"
+          },
+          {
+            "type": "dialog",
+            "speaker": "baron",
+            "text": "possession's nine tenths. the other tenth is this ham."
+          },
+          {
+            "type": "trigger_boss",
+            "bossId": "landlord"
+          }
+        ]
+      },
+      {
+        "label": "Pay a month.",
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 40
+          },
+          {
+            "type": "heal_party",
+            "amount": 80
+          },
+          {
+            "type": "dialog",
+            "speaker": "paladin",
+            "text": "we paid. he fixed the radiator. it's never been on before. it screamed."
+          }
+        ]
+      },
+      {
+        "label": "Send him down the hall.",
+        "effects": [
+          {
+            "type": "random_outcome",
+            "outcomes": [
+              {
+                "weight": 0.6,
+                "effects": [
+                  {
+                    "type": "encounter_skip",
+                    "count": 1
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "baron",
+                    "text": "told him the money's in the bathroom. he's gonna be a while."
+                  }
+                ]
+              },
+              {
+                "weight": 0.4,
+                "effects": [
+                  {
+                    "type": "tick_chaos",
+                    "nodeId": "apartment"
+                  },
+                  {
+                    "type": "dialog",
+                    "speaker": "baron",
+                    "text": "he went down the hall and came right back. he's different now."
+                  },
+                  {
+                    "type": "trigger_boss",
+                    "bossId": "landlord"
+                  }
+                ]
               }
             ]
           }

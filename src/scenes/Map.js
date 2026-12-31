@@ -14,6 +14,7 @@ import { hiddenSpotActions } from '../lib/socket.js'
 import { checkTransition } from '../systems/LocationSystem.js'
 import { tick as installTick } from '../systems/InstallationSystem.js'
 import { queueImage, queueStatic, queueFrames, queueField } from '../lib/assets.js'
+import { backgroundOf } from '../lib/backgrounds.js'
 import { showLoading } from '../lib/loadingScreen.js'
 import { openPhoneDialog, make } from '../lib/phoneDialog.js'
 import * as GS from '../lib/gameState.js'
@@ -45,7 +46,7 @@ export default class Map extends Phaser.Scene {
   preload() {
     const here = this.registry.get('currentNode') ?? this.cache.json.get('map').start
     queueImage(this, 'bg_map')
-    queueImage(this, 'bg_' + here)
+    queueImage(this, backgroundOf(this.cache.json.get('map').nodes.find(n => n.id === here)))
     queueStatic(this, GS.COW)
     queueStatic(this, GREEN_MAN)
     for (const id of Object.keys(this.cache.json.get('sprites')))
@@ -140,9 +141,9 @@ export default class Map extends Phaser.Scene {
   // background, a fight here, then the other locations' art.
   _prefetch() {
     const party = GS.getActiveParty().map(p => p.id)
-    queueFrames(this, 'bg_' + this.currentNode)
+    queueFrames(this, backgroundOf(this.mapData.nodes.find(n => n.id === this.currentNode)))
     queueField(this, party, this.currentNode, GS.getChaosLevel(this.currentNode))
-    for (const node of this.mapData.nodes) queueImage(this, 'bg_' + node.id)
+    for (const node of this.mapData.nodes) queueImage(this, backgroundOf(node))
     this.load.start()
   }
 
@@ -876,6 +877,7 @@ export default class Map extends Phaser.Scene {
     if (install) GS.takeInstallation(nodeId, install)
     if (controlled) checkTransition(nodeId, 'gang_controls')
     if (install && nodeId === this.currentNode) this.locationPanel.relayout()
+    else this.locationPanel.refreshLook()
   }
 
   _reveal(nodeId) {

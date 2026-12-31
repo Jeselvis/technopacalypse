@@ -16,8 +16,10 @@ export default class LocationScreen {
     this._escHandler = null
   }
 
-  open() {
+  // frames: what the place looks like now, if that has changed
+  open(frames) {
     if (this._el) { this.close(); return }
+    if (frames?.length) this._frames = frames
     this._render()
   }
 

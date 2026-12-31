@@ -45,6 +45,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 │       ├── outfit.js        — the Green Man suit: who's wearing it, and who to draw
 │       ├── heroPick.js      — remembers each player's hero per room (localStorage)
 │       ├── loadingScreen.js — HTML loading screen (markup in index.html)
+│       ├── backgrounds.js   — which background a location shows now (`looks` in map.json)
 │       ├── assets.js        — on-demand art loading + animation setup
 │       └── analytics.js     — PostHog wrapper (initAnalytics, identifyPlayer, track)
 ├── worker/
@@ -763,6 +764,26 @@ Not on the map until something reveals them. Set `secret: true` on the node in `
 | Under the Bridge (`bridge`) | Stir Things Up in the Alley → Bridge Phil (`alley_bridge_phil`) → follow him home | $5 rest, its own explore events, The Snail at chaos 3 |
 
 `bg_bridge` and `bg_battle_bridge` have their own art (`bg_bridge.webp` 896×1344 portrait, `bg_battle_bridge.webp` 1792×1024 landscape). Generated via Spiral GPT Image 2.5 Sunburst edit endpoint using `bg_alley.webp` and `bg_battle_alley.webp` as style references.
+
+| Paladin & Baron's Apartment (`apartment`) | Beat The Landlord: he drops the key (`landlord_drops_the_key`) | The hallway, the walk to the bathroom (`action: "bathroom"`), the pull-out bed (`action: "sleep"`), its own explore events, The Snail at chaos 3 |
+
+The apartment's hallway pictures (`apartment_1..3`) are Spiral edits of one image. Only the hallway strip (top 316px of 1344) changes, the room is copied from picture 1 so it stays still. `apartment_foxy_1..3` are the same with the last frame of Foxy's death sheet on the floor.
+
+### Backgrounds that change (`src/lib/backgrounds.js`)
+
+`looks` on a node in `map.json` lists other backgrounds and when to use them. `when` takes the same conditions as events, the first match wins, otherwise it's `bg_<id>`:
+
+```json
+"looks": [{ "when": { "happened": ["foxy_heart_attack", "foxy_body_situation"] }, "bg": "bg_apartment_foxy" }]
+```
+
+- `bg` is a `sprites.json` entry with `file` and usually `frames`, same size and layout as the usual one.
+- Always ask `backgroundOf(node)`, never build `'bg_' + id` yourself.
+- What triggers it: any once-only event (`happened`), or `open_up` / `close_up` with `during` for something that can switch back. Both are saved for the room and reach friends straight away, also while they're looking at the place.
+- The full-screen atmosphere scene follows it too.
+- `battleBg` on a node: boss fights there use this background, whoever the boss is.
+
+**Foxy's body:** beating her sets `foxy_heart_attack`, then she's on Paddy's pool table (`foxy_body_situation`), then in the apartment hallway. She doesn't come back to the Mall.
 
 **Not built:** locations added by the server while the game runs (seasonal, streamer events).
 

@@ -795,6 +795,17 @@
       }
     ]
   },
+  "foxys_ring": {
+    "name": "Foxy's Ring",
+    "icon": "icon_foxys_ring",
+    "cost": 0,
+    "description": "Sell it, if you can live with that. Or put it back where you got it.",
+    "flavor": "The stone is the size of an egg. It has a seam. Baron says all the good ones have a seam.",
+    "effect": { "type": "nothing" },
+    "consumable": false,
+    "returnChance": 0,
+    "sellPrices": { "paddy": 40, "mall": 60, "suburbs": 50, "alley": 30 }
+  },
   "food_court_haul": {
     "name": "Food Court Haul",
     "icon": "icon_food_court_haul",
