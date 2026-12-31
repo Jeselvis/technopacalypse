@@ -264,7 +264,7 @@ No code change required. Any unknown `action` value routes through `onAction` �
 | `cricket` | Rickety Cricket | The Alley |
 | `da_maniac` | Da' Maniac | Ocean Shore |
 | `milk` | Milk Brothers | The Dairy |
-| `mob_snail` | The Snail | Suburbs ≥3 chaos, all others ≥4 chaos (roaming) |
+| `mob_snail` | The Snail | Suburbs and Under the Bridge ≥3 chaos; Mall, Alley and Ocean Shore ≥4 (roaming) |
 | `foxy` | Foxy | The Mall |
 | `artemis` | Artemis | roaming |
 | `hallway_guy` | The Hallway Guy (gets up once) | Paladin & Baron's Apartment |
@@ -311,27 +311,35 @@ Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doe
 | `trash_bag` | Trash Bag | Heals one member 20 HP | Paddy's shop, fire event |
 | `spray_tan` | Spray Tan | +15 attack, one battle | Wildwood shop, Dennis event |
 | `blowout` | The Blowout | +20 speed, one battle | Wildwood shop, random |
-| `wolf_cola` | Wolf Cola | +10 attack, one battle | Farming (bar/dairy) |
+| `wolf_cola` | Pack Cola | +10 attack, one battle | Farming (bar/dairy) |
 | `foxys_ring` | Foxy's Ring | Nothing. Sell it, or use it at the apartment to put it back | Apartment hallway |
 | `green_man_suit` | Green Man Suit | Wear it: you look and move like the Green Man, with his ability, until you take it off | Mall shop, random finds |
-| `kitten_mittens` | Kitten Mittens | Dodge one enemy attack | Monkey event, random |
-| `mcpoyle_milk` | McPoyle Milk | Heals party 90 HP | Dairy farming (McPoyle event) |
-| `fight_milk` | Fight Milk | +25 attack AND heals 40 HP | Dairy farming |
-| `fight_milk_case` | Case of Fight Milk | Converts to $80 gold on use | Dairy farming (Fight Milk sold well) |
+| `kitten_mittens` | Cat Mittens | Dodge one enemy attack | Monkey event, random |
+| `mcpoyle_milk` | Robe Milk | Heals party 90 HP | Dairy farming (McPoyle event) |
+| `fight_milk` | Crow Milk | +25 attack AND heals 40 HP | Dairy farming |
+| `fight_milk_case` | Case of Crow Milk | Converts to $80 gold on use | Dairy farming (Crow Milk sold well) |
 | `huffing_bag` | Huffing Bag | Random: big buff OR damage party | Alley explore |
 | `rat_king_crown` | Rat King Crown | Paladin +15 attack | Alley explore |
 | `dumpster_peach` | Dumpster Peach | Heals one 50 HP | Alley explore |
-| `charlie_work_mop` | Charlie Work Mop | Paladin +20 attack (reusable) | Alley explore |
+| `charlie_work_mop` | The Mop | Paladin +20 attack (reusable) | Alley explore |
 | `paint_thinner` | Paint Thinner | -40 HP all enemies | Alley explore |
 | `wallys_lemonade` | Wally's Lemonade | Heals one 5 HP | Suburbs: Wally encounter |
-| `bonnies_casserole` | Bonnie's Casserole | Damages party 10 HP | Suburbs: Bonnie encounter |
+| `bonnies_casserole` | Millicent's Casserole | Damages party 10 HP | Suburbs: Bonnie encounter |
 | `sunscreen_tequila` | Sunscreen Tequila | 50/50: huge buff OR party damage | Wildwood shop |
 | `denim_chicken` | Denim Chicken | Wildcard: +45 attack, party +120 HP, $40, or party -25 HP (even odds) | Mall explore, random |
 | `meat_cube` | Meat-Cube | Wildcard: party +200 HP, +50 attack, or +30 HP and poisoned (even odds) | Alley explore, random |
 | `salt` | Salt | +5 attack (base); 999 dmg vs `mob_snail` boss | Suburbs Corner Store |
-| `dees_braid` | Dee's Braid | Nothing (it's a braid) | Wildwood: drop tower hidden spot |
+| `dees_braid` | Bird Braid | Nothing (it's a braid) | Wildwood: drop tower hidden spot |
 | `beach_treasure` | Beach Treasure | Nothing (mystery junk) | Wildwood: Waitress night encounter |
-| `poppins` | Poppins | Causes events passively, runs away | Suburbs: Poppins encounter |
+| `poppins` | Scraps | Causes events passively, runs away | Suburbs: Poppins encounter |
+| `out_of_order_sign` | Out of Order Sign | Boss fights only: the boss sits out a turn. Catch: -10 HP a round for 2 rounds | The Hallway Guy, on the visit after beating him |
+| `food_court_haul` | Food Court Haul | Heals party 50 HP | Mall and street events |
+| `scrap_copper` | Scrap Copper | Nothing. Sell it | Anywhere with pipes in the walls |
+| `hand_lotion` | Hand Lotion | Nothing. Sell it | Mall kiosk |
+| `runoff_crab` | Runoff Crab | Heals one 40 HP, 1 in 2 chance of poison | Under the Bridge |
+| `milk_jar` | Milk Jar | Heals party 140 HP. Catch: hits do 20% less for 2 rounds | Dairy shop, Kevin's cow |
+| `cream_brick` | Cream Brick | +35 attack, one battle. Catch: boss hits do 25% more for 3 rounds | Dairy shop |
+| `lactose_potion` | Lactose Potion | +35 speed, one battle. Catch: -12 HP a round for 3 rounds | Dairy shop |
 
 ### Items for boss fights only
 
