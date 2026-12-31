@@ -46,6 +46,11 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 │       ├── heroPick.js      — remembers each player's hero per room (localStorage)
 │       ├── loadingScreen.js — HTML loading screen (markup in index.html)
 │       ├── backgrounds.js   — which background a location shows now (`looks` in map.json)
+│       ├── locationMap.js   — a location's page: dots, results, chained choices
+│       ├── locationScreen.js — full-screen atmosphere scenes (one *Screen.js per location)
+│       ├── inventoryPanel.js — the bag
+│       ├── whereabouts.js   — keeps the party in one place
+│       ├── fieldNet.js      — shared street fights
 │       ├── assets.js        — on-demand art loading + animation setup
 │       └── analytics.js     — PostHog wrapper (initAnalytics, identifyPlayer, track)
 ├── worker/
@@ -56,6 +61,11 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 │       ├── progressHandler.js — saved progress per room
 │       ├── kevinCron.js     — Kevin's greeting + idle chatter (every 2 min)
 │       ├── kevinReply.js    — Kevin's AI replies when someone says his name
+│       ├── inventoryHandler.js — shared gold, items, shop
+│       ├── battleHandler.js — shared boss fights
+│       ├── sideEffects.js   — what items do to people for a few rounds (also used by the game)
+│       ├── bossTricks.js    — bosses getting up again or sitting out a turn (also used by the game)
+│       ├── ably.js          — Worker → Ably
 │       ├── gameRoom.js      — old Durable Object, unused (no binding, no route)
 │       ├── auth.js          — register/login handlers, PBKDF2, JWT sign/verify
 │       └── kevin.js         — Kevin bot lines, delay constants
@@ -70,7 +80,7 @@ Turn-based RPG / action game. Visual tone: dark pixel art. Writing tone: **It's 
 └── raw/                     — original source art (space-named, untouched)
 ```
 
-**Adding or changing art:** save the PNG in `art/`, run `python3 tools/compress_art.py`, reference the `.webp` name in `sprites.json`. Never put a PNG in `public/assets/`: the originals total 233 MB, the generated files 16 MB, and players are mostly on phones.
+**Adding or changing art:** save the PNG in `art/`, run `python3 tools/compress_art.py`, reference the `.webp` name in `sprites.json`. Never put a PNG in `public/assets/`: the originals total about 319 MB, the generated files 28 MB, and players are mostly on phones.
 
 ---
 
@@ -377,9 +387,9 @@ Hidden hotspots: `hidden: true` on a hotspot is **always invisible — no dot ev
 
 **Files:**
 - `src/lib/locationScreen.js` — reusable `LocationScreen` class (frames[], captions[], open/close, ESC/✕)
-- `src/lib/paddysScreen.js`, `wildwoodScreen.js`, `alleyScreen.js`, `mallScreen.js`, `suburbsScreen.js`, `dairyScreen.js`, `bridgeScreen.js` — singleton exports, each with 3 frames + captions
+- `src/lib/paddysScreen.js`, `wildwoodScreen.js`, `alleyScreen.js`, `mallScreen.js`, `suburbsScreen.js`, `dairyScreen.js`, `bridgeScreen.js`, `apartmentScreen.js` — singleton exports, each with 3 frames + captions
 - CSS: `.loc-screen`, `.loc-frame`, `.loc-frame-a/b`, `.loc-caption`, `.loc-close` in `public/game.css`
-- Assets: `paddys_1/2/3.webp`, `wildwood_1/2/3.webp`, `alley_1/2/3.webp`, `mall_1/2/3.webp`, `suburbs_1/2/3.webp`, `dairy_1/2/3.webp`, `bridge_1/2/3.webp` (896×1344 each)
+- Assets: `paddys_1/2/3.webp`, `wildwood_1/2/3.webp`, `alley_1/2/3.webp`, `mall_1/2/3.webp`, `suburbs_1/2/3.webp`, `dairy_1/2/3.webp`, `bridge_1/2/3.webp`, `apartment_1/2/3.webp` (896×1344 each). Where the location has `looks`, the scene shows the `frames` of its current background instead
 
 Generated via Spiral GPT Image 2.5 Sunburst edit endpoint, using each location's existing `bg_*.webp` as a style reference. All people are random background characters — no named characters. Stationary or cyclical poses only (walking loops look glitchy at 3-frame). Frame 1 is the base; frames 2+3 use frame 1 as reference with subtle pose changes.
 
@@ -442,18 +452,20 @@ The last 3 events at a location don't repeat, the same kind twice running is les
 
 **Mini bosses** have `mini: true` in `bosses.json`: normal shared boss fights that don't clear the location. Wayne and The Lawyer (Mall), Deacon's Mom (Suburbs), Margaret (Ocean Shore), Paladin's Uncle, The Landlord and The Rat King (Alley), The Bridge Doctor (Under the Bridge, `bridge`). An ordinary rat is a trash mob, never a mini boss. The Rat King is the exception: nine rats knotted together by their tails, with its own art.
 
-### Location bosses (planned)
-Each location has a field boss — Sunny recurring character who shows up after enough explore escalation:
+### Location bosses
+Each location has a boss who shows up after enough explore escalation:
 | Location | Boss | Notes |
 |---|---|---|
-| The Alley | Rickety Cricket | desperate, keeps getting worse mid-fight |
+| The Alley | Rickety Cricket ✅ | desperate, keeps getting worse mid-fight |
 | The Mall | Foxy ✅ | The Lawyer is a mini boss here |
 | The Suburbs | The Snail ✅ | Mac's Mom is a mini boss here |
 | Ocean Shore (`wildwood`) | Da' Maniac ✅ | wrestling energy, unpredictable. Fully wired. |
-| The Dairy | Milk Brothers ✅ | already built |
+| The Dairy | Milk Brothers ✅ | fight starts on arrival until it's won |
+| Under the Bridge (`bridge`) | The Snail ✅ | The Bridge Doctor is a mini boss here |
+| Paladin & Baron's Apartment (`apartment`) | The Hallway Guy ✅ | gets up once, see Secret locations |
 
 ### The Snail (roaming chaos boss) ✅
-`mob_snail`. Godling + Bard's cousin. Oblivious, damp, flicks drool. NOT a trash mob — chaos-triggered boss that appears at any location once chaos escalates enough. First shows at Suburbs (chaos ≥ 3), then mall/alley/wildwood (chaos ≥ 4). `once: false` — she keeps coming back. Boss ID: `mob_snail`.
+`mob_snail`. Godling + Bard's cousin. Oblivious, damp, flicks drool. NOT a trash mob — chaos-triggered boss that appears at any location once chaos escalates enough. The location boss at the Suburbs and Under the Bridge (chaos ≥ 3), and also shows up at mall/alley/wildwood (chaos ≥ 4). `once: false` — she keeps coming back. Boss ID: `mob_snail`.
 
 **Counter:** `salt` item ($8, Corner Store in Suburbs). Base effect: +5 attack. Conditional on `bossId: "mob_snail"` → 999 damage + Godling line. Uses `bossId` condition in ItemSystem (see below).
 
@@ -765,10 +777,9 @@ Not on the map until something reveals them. Set `secret: true` on the node in `
 | Location | How it opens | What's there |
 |---|---|---|
 | Under the Bridge (`bridge`) | Stir Things Up in the Alley → Bridge Phil (`alley_bridge_phil`) → follow him home | $5 rest, its own explore events, The Snail at chaos 3 |
+| Paladin & Baron's Apartment (`apartment`) | Beat The Landlord: he drops the key (`landlord_drops_the_key`) | The hallway, the walk to the bathroom (`action: "bathroom"`), the pull-out bed (`action: "sleep"`), its own explore events, The Hallway Guy at chaos 3 |
 
 `bg_bridge` and `bg_battle_bridge` have their own art (`bg_bridge.webp` 896×1344 portrait, `bg_battle_bridge.webp` 1792×1024 landscape). Generated via Spiral GPT Image 2.5 Sunburst edit endpoint using `bg_alley.webp` and `bg_battle_alley.webp` as style references.
-
-| Paladin & Baron's Apartment (`apartment`) | Beat The Landlord: he drops the key (`landlord_drops_the_key`) | The hallway, the walk to the bathroom (`action: "bathroom"`), the pull-out bed (`action: "sleep"`), its own explore events, The Hallway Guy at chaos 3 |
 
 **The Hallway Guy** (`hallway_guy`) is the dead man with the OUT OF ORDER sign in the hallway pictures. He gets up once. Beating him sets `hallway_guy_sat_down`: his sign reads BACK IN 5 MIN (`bg_apartment_rest`, `bg_apartment_foxy_rest`), the walk to the bathroom is free (`apartment_bathroom_friend`), and on the next visit he hands over `out_of_order_sign`, which works in boss fights only (`battleOnly`).
 
@@ -828,7 +839,7 @@ npx wrangler pages deploy dist --project-name=technopacalypse-app
 | Root directory | `worker` |
 | Build command | empty |
 | Deploy command | `npx wrangler deploy` |
-| Builds for other branches | off (they would use the live database) |
+| Builds for other branches | should be off (they would use the live database). On 2026-12-31 they still ran, and failed, on pull requests #31 and #32; the builds on `main` passed |
 
 - Leave the build command empty. `npm run build` is the site's command; the Worker has no build script, so setting it fails every deploy (this happened on the first try).
 - A green check means the build finished. To confirm it's live, look for the active version under the Worker's Deployments tab.
@@ -931,6 +942,7 @@ npm run dev    # Vite on :5173, proxies /api and /ws to :8787
 | `bg_battle_wildwood.png` | Boardwalk at night, wooden planks, carnival string lights, ocean railing | Da' Maniac |
 | `bg_battle_paddy.png` | Paddy's Pub, sticky hardwood, bar shelf bottles, green neon | Artemis |
 | `bg_battle_dairy.png` | Industrial dairy, wet concrete, drain grates, milk puddles, vats | Milk Brothers |
+| `bg_battle_apartment.png` | Tenement hallway, cracked tile, stained runner carpet, apartment doors, bare bulb | Every boss fight in the apartment (`battleBg`) |
 | `bg_battle_bridge.png` | Under-bridge cracked wet concrete, oily puddles, broken bottles, drain grate, chalk markings | Bridge Doctor |
 
 ---
