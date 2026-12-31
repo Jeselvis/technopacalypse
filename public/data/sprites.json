@@ -634,5 +634,38 @@
         "file": "da_maniac_demons.webp", "width": 352
       }
     ]
+  },
+  "hallway_guy": {
+    "file": "hallway_guy_attack.webp",
+    "staticFile": "hallway_guy_static.webp",
+    "deadFile": "hallway_guy_dead.webp",
+    "frameWidth": 464,
+    "frameHeight": 336,
+    "scale": 0.6,
+    "anims": {
+      "attack": [
+        0,
+        7
+      ]
+    }
+  },
+  "bg_apartment_rest": {
+    "file": "apartment_1.webp",
+    "frames": [
+      "apartment_1.webp",
+      "apartment_rest_2.webp",
+      "apartment_rest_3.webp"
+    ]
+  },
+  "bg_apartment_foxy_rest": {
+    "file": "apartment_foxy_1.webp",
+    "frames": [
+      "apartment_foxy_1.webp",
+      "apartment_foxy_rest_2.webp",
+      "apartment_foxy_rest_3.webp"
+    ]
+  },
+  "icon_out_of_order_sign": {
+    "file": "icon_out_of_order_sign.webp"
   }
 }

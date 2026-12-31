@@ -239,7 +239,7 @@ No code change required. Any unknown `action` value routes through `onAction` â†
 | `reveal_location` | `nodeId: string` | Puts a secret location on the map for the whole party. Pair it with a `notify` |
 | `trigger_boss` | `bossId: string` | Starts a boss fight. onArrive and onExplore |
 | `encounter` | `mobs?: string[], win?: Effect[]` | onExplore only. Street fight for everyone at the location. `mobs`: who shows up (repeat an id to make it likelier; default is the location's usual crowd). `win`: applied if they win, include a dialog |
-| `next_event` | `eventId: string` | Goes straight on to another event, so choices can lead to more choices. Give that event the trigger `next`. See `apartment_bathroom_toll` |
+| `next_event` | `eventId: string` | Goes straight on to another event, so choices can lead to more choices. Give that event the trigger `next`. See `apartment_bathroom_toll`. `eventId` can be a list: the first one whose conditions fit |
 | `close_up` | `id: string` | Undoes `open_up` |
 | `load_hidden_spot` | `spotId: string, effects: Effect[], notify: string` | Silently pre-loads a hidden hotspot with a payload; fires when player next discovers that spot |
 | `open_up` | `id: string` | Sets something in motion for the whole party. Whatever has the condition `opened: id` can now happen, once. See Using items in places |
@@ -267,6 +267,7 @@ No code change required. Any unknown `action` value routes through `onAction` â†
 | `mob_snail` | The Snail | Suburbs â‰¥3 chaos, all others â‰¥4 chaos (roaming) |
 | `foxy` | Foxy | The Mall |
 | `artemis` | Artemis | roaming |
+| `hallway_guy` | The Hallway Guy (gets up once) | Paladin & Baron's Apartment |
 | `mob_wayne` | Wayne (mini) | The Mall |
 | `mob_lawyer` | The Lawyer (mini) | The Mall |
 | `mob_macs_mom` | Deacon's Mom (mini) | The Suburbs |
@@ -331,6 +332,10 @@ Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doe
 | `dees_braid` | Dee's Braid | Nothing (it's a braid) | Wildwood: drop tower hidden spot |
 | `beach_treasure` | Beach Treasure | Nothing (mystery junk) | Wildwood: Waitress night encounter |
 | `poppins` | Poppins | Causes events passively, runs away | Suburbs: Poppins encounter |
+
+### Items for boss fights only
+
+`"battleOnly": true` hides USE everywhere else, so nobody wastes it. The effect `{ "type": "boss_skip", "turns": 1 }` makes the boss sit out that many turns (`out_of_order_sign`).
 
 ### Items with a catch
 

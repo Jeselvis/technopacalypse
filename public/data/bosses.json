@@ -657,5 +657,62 @@
         "line": "Four of them want to go left. Five of them want {target}. It goes nowhere."
       }
     ]
+  },
+  "hallway_guy": {
+    "name": "The Hallway Guy",
+    "hp": 1100,
+    "bgId": "bg_battle_apartment",
+    "bossY": 200,
+    "goldReward": 130,
+    "revive": {
+      "share": 0.3,
+      "line": "He dies. Everybody relaxes. He gets back up. \"Sorry. Force of habit.\""
+    },
+    "winText": "He sat back down. He looked at his watch first.\n\n[kevin] is he dead\n[paladin] he's always been dead. he's just also here.\n[deacon] i gave him his last rites. he said no thank you.",
+    "loseText": "The gang is lying in the hallway now.\n\nNobody has checked on them. Nobody will.",
+    "moves": [
+      {
+        "name": "Dead Weight",
+        "anim": "attack",
+        "weight": 3,
+        "damage": [
+          70,
+          120
+        ],
+        "line": "He falls on {target}. All of him. He says sorry the whole way down."
+      },
+      {
+        "name": "The Smell",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          30,
+          55
+        ],
+        "aoe": true,
+        "line": "He raises his arms. That was a mistake for everyone."
+      },
+      {
+        "name": "Flies",
+        "anim": "attack",
+        "weight": 2,
+        "damage": [
+          30,
+          50
+        ],
+        "poison": true,
+        "line": "His flies go to {target}. They like {target}. They've left something there."
+      },
+      {
+        "name": "Plays Dead",
+        "anim": "defeated",
+        "weight": 2,
+        "damage": [
+          0,
+          0
+        ],
+        "line": "He plays dead. He's very good at it."
+      }
+    ]
   }
 }
