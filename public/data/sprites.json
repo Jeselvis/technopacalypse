@@ -508,6 +508,17 @@
     "file": "bg_bridge.webp",
     "frames": ["bridge_1.webp", "bridge_2.webp", "bridge_3.webp"]
   },
+  "bg_apartment": {
+    "file": "apartment_1.webp",
+    "frames": ["apartment_1.webp", "apartment_2.webp", "apartment_3.webp"]
+  },
+  "bg_apartment_foxy": {
+    "file": "apartment_foxy_1.webp",
+    "frames": ["apartment_foxy_1.webp", "apartment_foxy_2.webp", "apartment_foxy_3.webp"]
+  },
+  "bg_battle_apartment": {
+    "file": "bg_battle_apartment.webp"
+  },
   "bg_battle_bridge": {
     "file": "bg_battle_bridge.webp"
   },
@@ -537,6 +548,7 @@
   "icon_denim_chicken": {"file": "icon_denim_chicken.webp"},
   "icon_dumpster_peach": {"file": "icon_dumpster_peach.webp"},
   "icon_food_court_haul": {"file": "icon_food_court_haul.webp"},
+  "icon_foxys_ring": {"file": "icon_foxys_ring.webp"},
   "icon_hand_lotion": {"file": "icon_hand_lotion.webp"},
   "icon_huffing_bag": {"file": "icon_huffing_bag.webp"},
   "icon_lactose_potion": {"file": "icon_lactose_potion.webp"},

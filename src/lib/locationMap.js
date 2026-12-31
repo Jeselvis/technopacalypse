@@ -16,7 +16,9 @@ import mallScreen from './mallScreen.js'
 import suburbsScreen from './suburbsScreen.js'
 import dairyScreen from './dairyScreen.js'
 import bridgeScreen from './bridgeScreen.js'
-import { queueImage, queueFrames, frameKeys } from './assets.js'
+import apartmentScreen from './apartmentScreen.js'
+import { queueImage, queueFrames, frameKeys, frameFiles } from './assets.js'
+import { backgroundOf, usualBackground } from './backgrounds.js'
 import { isTouch, viewRect, COVER } from './viewport.js'
 import { openPhoneDialog, make } from './phoneDialog.js'
 
@@ -74,17 +76,24 @@ export default class LocationMap {
   relayout() {
     if (!this.isOpen) return
     this._container?.destroy()
+    const before = this._bg
     this._render(this._node)
+    if (this._bg !== before) this._loadArt(this._node)
+  }
+
+  // Something happened that may have changed what this place looks like
+  refreshLook() {
+    if (this.isOpen && backgroundOf(this._node) !== this._bg) this.relayout()
   }
 
   // Usually here already (Map fetches it in the background). If not, draw it in when it lands.
   _loadArt(node) {
     const { load, textures } = this.scene
-    const key = 'bg_' + node.id
+    const key = this._bg
     const missing = frameKeys(this.scene, key).filter(k => !textures.exists(k))
     if (textures.exists(key) && !missing.length) return
-    if (!textures.exists(key)) load.once('filecomplete-image-' + key, () => { if (this._node === node) this.relayout() })
-    for (const k of missing) load.once('filecomplete-image-' + k, () => { if (this._node === node) this._playArt(node) })
+    if (!textures.exists(key)) load.once('filecomplete-image-' + key, () => { if (this._node === node && this._bg === key) this.relayout() })
+    for (const k of missing) load.once('filecomplete-image-' + k, () => { if (this._node === node) this._playArt() })
     queueImage(this.scene, key)
     queueFrames(this.scene, key)
     load.start()
@@ -92,9 +101,9 @@ export default class LocationMap {
 
   // Fade between the location's pictures so the place looks alive. Does nothing until all of
   // them are here; the still picture shows until then.
-  _playArt(node) {
+  _playArt() {
     const { scene, _art: art, _area: area } = this
-    const keys = frameKeys(scene, 'bg_' + node.id)
+    const keys = frameKeys(scene, this._bg)
     if (!art?.active || art.playing || !keys.length || !keys.every(k => scene.textures.exists(k))) return
     art.playing = true
 
@@ -152,15 +161,17 @@ export default class LocationMap {
     // Background image or dark fill, with the moving pictures on top once they're loaded
     const art = this._art = scene.add.container(0, 0)
     objs.push(art)
-    const bgKey = 'bg_' + node.id
-    if (scene.textures.exists(bgKey)) {
+    this._bg = backgroundOf(node)
+    // A changed background may still be loading. Show the usual one until it's here.
+    const bgKey = [this._bg, usualBackground(node)].find(k => scene.textures.exists(k))
+    if (bgKey) {
       const img = scene.add.image(midX, midY, bgKey)
         .setDisplaySize(area.w, area.h)
       art.add(img)
     } else {
       art.add(scene.add.rectangle(midX, midY, area.w, area.h, 0x0d0716))
     }
-    this._playArt(node)
+    this._playArt()
 
     // Panel absorber — blocks backdrop from firing on clicks within the panel area
     const absorber = scene.add.zone(midX, midY, area.w, area.h).setInteractive()
@@ -281,8 +292,8 @@ export default class LocationMap {
   _onHotspotClick(hs, node) {
     if (hs.action === 'shop')       { this._shopOverlay.open(node); return }
     if (hs.action === 'atmosphere') {
-      const screens = { paddy: paddysScreen, wildwood: wildwoodScreen, alley: alleyScreen, mall: mallScreen, suburbs: suburbsScreen, dairy: dairyScreen, bridge: bridgeScreen }
-      screens[node.id]?.open()
+      const screens = { paddy: paddysScreen, wildwood: wildwoodScreen, alley: alleyScreen, mall: mallScreen, suburbs: suburbsScreen, dairy: dairyScreen, bridge: bridgeScreen, apartment: apartmentScreen }
+      screens[node.id]?.open(frameFiles(this.scene, backgroundOf(node)))
       return
     }
     if (hs.action === 'collect')  { this._doCollect(node); return }
@@ -319,6 +330,9 @@ export default class LocationMap {
       this._socialEncounter.open(socialEvent, choiceEffects => {
         const before  = GS.lootNow()   // a friend may have gone shopping while you were deciding
         const outcome = applyChoiceEffects(choiceEffects, context)
+        // The choice led to another one (next_event)
+        if (outcome.some(e => e.type === 'social_encounter'))
+          return this.play(node, [...news, ...outcome], context, Promise.all([saved, saveSince(before)]))
         this._finish(node, [...news, ...outcome], Promise.all([saved, saveSince(before)]))
         shareEffects(node.id, context.forGang)
       })
@@ -465,7 +479,7 @@ export default class LocationMap {
   }
 
   async _doEventAction(hs, node) {
-    const context     = { nodeId: node.id, hotspotId: hs.id, action: hs.action, heroId: this.scene.registry.get('heroId') }
+    const context     = { nodeId: node.id, hotspotId: hs.id, action: hs.action, visit: this.scene._tripId, heroId: this.scene.registry.get('heroId') }
     const sceneEvents = await evalEvents('onAction', context)
     if (sceneEvents.length) this.play(node, sceneEvents, { ...context, forGang: [] }, Promise.resolve())   // evaluate saved it
     else this.refresh()
@@ -503,6 +517,11 @@ export default class LocationMap {
     }
 
     const all = [...payloadEvents, ...baseEvents]
+    if (all.some(e => e.type === 'social_encounter')) {
+      this._discovering = false
+      this.play(node, all, { ...context, heroId: this.scene.registry.get('heroId'), forGang: [] }, Promise.resolve())   // evaluate saved it
+      return
+    }
     this._showEventResult(all, hs.label ?? node.name, () => { this._discovering = false })
   }
 

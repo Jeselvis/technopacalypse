@@ -34,6 +34,7 @@ export function init(registry, heroId, heroesData) {
       suburbs:  'active',
       dairy:    'active',
       bridge:   'undiscovered',   // secret, see revealLocation
+      apartment: 'undiscovered',
     },
     installations: {},       // nodeId → { type, startedAt, level, pendingGold, complications[] }
     activeScheme: null,      // { tags: string[], resolveAt: nodeId }

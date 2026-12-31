@@ -158,6 +158,26 @@
       ]
     },
     {
+      "id": "apartment",
+      "name": "Paladin & Baron's Apartment",
+      "x": 250,
+      "y": 435,
+      "type": "field",
+      "secret": true,
+      "battleBg": "bg_battle_apartment",
+      "looks": [
+        { "when": { "happened": ["foxy_heart_attack", "foxy_body_situation"] }, "bg": "bg_apartment_foxy" }
+      ],
+      "hotspots": [
+        { "id": "apartment_scene", "hx": 0.55, "hy": 0.125, "label": "The Hallway", "action": "atmosphere" },
+        { "id": "apartment_bathroom", "hx": 0.85, "hy": 0.17, "label": "Bathroom", "action": "bathroom" },
+        { "id": "apartment_bed", "hx": 0.64, "hy": 0.5, "label": "Pull-Out Bed", "action": "sleep" },
+        { "id": "explore", "hx": 0.5, "hy": 0.76, "label": "Stir Things Up", "action": "explore" },
+        { "id": "apartment_hall_floor", "hx": 0.15, "hy": 0.2, "label": "Outside the Door", "action": "discover", "hidden": true },
+        { "id": "apartment_wall_hole", "hx": 0.85, "hy": 0.39, "label": "The Hole in the Wall", "action": "discover", "hidden": true }
+      ]
+    },
+    {
       "id": "bridge",
       "name": "Under the Bridge",
       "x": 303,
@@ -356,6 +376,12 @@
           370
         ]
       ]
+    },
+    {
+      "from": "alley",
+      "to": "apartment",
+      "encounterRate": 0.2,
+      "waypoints": [[155, 355], [175, 410]]
     },
     {
       "from": "alley",

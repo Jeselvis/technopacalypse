@@ -62,6 +62,7 @@ A short survival RPG set in the Sunny universe. The gang plus Kevin (the Waitres
 | `paddy` | Paddy's Pub | Home base. Always controlled. The gang always comes back here. Bar mini-games, Charlie Work, Frank's schemes. Comfortable chaos. |
 | `alley` | The Alley | Charlie's territory. Rats, dumpsters, the drain pipe, Cricket's shrine. Gross but familiar. Things in the walls. |
 | `bridge` | Under the Bridge | Secret. A camp by the river: barrel fires, bean night, the blue tarp. Baron used to live here and is proud of it. The regulars are kind and reasonable. The gang is the problem. |
+| `apartment` | Paladin & Baron's Apartment | Secret. One pull-out bed, a hot plate, cat food. The bathroom is at the far end of a horrible hallway full of bodies and people on something. Grim, never gory. Nobody who lives there finds it strange. |
 | `mall` | The Atrium Mall | 2000s Philly mall energy. Kiosk guys, food courts, the Lawyer who you can never beat. Wayne is here. Dennis is in his element. |
 | `suburbs` | The Suburbs | Mac and Charlie's childhood neighborhood. Deceptively normal. Wally is nice. Bonnie is there. Mac's mom barely moves. |
 | `wildwood` | Ocean Shore | Wildwood NJ boardwalk energy. Frank loves the beach. Dennis does too. Dee does not look good in a bikini. The McPoyles vacation here. Da' Maniac is a real problem. |
@@ -78,12 +79,14 @@ A short survival RPG set in the Sunny universe. The gang plus Kevin (the Waitres
 ```ts
 {
   id: string
-  trigger: "onArrive" | "onExplore" | "onDiscover"
+  trigger: "onArrive" | "onExplore" | "onDiscover" | "onAction" | "next"
   // onArrive: fires when party reaches this node
   // onExplore: player hits "Stir Things Up" at a location
-  // onDiscover: player finds a hidden hotspot by tapping its invisible zone
+  // onDiscover: player finds a hidden hotspot by tapping its invisible zone. Can have choices.
+  // onAction: player taps a hotspot with a custom action
+  // next: never starts by itself, only through a next_event effect
   once?: boolean          // default false — if true, fires once per game ever
-  oncePerVisit?: boolean  // onDiscover only: one find per visit, shared by whoever is there together
+  oncePerVisit?: boolean  // onDiscover and onAction: one find per visit, shared by whoever is there together
   weight?: number         // onExplore: how likely among events of the same kind (default 1)
   kind?: "social" | "find" | "fight" | "boss"  // onExplore: chaos sets the odds between kinds.
                           // Default: social if it has choices, find if not. Set it on every fight or mini boss.
@@ -101,6 +104,10 @@ A short survival RPG set in the Sunny universe. The gang plus Kevin (the Waitres
     opened?: string          // only once something has opened this up (see Using items in places)
     during?: string          // like opened, but doesn't use it up: `cow` while Kevin's cow is around
     notDuring?: string | string[]  // the opposite: `cow`, or `kevin_home` while he's away
+    happened?: string | string[]     // these once-only events have all happened (event ids)
+    notHappened?: string | string[]  // none of these have
+    thisVisit?: string | string[]    // one of these oncePerVisit events already happened this visit.
+                                     // Put the "already did that" event above the one it's about.
     minGold?: number         // party has at least this much. Put it on choices that cost money
     maxInstallLevel?: number // what's set up here is at most this level
     itemId?: string          // reactTo: "itemUsed" only: which item
@@ -120,6 +127,12 @@ A short survival RPG set in the Sunny universe. The gang plus Kevin (the Waitres
   effects?: Effect[]
 }
 ```
+
+### Changing a location's background
+
+Add `looks` to the node in `map.json`: `[{ "when": { "happened": "some_once_event" }, "bg": "bg_mall_burnt" }]`. `when` takes any event conditions, first match wins, and `bg` is an entry in `sprites.json`.
+
+A `notify` effect on a `reactTo: "bossDefeated"` event is shown at the end of the fight. Dialog there isn't.
 
 ### Hotspot schema (in `public/data/map.json`, under each node's `hotspots` array)
 
@@ -226,6 +239,8 @@ No code change required. Any unknown `action` value routes through `onAction` �
 | `reveal_location` | `nodeId: string` | Puts a secret location on the map for the whole party. Pair it with a `notify` |
 | `trigger_boss` | `bossId: string` | Starts a boss fight. onArrive and onExplore |
 | `encounter` | `mobs?: string[], win?: Effect[]` | onExplore only. Street fight for everyone at the location. `mobs`: who shows up (repeat an id to make it likelier; default is the location's usual crowd). `win`: applied if they win, include a dialog |
+| `next_event` | `eventId: string` | Goes straight on to another event, so choices can lead to more choices. Give that event the trigger `next`. See `apartment_bathroom_toll` |
+| `close_up` | `id: string` | Undoes `open_up` |
 | `load_hidden_spot` | `spotId: string, effects: Effect[], notify: string` | Silently pre-loads a hidden hotspot with a payload; fires when player next discovers that spot |
 | `open_up` | `id: string` | Sets something in motion for the whole party. Whatever has the condition `opened: id` can now happen, once. See Using items in places |
 
@@ -237,6 +252,7 @@ No code change required. Any unknown `action` value routes through `onAction` �
 | `wildwood` | Ocean Shore | town |
 | `alley` | The Alley | field |
 | `bridge` | Under the Bridge | field, secret (opens from the Alley) |
+| `apartment` | Paladin & Baron's Apartment | field, secret (opens when The Landlord is beaten) |
 | `mall` | The Atrium Mall | field |
 | `suburbs` | The Suburbs | field |
 | `dairy` | The Dairy | boss / post-boss |
@@ -277,6 +293,8 @@ Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doe
 | `paddys_back_office` | Paddy's Pub | Baron's Office — once-only $35 find |
 | `paddys_basement` | Paddy's Pub | Small find, once per visit; reactive payload target |
 | `wildwood_drop_tower` | Ocean Shore | Dee's braid — once-only find |
+| `apartment_hall_floor` | Apartment | Baron's cone, later Foxy and her ring |
+| `apartment_wall_hole` | Apartment | Paladin's wall bank — once-only find |
 
 ### Scheme Tags
 
@@ -293,6 +311,7 @@ Mini bosses (`mini: true` in `bosses.json`) are for `onExplore`. Beating one doe
 | `spray_tan` | Spray Tan | +15 attack, one battle | Wildwood shop, Dennis event |
 | `blowout` | The Blowout | +20 speed, one battle | Wildwood shop, random |
 | `wolf_cola` | Wolf Cola | +10 attack, one battle | Farming (bar/dairy) |
+| `foxys_ring` | Foxy's Ring | Nothing. Sell it, or use it at the apartment to put it back | Apartment hallway |
 | `green_man_suit` | Green Man Suit | Wear it: you look and move like the Green Man, with his ability, until you take it off | Mall shop, random finds |
 | `kitten_mittens` | Kitten Mittens | Dodge one enemy attack | Monkey event, random |
 | `mcpoyle_milk` | McPoyle Milk | Heals party 90 HP | Dairy farming (McPoyle event) |

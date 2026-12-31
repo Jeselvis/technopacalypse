@@ -53,7 +53,9 @@ export default class Battle extends Phaser.Scene {
     // In a room the server says who else is here (_setRoster), so wait for that
     this.shared  = !!this.registry.get('roomCode')
     this.lineup  = [{ key: this.myKey, ...dressed(this, hero(heroId), myLook(this.registry, heroId)) }, ...(this.shared ? [] : this.helpers), hero('kevin')]
-    this.bgId    = this.cache.json.get('bosses')[bossId]?.bgId ?? 'bg_' + bossId
+    // Some places are always fought in as they are, whoever turns up (battleBg in map.json)
+    const place  = this.cache.json.get('map').nodes.find(n => n.id === getCurrentNode())
+    this.bgId    = place?.battleBg ?? this.cache.json.get('bosses')[bossId]?.bgId ?? 'bg_' + bossId
     this.bossId  = bossId
   }
   preload() {
@@ -810,14 +812,16 @@ export default class Battle extends Phaser.Scene {
 
   // Beating a location's boss clears the location, which opens the road onward, and
   // things there calm down. Mini bosses (`mini` in bosses.json) are just passing through.
+  // Returns what beating it set off, to show.
   _won() {
     const nodeId = getCurrentNode()
     play(this.boss.s, this.bossId, 'defeated')
-    busEmit('bossDefeated', { bossId: this.bossId, nodeId })
-    if (this.boss.mini) return
+    const news = busEmit('bossDefeated', { bossId: this.bossId, nodeId }).filter(e => e.type === 'notify').map(e => e.text)
+    if (this.boss.mini) return news
     checkTransition(nodeId, 'boss_cleared')
     setChaosLevel(nodeId, 0)
     places.share({ nodeId, chaos: 0, cleared: true })
+    return news
   }
 
   finish(msg, won) {
@@ -832,9 +836,9 @@ export default class Battle extends Phaser.Scene {
       const hp = Math.max(won ? 1 : 0, h.hp)
       updateMember(h.id, { hp, alive: hp > 0, poisoned: !!h.poisoned && h.hp > 0, sides: [] })
     })
-    if (won) this._won()
+    const news = won ? this._won() : []
     this.refresh()
-    this._setLog(msg + '\n\n(tap to continue)')
+    this._setLog([msg, ...news, '(tap to continue)'].join('\n\n'))
     this.time.delayedCall(1200, () => this.input.once('pointerdown', () => {
       if (won) this.scene.start('Map')
       else     this.scene.start('Dead', { party: this.party, bossId: this.bossId })

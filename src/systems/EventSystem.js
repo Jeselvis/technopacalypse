@@ -123,6 +123,11 @@ function matchesConditions(conditions, context) {
   // Same thing, but it stays open: nothing is used up
   if (conditions.during    && !GS.isOpen(conditions.during))              return false
   if (conditions.notDuring && [conditions.notDuring].flat().some(GS.isOpen)) return false
+  // Once-only events, or anything else the room remembers. A list means all / none of them.
+  if (conditions.happened    && ![conditions.happened].flat().every(GS.hasTriggeredEvent))    return false
+  if (conditions.notHappened && [conditions.notHappened].flat().some(GS.hasTriggeredEvent))   return false
+  // oncePerVisit events that already happened this visit. A list means any of them.
+  if (conditions.thisVisit   && ![conditions.thisVisit].flat().some(GS.isSearched))           return false
   if (conditions.minGold   && GS.getGold() < conditions.minGold)          return false
 
   return true
@@ -349,6 +354,19 @@ const EFFECTS = {
   open_up: (fx) => {
     if (!GS.isOpen(fx.id)) tellRoom(GS.openingName(fx.id))
     return null
+  },
+
+  // Undo open_up
+  close_up: (fx) => {
+    if (GS.isOpen(fx.id)) tellRoom(GS.closingName(fx.id))
+    return null
+  },
+
+  // The story goes on: straight to another event, usually one with choices of its own.
+  // Give that one the trigger "next", so nothing else starts it.
+  next_event: (fx, context) => {
+    const event = _cache?.find(e => e.id === fx.eventId)
+    return event ? processEvent(event, context) : null
   },
 
   load_hidden_spot: (fx, context) => {

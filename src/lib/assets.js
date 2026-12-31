@@ -29,6 +29,7 @@ const LOCATION_MOBS = {
   suburbs:  ['mob_rat', 'mob_margaret', 'mob_lepercorn', 'mob_rat', 'mob_maureen'],
   dairy:    ['mob_margaret', 'mob_margaret', 'mob_maureen', 'mob_rat'],
   bridge:   ['mob_rat', 'mob_rat', 'mob_rickety', 'mob_lepercorn'],
+  apartment: ['mob_rat', 'mob_rat', 'mob_rat', 'mob_rickety', 'mob_lepercorn'],
 }
 const MOB_TYPES = ['mob_rat', 'mob_margaret', 'mob_maureen', 'mob_lepercorn', 'mob_rickety']
 
@@ -48,6 +49,8 @@ export function queueImage(scene, id) {
 // Backgrounds with moving people in them have a few pictures to fade between ("frames" in
 // sprites.json). Returns their texture names, or nothing if this one stands still.
 export const frameKeys = (scene, id) => (config(scene, id)?.frames ?? []).map((_, i) => `${id}_frame${i}`)
+
+export const frameFiles = (scene, id) => (config(scene, id)?.frames ?? []).map(file => `assets/${file}`)
 
 export function queueFrames(scene, id) {
   frameKeys(scene, id).forEach((key, i) => {
