@@ -365,7 +365,9 @@ const EFFECTS = {
   // The story goes on: straight to another event, usually one with choices of its own.
   // Give that one the trigger "next", so nothing else starts it.
   next_event: (fx, context) => {
-    const event = _cache?.find(e => e.id === fx.eventId)
+    // A list of ids: the first one whose conditions fit
+    const event = [fx.eventId].flat().map(id => _cache?.find(e => e.id === id))
+      .find(e => e && matchesConditions(e.conditions ?? {}, context))
     return event ? processEvent(event, context) : null
   },
 

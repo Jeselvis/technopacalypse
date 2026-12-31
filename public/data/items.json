@@ -1175,5 +1175,36 @@
       "suburbs": 10,
       "bridge": 15
     }
+  },
+  "out_of_order_sign": {
+    "name": "Out of Order Sign",
+    "icon": "icon_out_of_order_sign",
+    "cost": 0,
+    "description": "For boss fights. Hang it on the boss and it sits out a turn.",
+    "flavor": "He wore it for years. He says it's the only thing people ever respected about him.",
+    "effect": {
+      "type": "boss_skip",
+      "turns": 1
+    },
+    "catch": {
+      "text": "It smells like him: -10 HP a round for 2 rounds.",
+      "effects": [
+        {
+          "type": "side_effect",
+          "kind": "ache",
+          "label": "Smells Like Him",
+          "amount": 10,
+          "rounds": 2
+        }
+      ]
+    },
+    "consumable": true,
+    "battleOnly": true,
+    "returnChance": 0,
+    "sellPrices": {
+      "paddy": 15,
+      "alley": 20,
+      "mall": 25
+    }
   }
 }

@@ -166,7 +166,9 @@
       "secret": true,
       "battleBg": "bg_battle_apartment",
       "looks": [
-        { "when": { "happened": ["foxy_heart_attack", "foxy_body_situation"] }, "bg": "bg_apartment_foxy" }
+        { "when": { "happened": ["foxy_heart_attack", "foxy_body_situation", "hallway_guy_sat_down"] }, "bg": "bg_apartment_foxy_rest" },
+        { "when": { "happened": ["foxy_heart_attack", "foxy_body_situation"] }, "bg": "bg_apartment_foxy" },
+        { "when": { "happened": "hallway_guy_sat_down" }, "bg": "bg_apartment_rest" }
       ],
       "hotspots": [
         { "id": "apartment_scene", "hx": 0.55, "hy": 0.125, "label": "The Hallway", "action": "atmosphere" },

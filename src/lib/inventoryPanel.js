@@ -274,6 +274,7 @@ export default class InventoryPanel {
 
   _usable(item, mode) {
     if (item.id === SUIT) return !!this._options.canChange?.()
+    if (item.battleOnly) return mode === 'battle'
     return item.consumable || (mode !== 'battle' && !!this._options.atPlace?.())
   }
 

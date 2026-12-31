@@ -1,6 +1,7 @@
 import { ablyPublish, ablyPresence } from './ably.js'
 import { addRoomGold } from './inventoryHandler.js'
 import { addSide, tickSides, hitFor, hurtFor, acheFor, tooWired, inSight } from './sideEffects.js'
+import { getUp, sitsOut, skipTurns } from './bossTricks.js'
 
 const KEVIN_LINES   = ['why is it looking at me', 'guys should we stick together', 'haha nice one', 'i took off work for this']
 const KEVIN_ACTIONS = ['Attack', 'Attack', 'Attack', 'Ability', 'Guard', 'Dodge']
@@ -20,6 +21,7 @@ const POISON      = 20        // HP a round, same as in Battle.js
 //   rev goes up when the roster changes, seq whenever anybody's HP might have. Messages
 //   can arrive out of order, so phones ignore HP with a lower seq than they already have.
 //   poisoned[] in session_data: keys of whoever is losing HP every round until an item cures them.
+//   revive, gotUp and skips in session_data: see bossTricks.js
 //   sides in session_data: { key: [side effects] }, what items did to people, see sideEffects.js
 // roster[]:     { key, userId?, id, name, maxHp, attack, ability }
 //   key is the player's user id, or the hero id for Kevin and helpers. Two players can
@@ -197,6 +199,8 @@ export async function handleBattleItem(request, env, payload) {
     const fight   = { data, partyHp, bossHp: session.boss_hp }
     const said    = effects.map(fx => _useItem(fight, mine, fx)).filter(Boolean)
     _dropCured(data, partyHp)
+    const gotUp   = fight.bossHp <= 0 && (fight.bossHp = getUp(data, data.bossMax)) > 0
+    if (gotUp) said.push(data.revive.line)
     const won     = fight.bossHp <= 0
     const lost    = !won && Object.values(partyHp).every(hp => hp <= 0)
 
@@ -208,7 +212,7 @@ export async function handleBattleItem(request, env, payload) {
     await ablyPublish(`room:${roomCode}`, 'battle:item', {
       hpAfter: { boss: fight.bossHp, party: partyHp, poisoned: data.poisoned, sides: data.sides, seq: data.seq },
       log: `${mine.name} used ${String(item).slice(0, 60)}. ${said.join(' ')}`.trim(),
-      won, lost, goldReward: won ? (data.goldReward ?? 0) : 0,
+      won, lost, gotUp, goldReward: won ? (data.goldReward ?? 0) : 0,
     }, env.ABLY_KEY)
     if (won || lost) await _announceEnd(roomCode, won, data, env)
     return _json({ ok: true })
@@ -253,6 +257,9 @@ function _useItem(fight, user, fx) {
     case 'damage_all_enemies':
       fight.bossHp = Math.max(0, fight.bossHp - n)
       return `-${n} HP enemy.`
+    case 'boss_skip':
+      skipTurns(data, fx.turns)
+      return 'The boss sits the next one out.'
     // Whoever had the item gets the catch, or everybody if it says so
     case 'poison': {
       const h = fight.ate ?? target
@@ -364,8 +371,10 @@ function _playRound(session, picks) {
   // Boss turn
   let bossMove = null
   bossHp = Math.max(0, bossHp)
+  const gotUp = !bossHp && (bossHp = getUp(data, data.bossMax)) > 0
+  if (gotUp) log.push(data.revive.line)   // that was his turn
 
-  if (bossHp > 0) {
+  if (bossHp > 0 && !gotUp) {
     // Poison bites before the boss moves, so whoever just caught it has a round to cure it
     const sick = roster.filter(h => poisoned.has(h.key) && (partyHp[h.key] ?? 0) > 0)
     for (const h of sick) partyHp[h.key] = Math.max(0, partyHp[h.key] - POISON)
@@ -378,7 +387,9 @@ function _playRound(session, picks) {
     const guardedIds  = partyActions.filter(a => a.action === 'Guard').map(a => a.key)
     const aliveHeroes = roster.filter(h => (partyHp[h.key] ?? 0) > 0)
 
-    if (aliveHeroes.length > 0) {
+    if (sitsOut(data)) {
+      log.push('The boss is out of order this round.')
+    } else if (aliveHeroes.length > 0) {
       bossMove = bossMoves.some(m => m.weight != null) ? _pickWeighted(bossMoves) : bossMoves[Math.floor(Math.random() * bossMoves.length)]
       const inReach = inSight(aliveHeroes, h => sides[h.key])
       const targets = bossMove.aoe ? aliveHeroes : [inReach[Math.floor(Math.random() * inReach.length)]]
@@ -416,7 +427,7 @@ function _playRound(session, picks) {
   data.sides    = Object.fromEntries(Object.entries(sides).map(([key, list]) => [key, tickSides(list)]))
   _dropCured(data, partyHp)
   return {
-    partyActions, bossMove, log, won, lost, data,
+    partyActions, bossMove, log, won, lost, gotUp, data,
     next: {
       bossHp, partyHp, round: session.round + 1, status: (won || lost) ? 'done' : 'picking',
       data: { ...data, roundAt: Date.now(), dodging: [...dodging] }
@@ -424,7 +435,7 @@ function _playRound(session, picks) {
   }
 }
 
-async function _announceRound(roomCode, round, { partyActions, bossMove, log, won, lost, data, next }, env) {
+async function _announceRound(roomCode, round, { partyActions, bossMove, log, won, lost, gotUp, data, next }, env) {
   const goldReward = won ? (data.goldReward ?? 0) : 0
   // Phones show it right away and fetch the real total when they're back on the map
   if (goldReward) await addRoomGold(roomCode, goldReward, env.DB).run()
@@ -440,6 +451,7 @@ async function _announceRound(roomCode, round, { partyActions, bossMove, log, wo
     log,
     won,
     lost,
+    gotUp,
     goldReward,
   }, env.ABLY_KEY)
 

@@ -6795,7 +6795,7 @@
     ]
   },
   {
-    "id": "apartment_snail_arrives",
+    "id": "hallway_guy_arrives",
     "trigger": "onArrive",
     "conditions": {
       "nodeId": "apartment",
@@ -6808,11 +6808,11 @@
       {
         "type": "dialog",
         "speaker": "bard",
-        "text": "she's in the hallway. nobody out there even noticed. she fits right in."
+        "text": "i stepped over the dead guy and he said excuse me. deacon started the last rites. he said no thank you."
       },
       {
         "type": "trigger_boss",
-        "bossId": "mob_snail"
+        "bossId": "hallway_guy"
       }
     ]
   },
@@ -6825,6 +6825,7 @@
       "locationState": "cleared"
     },
     "effects": [
+      { "type": "item_grant", "itemId": "out_of_order_sign" },
       {
         "type": "heal_party",
         "amount": 60
@@ -6836,7 +6837,7 @@
       {
         "type": "dialog",
         "speaker": "paladin",
-        "text": "the hallway guys said we're good neighbors now. one of them saluted. or his arm did."
+        "text": "the hallway guy runs the toll now. he waved us through. he gave me his old sign. he said he's back in five minutes."
       }
     ]
   },
@@ -6878,7 +6879,7 @@
         "effects": [
           {
             "type": "next_event",
-            "eventId": "apartment_bathroom_toll"
+            "eventId": ["apartment_bathroom_friend", "apartment_bathroom_toll"]
           }
         ]
       },
@@ -6892,7 +6893,7 @@
           },
           {
             "type": "next_event",
-            "eventId": "apartment_bathroom_toll"
+            "eventId": ["apartment_bathroom_friend", "apartment_bathroom_toll"]
           }
         ]
       },
@@ -6927,7 +6928,7 @@
         "effects": [
           {
             "type": "next_event",
-            "eventId": "apartment_bathroom_toll"
+            "eventId": ["apartment_bathroom_friend", "apartment_bathroom_toll"]
           }
         ]
       },
@@ -6948,7 +6949,7 @@
           },
           {
             "type": "next_event",
-            "eventId": "apartment_bathroom_toll"
+            "eventId": ["apartment_bathroom_friend", "apartment_bathroom_toll"]
           }
         ]
       },
@@ -7970,6 +7971,87 @@
                 ]
               }
             ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hallway_guy_sat_down",
+    "reactTo": "bossDefeated",
+    "once": true,
+    "conditions": {
+      "bossId": "hallway_guy"
+    },
+    "effects": [
+      {
+        "type": "notify",
+        "text": "He's looking for something to give you. Come back when he's found it."
+      }
+    ]
+  },
+  {
+    "id": "apartment_bathroom_friend",
+    "trigger": "next",
+    "conditions": {
+      "nodeId": "apartment",
+      "happened": "hallway_guy_sat_down"
+    },
+    "speaker": "The Hallway Guy",
+    "flavor": "\"They're with me.\" The others move their legs. There's a new sign around his neck: BACK IN 5 MIN. It's been longer than that.",
+    "choices": [
+      {
+        "label": "Go to the bathroom like a person.",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 130
+          },
+          {
+            "type": "dialog",
+            "speaker": "godling",
+            "text": "no toll. no biting. he held the door. his hand stayed on the door after he left."
+          }
+        ]
+      },
+      {
+        "label": "Tip him five bucks.",
+        "effects": [
+          {
+            "type": "gold_loss",
+            "amount": 5
+          },
+          {
+            "type": "heal_party",
+            "amount": 130
+          },
+          {
+            "type": "encounter_skip",
+            "count": 1
+          },
+          {
+            "type": "dialog",
+            "speaker": "hallway guy",
+            "text": "nobody ever tips. i'll walk you out later. slowly."
+          }
+        ]
+      },
+      {
+        "label": "Ask if he's dead.",
+        "effects": [
+          {
+            "type": "heal_party",
+            "amount": 100
+          },
+          {
+            "type": "dialog",
+            "speaker": "hallway guy",
+            "text": "nobody ever checked. i didn't want to bring it up."
+          },
+          {
+            "type": "dialog",
+            "speaker": "kevin",
+            "text": "i checked. i don't know what the number is supposed to be."
           }
         ]
       }

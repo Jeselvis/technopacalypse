@@ -133,6 +133,7 @@ All five active — random pick per spawn.
 | paladins_uncle | Paladin's Uncle | ✅ 320×320, scale 0.5. Sheets: static, attack, dead. Mini-boss (Alley). Giant fake rubber hands. Photo ref: uncle jack.png |
 | landlord | The Landlord | ✅ 320×320, scale 0.5. Sheets: static, attack, dead, attack2 (snake_bite). Mini-boss (Alley). Photo ref: hwang.png |
 | bridge_doctor | The Bridge Doctor | ✅ 320×320, scale 0.5. Sheets: static, attack, dead. Mini-boss (Under the Bridge). Photo ref: z.png |
+| hallway_guy | The Hallway Guy | ✅ 464×336, scale 0.6. Sheets: static, attack (Dead Weight), dead (also Plays Dead). Location boss (apartment). Drawn from the man in the hallway picture. |
 | rat_king | The Rat King | ✅ 320×320, scale 0.6. Sheets: static, attack, dead. Mini-boss (Alley). Nine rats joined by tail knot. |
 | milk | Milk Brothers (boss) | ✅ Regenerated — 320×320, scale 2.5. Sheets: static, attack (Jug Swing), jet (Milk Jet), special (Lactose Communion), dead. Liam (right brother) has skin-colored eye patch with painted eye. Photo ref: liam and ryan.png |
 
@@ -262,6 +263,8 @@ Simultaneous turns. Each player controls their own hero. Worker resolves combat,
 **Writes:** several phones change the same row at once, so every update goes through `_write`, which only succeeds if the row is unchanged since it was read. On failure, read again and redo.
 
 **Round resolution:** when every player who is in the fight, alive and still in the room has picked, or 28s after the last round. Phones repeat `pick` every 6s while waiting, which is what moves the round on when somebody leaves, and how a missed `battle:round` is caught up. A phone that was cut off also checks as soon as it's back. Rounds keep counting up across fights in a room.
+
+**Boss tricks:** `worker/src/bossTricks.js`, which the game imports too. `revive: { share, line }` on a boss in `bosses.json` makes it get up once at 0 HP with that share of its HP, and that was its turn (`gotUp` in `battle:round` and `battle:item`). The `boss_skip` item effect makes the boss sit out `turns` turns. A move with `"anim": "defeated"` is playing dead: the boss gets back up by itself.
 
 **Client 20s timer:** auto-submits random action on expiry. No server timer.
 
@@ -765,7 +768,9 @@ Not on the map until something reveals them. Set `secret: true` on the node in `
 
 `bg_bridge` and `bg_battle_bridge` have their own art (`bg_bridge.webp` 896×1344 portrait, `bg_battle_bridge.webp` 1792×1024 landscape). Generated via Spiral GPT Image 2.5 Sunburst edit endpoint using `bg_alley.webp` and `bg_battle_alley.webp` as style references.
 
-| Paladin & Baron's Apartment (`apartment`) | Beat The Landlord: he drops the key (`landlord_drops_the_key`) | The hallway, the walk to the bathroom (`action: "bathroom"`), the pull-out bed (`action: "sleep"`), its own explore events, The Snail at chaos 3 |
+| Paladin & Baron's Apartment (`apartment`) | Beat The Landlord: he drops the key (`landlord_drops_the_key`) | The hallway, the walk to the bathroom (`action: "bathroom"`), the pull-out bed (`action: "sleep"`), its own explore events, The Hallway Guy at chaos 3 |
+
+**The Hallway Guy** (`hallway_guy`) is the dead man with the OUT OF ORDER sign in the hallway pictures. He gets up once. Beating him sets `hallway_guy_sat_down`: his sign reads BACK IN 5 MIN (`bg_apartment_rest`, `bg_apartment_foxy_rest`), the walk to the bathroom is free (`apartment_bathroom_friend`), and on the next visit he hands over `out_of_order_sign`, which works in boss fights only (`battleOnly`).
 
 The apartment's hallway pictures (`apartment_1..3`) are Spiral edits of one image. Only the hallway strip (top 316px of 1344) changes, the room is copied from picture 1 so it stays still. `apartment_foxy_1..3` are the same with the last frame of Foxy's death sheet on the floor.
 
@@ -1003,6 +1008,7 @@ Used verbatim in RetroDiffusion / OpenArt prompts. Keep these precise.
 | `paladins_uncle` | Paladin's Uncle | small nervous man in his 50s, thinning brown hair, thick mustache, cheap ill-fitting tan suit, brown tie. Wears GIANT obviously fake pinkish rubber hands over his own, each as big as his torso, visible cuffs at the wrists, and is extremely proud of them. Attack: Big Hands, winds up and slaps left with one giant hand, it wobbles. Death: both rubber hands fly off, he sees his normal small hands, hides them, and collapses into a ball on the ground, hands lying either side. |
 | `bridge_doctor` | The Bridge Doctor | tall, broad-shouldered Black man in his 40s, short beard, warm relaxed confident smile. Knit beanie, worn olive work jacket over a grey hoodie, very worn-out patched jean shorts, work boots. Oven mitt on one hand like a surgical glove, small Allen wrench in the other, headlamp worn as a doctor's head mirror. Attack: The Allen Wrench, calmly pulls on the oven mitt, checks an imaginary chart, jabs left with the wrench. Death: sits down, takes off the mitt, gives a friendly wave, lies back and naps with the beanie over his eyes. |
 | `landlord` | The Landlord | short, stooped, stubborn South Asian man in his 70s, white hair, large glasses, brown cardigan over a buttoned shirt, slacks, slippers. Enormous ring of keys in one hand, battered rent book under the other arm, wrapped sandwich in the cardigan pocket with a snake's tail sticking out. Attack: Rent Is Due, swings the key ring left. Death: singed banknotes flutter down, he drops everything to catch them and ends up sitting on the ground, happily counting. |
+| `hallway_guy` | The Hallway Guy | bald man with ashen skin and sunken cheeks, one eye wide open and the other half shut, slack mouth, mildly apologetic. Rumpled dirty brown suit, white shirt, crooked red tie, scuffed shoes, cardboard OUT OF ORDER sign on a string around his neck, three flies. Everyone assumed he was dead, including him. Attack: Dead Weight, tips over like a plank and belly flops left, waves sorry. Death: checks his watch, sits down, straightens his sign, closes his eyes smiling. |
 | `rat_king` | The Rat King | a real rat king: nine mangy sewer rats in one heaped, wriggling mass, joined by their long tails in one huge filthy knot in the middle, each facing a different way with its own expression, moving as a single creature. The biggest rat sits on top wearing a tiny crown of bent bottle caps. Attack: The Big Roll, the mass heaves up and lunges left, all mouths biting. Death: the knot comes undone and the rats run off in every direction, leaving the bottle cap crown on the ground. |
 
 ---

@@ -10,6 +10,7 @@ import { battle as ablyBattle } from '../lib/ably.js'
 import { places } from '../lib/progress.js'
 import { resolveItemUse } from '../systems/ItemSystem.js'
 import { addSide, tickSides, hitFor, hurtFor, acheFor, tooWired, inSight } from '../../worker/src/sideEffects.js'
+import { getUp, sitsOut, skipTurns } from '../../worker/src/bossTricks.js'
 import { emit as busEmit } from '../systems/EventBus.js'
 import { checkTransition } from '../systems/LocationSystem.js'
 import { onBack } from '../lib/ably.js'
@@ -24,6 +25,7 @@ const _pickWeighted = moves => {
   return moves[moves.length - 1]
 }
 const HP_COLORS = { good: 0xb6ff3b, hurt: 0xffc93b, bad: 0xff4f6a, down: 0xff4f6a }
+const GET_UP = 2200  // ms a boss stays down before getting up again
 const POISON = 20   // HP a round, same as in battleHandler.js
 const POISON_COLOR = '#c77dff'
 const SIDE_COLOR   = '#ff9b3b'
@@ -293,15 +295,23 @@ export default class Battle extends Phaser.Scene {
     if (this.party[0].hp <= 0) picks.shift()
     picks.sort((a, b) => (b[1] === 'Guard') - (a[1] === 'Guard'))
     for (const [h, a] of picks) if (h.hp > 0 && this.boss.hp > 0) this.act(h, a, out)
-    if (this.boss.hp <= 0) {
+    const upAgain = this.boss.hp <= 0 ? getUp(this.boss, this.boss.max) : 0
+    if (this.boss.hp <= 0 && !upAgain) {
       this._earn(this.boss.goldReward ?? 0)
       return this.finish(this.boss.winText ?? `${this.boss.name} defeated.`, true)
     }
     const log = [out.join(' ')]   // the party's moves run together so the log stays short
-    this._sufferPoison(log)
-    this._sufferAches(log)
+    if (upAgain) {   // that was his turn
+      this.boss.hp = upAgain
+      log.push(this.boss.revive.line)
+      this._playGetUp()
+    } else {
+      this._sufferPoison(log)
+      this._sufferAches(log)
+    }
     const alive = this.party.filter(h => h.hp > 0)
-    if (alive.length) {
+    if (!upAgain && sitsOut(this.boss)) log.push('The boss is out of order this round.')
+    else if (!upAgain && alive.length) {
       const moves = this.boss.moves
       const m = moves.some(x => x.weight != null) ? _pickWeighted(moves) : pick(moves)
       const targets = m.aoe ? alive : [pick(inSight(alive, h => h.sides))]
@@ -316,7 +326,7 @@ export default class Battle extends Phaser.Scene {
         if (d > 0) this._showHit(t.s, d, '#ff4f6a', -1)
         if (m.poison && !t.poisoned && t.hp > 0) { t.poisoned = true; poisoned.push(t.name) }
       }
-      play(this.boss.s, this.bossId, m.anim)
+      this._playBossMove(m.anim)
       this._flashAttackName(m.name)
       const targetName = m.aoe ? 'everyone' : targets[0].name
       log.push(`${m.name}: ${m.line.replaceAll('{target}', targetName)}${totalDmg ? ` ${totalDmg}.` : ''}`)
@@ -329,10 +339,22 @@ export default class Battle extends Phaser.Scene {
     this.refresh()
     if (this.party.every(h => h.hp <= 0)) return this.finish(this.boss.loseText ?? 'Defeated.', false)
     this._setLog(log.join('\n'))
-    this.time.delayedCall(700, () => {
+    this.time.delayedCall(upAgain ? GET_UP + 400 : 700, () => {
       this._backToIdle()
       this.busy = false
     })
+  }
+  // Down like he's beaten, then back on his feet
+  _playGetUp() {
+    play(this.boss.s, this.bossId, 'defeated')
+    this._upTimer?.remove()
+    this._upTimer = this.time.delayedCall(GET_UP, () => { if (!this._finished) play(this.boss.s, this.bossId, 'idle') })
+  }
+  // Playing dead is a move too, and he has to get up from it
+  _playBossMove(anim) {
+    if (anim === 'defeated') return this._playGetUp()
+    this._upTimer?.remove()
+    play(this.boss.s, this.bossId, anim)
   }
   // Moves finish by themselves and go back to standing. Only the looping ones have to be told.
   _backToIdle() {
@@ -462,8 +484,9 @@ export default class Battle extends Phaser.Scene {
     })
   }
 
-  _applyServerItem({ hpAfter, log, won, goldReward }) {
+  _applyServerItem({ hpAfter, log, won, gotUp, goldReward }) {
     if (this._finished) return
+    if (gotUp) this._playGetUp()
     this._takeHp(hpAfter)
     this._setLog(this.busy ? `${this.log.text}\n${log}` : log)
     this.refresh()
@@ -511,6 +534,8 @@ export default class Battle extends Phaser.Scene {
           log.push(`-${fx.amount} HP party.`); break
         case 'damage_all_enemies':
           if (this.boss) { this.boss.hp = Math.max(0, this.boss.hp - fx.amount); log.push(`-${fx.amount} HP enemy.`) }; break
+        case 'boss_skip':
+          skipTurns(this.boss, fx.turns); log.push('The boss sits the next one out.'); break
         case 'gold_gain':
           this._earn(fx.amount); log.push(`+$${fx.amount}.`); break
         // Whoever had the item gets the catch, or everybody if it says so
@@ -541,7 +566,7 @@ export default class Battle extends Phaser.Scene {
   // ── Multiplayer ────────────────────────────────────────────────────────────
 
   async _initMultiplayer(roomCode, bossId) {
-    const { hp, moves, goldReward = 0, winText, loseText } = this.boss
+    const { hp, moves, goldReward = 0, winText, loseText, revive } = this.boss
     const stats = (h, now = h.hp) => ({ id: h.id, name: h.name, hp: now, poisoned: !!h.poisoned, sides: h.sides, maxHp: h.max ?? h.hp, attack: h.attack, ability: h.ability })
     const [me, kevin] = this.party
 
@@ -562,7 +587,7 @@ export default class Battle extends Phaser.Scene {
     try {
       state = await battleRequest('start', {
         roomCode, bossId, nodeId: this.registry.get('currentNode'), join: this.joining,
-        boss: { bossMax: hp, bossMoves: moves, goldReward, winText, loseText },
+        boss: { bossMax: hp, bossMoves: moves, goldReward, winText, loseText, revive },
         me: stats(me, me.hp), kevin: stats(kevin, kevin.hp), helpers: this.helpers.map(h => stats(h))
       })
     } catch (err) {
@@ -749,7 +774,7 @@ export default class Battle extends Phaser.Scene {
     this._mpUnsubs = []
   }
 
-  _applyServerRound({ round, partyActions, bossMove, hpAfter, log, won, lost, goldReward = 0 }) {
+  _applyServerRound({ round, partyActions, bossMove, hpAfter, log, won, lost, gotUp, goldReward = 0 }) {
     if (this._finished || round < this.round) return
     this.busy  = true
     this.round = round + 1
@@ -777,9 +802,11 @@ export default class Battle extends Phaser.Scene {
       }
     }
 
+    if (gotUp) this._playGetUp()
+
     // Animate boss move
     if (bossMove) {
-      play(this.boss.s, this.bossId, bossMove.anim)
+      this._playBossMove(bossMove.anim)
       this._flashAttackName(bossMove.name)
       this.cameras.main.shake(180, .006)
       for (const h of this.party) {
@@ -800,7 +827,7 @@ export default class Battle extends Phaser.Scene {
     }
     if (lost) return this.finish(this.boss.loseText ?? 'Defeated.', false)
 
-    this.time.delayedCall(700, () => {
+    this.time.delayedCall(gotUp ? GET_UP + 400 : 700, () => {
       if (this._finished) return   // an item ended it meanwhile
       this._backToIdle()
       this.busy = false
